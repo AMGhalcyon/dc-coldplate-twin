@@ -8,6 +8,13 @@
   "design_flow_lpm_per_kW": 1.5,
   "design_flow_lpm_per_kW_full_speed": 2.0,
   "v_fws_design_lpm": 150,
+  "gpus_in_series": 1,
+  "design": {
+    "v_tcs_lpm": 180,
+    "T_fws_sup_C": 32,
+    "T_air_in_C": 25,
+    "dT_air_K": 10
+  },
   "plate": {
     "W_m": 0.060,
     "L_m": 0.060,

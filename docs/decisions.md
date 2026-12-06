@@ -31,7 +31,13 @@ Short ADR-style log of design choices (SPEC §15 rule 10). Newest last.
 - **Decision:** ruff selects `E, F, I, UP, B` only; the `N` group is off.
 - **Why:** SPEC §15 rule 5 requires unit-suffixed mixed-case names (`T_C`, `T_K`, `V_tcs_lpm`), which `N802/N803/N806` flag. The spec's naming rule takes precedence.
 
-## D6 — Property-table CSV precision
+## D6 — Config defaults added from Appendix A and a baseline topology
+- **Date:** 2026-12-06
+- **Decision:** `reference_rack.json` gains `gpus_in_series = 1` (baseline: four GPU plates in parallel) and a `design` block (TCS 180 L/min, T_fws_sup 32 °C, dry-cooler air in 25 °C, air ΔT 10 K) taken from SPEC Appendix A.
+- **Why:** SPEC §7 gave no default for the topology; Appendix A gives the sizing numbers. Owner chose topology 1 as the baseline; topology 2 stays a sampled/decision variable (§9).
+- **Consequence:** `v_fws_design_lpm` (150) stays at the top level from Day 1; the design block does not duplicate it.
+
+## D7 — Property-table CSV precision
 - **Date:** 2026-12-06
 - **Decision:** `scripts/make_property_tables.py` writes full double precision (`repr(float)`); grid 0–80 °C step 0.5 K at 200 kPa; no extrapolation (consumers must raise on out-of-range).
 - **Why:** identical inputs for MATLAB and Python (SPEC §5.1).

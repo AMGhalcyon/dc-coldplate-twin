@@ -14,6 +14,11 @@ Config keys refer to `config/reference_rack.json`. Sobol columns are filled in W
 | Design flow ratio (normal) | `design_flow_lpm_per_kW` | 1.5 | L/min/kW | LITERATURE | OCP OAI guideline 1.25–2.0 L/min/kW | 1.25–2.0 | — | — |
 | Design flow ratio (s = 1) | `design_flow_lpm_per_kW_full_speed` | 2.0 | L/min/kW | LITERATURE | OCP OAI guideline | 1.25–2.0 | — | — |
 | FWS design flow | `v_fws_design_lpm` | 150 | L/min | ASSUMED | SPEC §9 / Appendix A | — | — | — |
+| Tray topology | `gpus_in_series` | 1 | – | ASSUMED | baseline = 4 GPU plates in parallel; 2 is a decision/sampled variable (SPEC §4, §9) | {1, 2} | — | — |
+| TCS design flow | `design.v_tcs_lpm` | 180 | L/min | LITERATURE | 1.5 L/min/kW × 120 kW; Appendix A CDU sizing | — | — | — |
+| FWS supply temp (design) | `design.T_fws_sup_C` | 32 | °C | ASSUMED | Appendix A CDU sizing | 15–45 (§9) | — | — |
+| Dry-cooler air inlet (design) | `design.T_air_in_C` | 25 | °C | ASSUMED | Appendix A dry-cooler sizing | — | — | — |
+| Dry-cooler air ΔT (design) | `design.dT_air_K` | 10 | K | ASSUMED | Appendix A dry-cooler sizing | — | — | — |
 | Plate W × L | `plate.W_m`, `plate.L_m` | 0.060 × 0.060 | m | ASSUMED | | — | — | — |
 | Channel width w_c | `plate.w_c_m` | 0.30e-3 | m | ASSUMED | skived-fin typical | — | — | — |
 | Fin width w_f | `plate.w_f_m` | 0.20e-3 | m | ASSUMED | skived-fin typical | — | — | — |

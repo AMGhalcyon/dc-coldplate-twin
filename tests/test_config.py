@@ -20,6 +20,13 @@ def test_reference_rack_matches_spec_section_7():
     assert (it_kW + cfg["q_other_liquid_W"]) / 1e3 == 120.0
 
 
+def test_design_defaults_match_appendix_a():
+    cfg = _load("reference_rack.json")
+    assert cfg["gpus_in_series"] in (1, 2)
+    assert cfg["design"]["v_tcs_lpm"] == cfg["design_flow_lpm_per_kW"] * 120
+    assert cfg["design"]["T_fws_sup_C"] == 32
+
+
 def test_sampling_bounds_are_ordered():
     bounds = _load("sampling_bounds.json")
     for name, spec in bounds.items():
