@@ -1,0 +1,43 @@
+{
+  "n_trays": 18,
+  "gpus_per_tray": 4,
+  "cpus_per_tray": 2,
+  "gpu_tdp_W": 1400,
+  "cpu_power_W": 300,
+  "q_other_liquid_W": 8400,
+  "design_flow_lpm_per_kW": 1.5,
+  "design_flow_lpm_per_kW_full_speed": 2.0,
+  "v_fws_design_lpm": 150,
+  "plate": {
+    "W_m": 0.060,
+    "L_m": 0.060,
+    "w_c_m": 0.00030,
+    "w_f_m": 0.00020,
+    "H_c_m": 0.0030,
+    "t_b_m": 0.0020,
+    "A_src_W_m": 0.040,
+    "A_src_L_m": 0.040,
+    "k_s_WmK": 390,
+    "R_jc_KW": 0.010,
+    "R_tim_Kcm2W": 0.03
+  },
+  "leakage": {
+    "f_leak": 0.15,
+    "beta_perK": 0.012,
+    "T_ref_C": 85
+  },
+  "T_j_lim_C": 90,
+  "cdu_approach_K": 3.0,
+  "chiller": {
+    "eta_II": 0.5,
+    "dT_evap_K": 5,
+    "dT_cond_K": 10
+  },
+  "dry_cooler_fan_power_frac": 0.025,
+  "electricity_price_usd_per_kWh": 0.08,
+  "room": {
+    "T_room_C": 24,
+    "RH_room_min": 0.20,
+    "RH_room_max": 0.70
+  }
+}

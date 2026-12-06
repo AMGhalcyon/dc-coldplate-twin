@@ -1,1 +1,26 @@
 SPEC.md
+CLAUDE.md
+
+# Generated / large data (SPEC §0.6)
+data/generated/
+data/weather/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# MATLAB
+*.asv
+*.autosave

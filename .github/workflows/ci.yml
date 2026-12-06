@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      run_matlab:
+        description: "Run MATLAB unit tests (job 2)"
+        type: boolean
+        default: false
+      run_v6:
+        description: "Run V6 MATLAB-vs-Python cross-implementation check (job 3)"
+        type: boolean
+        default: false
+
+jobs:
+  # Job 1: Python lint + tests (runs on every push / PR).
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: python -m pip install -e ".[dev]"
+      - run: ruff check .
+      - run: pytest
+
+  # Job 2: MATLAB tests. Manual until licensing on GitHub-hosted runners is confirmed
+  # and matlab/tests contains real tests (SPEC §14). Record the outcome in docs/decisions.md.
+  matlab:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_matlab
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2023b
+      - uses: matlab-actions/run-tests@v2
+        with:
+          source-folder: matlab
+          select-by-folder: matlab/tests
+
+  # Job 3: V6 cross-implementation check (manual). Placeholder until Day 6.
+  cross-impl:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_v6
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "V6 cross-implementation check is implemented on Day 6 (SPEC §16)."

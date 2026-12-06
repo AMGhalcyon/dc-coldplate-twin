@@ -1,0 +1,10 @@
+# Reference environment (SPEC §0.4). Owner creates it; Claude Code never modifies the env.
+# MATLAB Engine is installed separately from <matlabroot>/extern/engines/python.
+name: dcct
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - -e ".[dev]"

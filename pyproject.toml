@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dcct"
+version = "0.1.0"
+description = "Physics-based digital twin + ML surrogate + risk-aware optimizer for direct-to-chip liquid cooling of an AI rack"
+readme = "README.md"
+license = { text = "MIT" }
+# Pinned: the MATLAB Engine supports only specific Python versions (SPEC §0.4).
+requires-python = ">=3.11,<3.12"
+# Core: everything Weeks 1-2 need (physics port, property tables, data generation).
+dependencies = [
+    "numpy",
+    "scipy",
+    "pandas",
+    "pyarrow",
+    "CoolProp",
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+# Week 2 (sensitivity) and Week 3 (surrogate, UQ).
+ml = [
+    "scikit-learn",
+    "xgboost",
+    "torch",
+    "optuna",
+    "SALib",
+    "shap",
+]
+# Week 4 (optimization stretch S1, app).
+app = [
+    "plotly",
+    "streamlit",
+    "pymoo",
+]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "hypothesis",
+    "ruff",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+# No "N" (pep8-naming): SPEC §15 rule 5 mandates unit-suffixed names such as T_C, T_K, V_tcs_lpm.
+select = ["E", "F", "I", "UP", "B"]

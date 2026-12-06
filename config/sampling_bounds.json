@@ -1,0 +1,11 @@
+{
+  "u":              {"min": 0.10, "max": 1.00, "unit": "-",        "source": "SPEC §9 (GPU utilisation)"},
+  "T_amb":          {"min": -10,  "max": 45,   "unit": "degC",     "source": "SPEC §9 (outdoor dry bulb)"},
+  "RH_room":        {"min": 0.20, "max": 0.70, "unit": "-",        "source": "SPEC §9 (for dew point)"},
+  "T_fws_set":      {"min": 15,   "max": 45,   "unit": "degC",     "source": "SPEC §9 (decision variable)"},
+  "s_tcs":          {"min": 0.30, "max": 1.00, "unit": "-",        "source": "SPEC §9 (decision variable)"},
+  "V_fws_frac":     {"min": 0.40, "max": 1.20, "unit": "-",        "source": "SPEC §9 (x design 150 L/min)"},
+  "R_tim_Kcm2W":    {"min": 0.01, "max": 0.10, "unit": "K*cm2/W",  "source": "SPEC §9 (uncertain parameter)"},
+  "phi_UA":         {"min": 0.70, "max": 1.00, "unit": "-",        "source": "SPEC §9 (CDU fouling)"},
+  "gpus_in_series": {"values": [1, 2], "weights": [0.5, 0.5], "unit": "-", "source": "SPEC §9 (categorical, 50/50)"}
+}
