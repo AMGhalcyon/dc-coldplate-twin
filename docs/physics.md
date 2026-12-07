@@ -1,6 +1,6 @@
 # Physics derivations
 
-> **Reviewed by owner, 2026-12-06.** E1–E6 numerically checked against SPEC Appendix A (CoolProp properties at 40.0 °C). E7–E10 are Day 2.
+> **E1–E6: reviewed by owner, 2026-12-06.** **E7–E10: reviewed, 2026-12-07** (drafted and reviewed by Claude at the owner's request; every number independently recomputed). All values numerically checked against SPEC Appendix A (CoolProp properties at 40.0 °C).
 
 Equation numbering follows SPEC §5.2. Golden case (Appendix A): one GPU plate, Q = 1400 W, T_in = 35 °C, V = 2.0 L/min, W = L = 60 mm, w_c = 0.30 mm, w_f = 0.20 mm, H_c = 3.0 mm, t_b = 2.0 mm, k_s = 390 W/m·K, Hausen Nu model. PG25 properties fixed at 40.0 °C: ρ = 1009.91 kg/m³, c_p = 3968.65 J/kg·K, k = 0.48584 W/m·K, μ = 1.35301 mPa·s. Fixing them is for this test only; 40 °C is consistent with the mean bulk temperature 35 + 10.48/2 ≈ 40.2 °C. In the model, properties are evaluated at each component's mean bulk temperature (SPEC §6).
 
@@ -118,14 +118,116 @@ $$R_{conv}=\frac{1}{hA_{eff}},\qquad R_{cal}=\frac{1}{\dot m c_p}$$
 
 ---
 
-### E7 —
-### E8 —
-### E9 —
-### E10 —
-(Day 2.)
+### E7 — Base conduction + spreading resistance (Lee, Song, Au & Moran 1995)
+
+**What it means:** Heat enters the copper base through the 40 × 40 mm lid footprint but leaves it through the full 60 × 60 mm fin array. On the way it must pass through the base thickness (1-D conduction) and spread sideways (spreading). Lee et al. give a closed form for the resulting temperature rise at the source centre, which is the hottest point. Square areas are swapped for circles of equal area so the axisymmetric solution can be used.
+
+**Equation:**
+$$r_1=\sqrt{A_{src}/\pi},\; r_2=\sqrt{A_p/\pi},\; \varepsilon=\frac{r_1}{r_2},\; \tau=\frac{t_b}{r_2},\; Bi=\frac{h_{eff}r_2}{k_s},\; h_{eff}=\frac{1}{R_{conv}A_p}$$
+$$\lambda=\pi+\frac{1}{\varepsilon\sqrt\pi},\qquad \Phi=\frac{\tanh(\lambda\tau)+\lambda/Bi}{1+(\lambda/Bi)\tanh(\lambda\tau)}$$
+$$\psi_{max}=\frac{\varepsilon\tau+(1-\varepsilon)\Phi}{\sqrt\pi},\qquad R_{base}=\frac{\psi_{max}}{\sqrt\pi\,k_s\,r_1}$$
+
+**Every symbol + unit:** A_src heat-source (lid) footprint [m²]; A_p = W·L plate area [m²]; r_1, r_2 equivalent source and plate radii [m]; t_b base thickness [m]; k_s base conductivity [W/m·K]; h_eff equivalent heat-transfer coefficient on the fin side of the base [W/m²·K]; ε relative source size, τ relative thickness, Bi Biot number, λ eigenvalue approximation, Φ spreading function, ψ_max dimensionless maximum resistance [all –]; R_base [K/W].
+
+**Assumptions:**
+- Square source and plate replaced by equal-area discs. The source is centred and has uniform heat flux; the base is isotropic.
+- The fin array is lumped into one uniform h_eff over A_p, derived from R_conv (E6). R_cal is deliberately **excluded**: it is a coolant temperature rise, not a surface resistance.
+- h_eff is uniform, although the coolant warms along the flow and the local h falls; the non-uniform sink is not modelled.
+- λ is Lee et al.'s closed-form approximation of the eigenvalue, not the exact series solution. The independent check is the stretch V14 FE/FV comparison (within 10 %).
+- R_base already contains the 1-D term: the ετ part of ψ_max equals t_b/(k_s A_p). Do not add a separate 1-D resistance.
+- ψ_max gives the **centre (peak)** temperature, not the source average, so it is conservative for a hot-spot limit.
+
+**Sanity check (V2 unit tests):**
+- ε → 1 (source covers the plate): R_base → t_b/(k_s A_p), pure 1-D conduction.
+- ε → 0, τ → ∞, Bi → ∞ (with ετ = t_b r_1/r_2² → 0, i.e. the plate grows faster than it thickens): R_base → 1/(π k_s r_1), the centre temperature of a uniform-flux disc on a half-space.
+- Φ lies between tanh(λτ) (Bi → ∞, isothermal sink) and coth(λτ) (Bi → 0, adiabatic sink). Here λτ = 0.2356, so 0.231 ≤ Φ ≤ 4.32.
+- Better fin-side cooling (higher Bi) lowers Φ and R_base, but weakly. From 0.3 to 3 L/min, R_base falls only 0.012179 → 0.011618 K/W (−4.6 %), while R_cal falls 10×.
+
+**Where it shows up in results:** the largest single resistance in this geometry (8.3× the 1-D value). That makes it the design lever on the plate side: t_b, k_s and source size. It also explains why flow helps T_j less than intuition says.
+
+**Golden case:** h_eff = 1/(0.0047471 × 0.0036) = **58 515 W/m²·K**; r_1 = **22.568 mm**, r_2 = **33.851 mm**; ε = **0.66667**; τ = **0.059082**; Bi = **5.0790**; λ = **3.9879**; Φ = **0.86025**; ψ_max = **0.18400**; R_base = **0.011795 K/W** (1-D part alone: t_b/(k_s A_p) = **0.0014245 K/W**).
+
+### E8 — TIM and junction-to-case
+
+**What it means:** two resistances between the silicon and the cold-plate base. R_jc covers die-to-lid conduction inside the GPU package. R_TIM is the thermal paste or liquid metal between lid and plate; it is specified per unit area, so a larger lid gives a smaller resistance.
+
+**Equation:**
+$$R_{TIM}=\frac{R''_{TIM}}{A_{src}},\qquad R_{jc}\ \text{(lumped parameter, assumed)}$$
+
+**Every symbol + unit:** R''_TIM area-specific TIM resistance [K·m²/W]; A_src TIM contact area = lid footprint [m²]; R_TIM, R_jc [K/W].
+
+**Assumptions:**
+- TIM fully wets A_src with uniform bond line: no voids, pump-out or ageing.
+- R_jc is one lumped number (0.010 K/W, ASSUMED). It hides die-level spreading and hot spots, which are not modelled.
+- **Unit trap:** the config stores R''_TIM in **K·cm²/W** (`R_tim_Kcm2W`). Code must multiply by 1e-4 to get K·m²/W, explicitly and in both languages.
+
+**Sanity check:** over the §9 range R''_TIM = 0.01–0.10 K·cm²/W, R_TIM = 0.000625–0.00625 K/W, i.e. 0.9–8.8 K at 1400 W. That is why R''_TIM is sampled as an uncertain parameter.
+
+**Where it shows up in results:** robustness of the T_j constraint (C1) and the Sobol ranking. R_jc is a fixed offset that no cooling decision can change.
+
+**Golden case:** R_TIM = 0.03e-4 / 0.0016 = **0.001875 K/W** (ΔT = 2.625 K); R_jc ΔT = 1400 × 0.010 = **14.0 K**.
+
+### E9 — Junction temperature of one plate (conservative hot-spot estimate)
+
+**What it means:** chip heat flows through the resistances of E6–E8 in series, from junction to coolant inlet. Adding the temperature drops gives the junction temperature.
+
+**Equation:**
+$$T_j=T_{in}+Q_{chip}\left(R_{jc}+R_{TIM}+R_{base}+R_{conv}+R_{cal}\right),\qquad T_{in,k+1}=T_{in,k}+\frac{Q_k}{\dot m c_p}\ \text{(plates in series)}$$
+
+**Every symbol + unit:** T_j junction temperature [°C]; T_in plate coolant inlet temperature [°C]; Q_chip chip heat [W], which comes from the leakage fixed point (§5.3); Q_k heat of plate k [W]; ṁ [kg/s]; c_p [J/kg·K]; R_plate = R_base + R_conv + R_cal (lid → inlet) [K/W].
+
+**Assumptions:**
+- All chip heat goes into the coolant. Parasitic paths to air or board are neglected.
+- 1-D series network; properties at the mean bulk temperature of the plate.
+- **Conservative two ways** (SPEC §5.2: the two peaks are added as if co-located):
+  1. the spreading peak (E7 centre value) is used, not the source average. Not quantified here; the stretch V14 check covers it.
+  2. the coolant is taken at its **outlet** temperature (R_cal referenced to the inlet, added in series). The source is centred, so the coolant under the hot spot is near mid-length, about ΔT/2 ≈ 5.2 K cooler than the outlet. The E6 ε-NTU comparison quantifies the same effect differently: for an isothermal base, R_conv + R_cal overstates the base-to-inlet rise by ≈3.9 K. These are two views of one conservatism, not two separate ones.
+- Series plates (topology 2): the downstream plate sees the upstream outlet temperature, using the actual upstream heat including leakage.
+
+**Sanity check:** Q → 0 gives T_j → T_in. At fixed properties T_j is linear in Q. Doubling flow mainly halves R_cal; R_conv and R_base drop only a few percent. In topology 2 at 2 L/min per branch, the downstream GPU inlet is 35 + 10.48 = 45.5 °C, so it sits ≈10.5 K hotter than the upstream one before leakage feedback, which adds a little more (§5.3).
+
+**Where it shows up in results:** T_j_max, constraint C1, the leakage feedback (§5.3), and the topology-1 vs topology-2 trade-off.
+
+**Golden case (Q = 1400 W, T_in = 35 °C):**
+
+| Term | R [K/W] | ΔT [K] | Share |
+|---|---|---|---|
+| R_jc | 0.010 | 14.000 | 28 % |
+| R_TIM | 0.001875 | 2.625 | 5 % |
+| R_base | 0.011795 | 16.513 | 33 % |
+| R_conv | 0.0047471 | 6.646 | 13 % |
+| R_cal | 0.0074851 | 10.479 | 21 % |
+| **R_total** | **0.035902** | **50.263** | |
+
+R_plate (lid → inlet) = **0.024027 K/W**; T_j = 35 + 50.263 = **85.263 °C**.
+
+### E10 — Plate pressure drop
+
+**What it means:** pressure lost pushing coolant through the plate. It has two parts: viscous friction along the microchannels, and form losses at the inlet/outlet ports and plenums. Laminar friction grows linearly with flow and viscosity, while port losses grow with flow squared and do not depend on viscosity.
+
+**Equation** (Darcy form with the Fanning factor, hence the 4):
+$$\Delta p_{plate}=4f_F\frac{L}{D_h}\frac{\rho v^2}{2}+K_{plate}\frac{\rho v_{port}^2}{2},\qquad v_{port}=\frac{\dot V_{plate}}{\pi d_{port}^2/4}$$
+
+**Every symbol + unit:** f_F Fanning friction factor from E3 [–]; L channel length [m]; D_h [m]; ρ [kg/m³]; v channel velocity (E2) [m/s]; K_plate lumped port + plenum loss coefficient referenced to the port velocity [–]; d_port port inner diameter [m]; v_port [m/s]; Δp [Pa].
+
+**Assumptions:**
+- Fully developed friction over the whole length L. The hydrodynamic entry is ≈6 % of L; the developing-flow excess (Hagenbach factor; Shah & London K_∞ = 0.674 for α → 0 up to 1.43 for α = 1, times ρv²/2 = 48 Pa) is 32–69 Pa, i.e. 0.9–1.9 % of channel Δp, nearer the low end at α = 0.1. Neglected.
+- Channel entry/exit contraction and expansion at the channel velocity are of order ρv²/2 ≈ 48 Pa and are neglected or absorbed in K_plate.
+- Flow divides equally between channels; plenum maldistribution is not modelled.
+- K_plate = 3.0 and d_port = 6 mm are ASSUMED SPEC defaults, not from a measured plate. Port Δp ∝ d_port⁻⁴, so the diameter is the sensitive one (see assumptions.md).
+- Incompressible; properties at the mean bulk temperature.
+
+**Sanity check:**
+- Laminar: doubling flow doubles the channel term exactly (unit-tested) and quadruples the port term.
+- Warmer coolant lowers the channel term (μ roughly halves from 25 to 55 °C) but not the port term. The port share therefore grows with flow and temperature: 8 % at 0.3 L/min and 40 °C, 37 % at the golden case, 55 % at 3 L/min and 55 °C.
+- Fanning/Darcy trap: dropping the factor 4 gives 892 Pa instead of 3567 Pa.
+
+**Where it shows up in results:** branch Δp and the GPU/CPU flow split inside a tray (Day 4), pump work, and the Δp objective of the S1 design sweep. Rough estimate at design flow (≈2.5 L/min per plate, §5.4 reference component Δps): one plate is ≈8.5 % of the TCS loop Δp (ports ≈4 %). Day 4 hydraulics will give the real number.
+
+**Golden case:** f_F = 21.176/125.66 = 0.16852; Δp_channels = 4 × 0.16852 × (60/0.54545) × 1009.91 × 0.30864²/2 = **3566.7 Pa**; v_port = 3.3333e-5/(π × 0.006²/4) = **1.1789 m/s**; Δp_ports = 3.0 × 1009.91 × 1.1789²/2 = **2105.5 Pa** (no Appendix A oracle: K_plate and d_port are assumed); Δp_plate = **5672 Pa**.
 
 ## Golden-case hand-calculation check (Appendix A)
-All values below were recomputed from E1–E6 with CoolProp properties at 40.0 °C and match Appendix A.
+All values below were recomputed from E1–E10 with CoolProp properties at 40.0 °C and match Appendix A.
 
 | Quantity | Hand/recomputed | Appendix A |
 |---|---|---|
@@ -143,5 +245,14 @@ All values below were recomputed from E1–E6 with CoolProp properties at 40.0 �
 | R_conv [K/W] | 0.0047471 | 0.0047471 |
 | R_cal [K/W] | 0.0074851 | 0.0074851 |
 | ṁ [kg/s] | 0.033664 | 0.033664 |
+| R_base, 1-D only [K/W] | 0.0014245 | 0.0014245 |
+| R_base, 1-D + spreading [K/W] | 0.011795 | 0.011795 |
+| R_TIM [K/W] | 0.001875 | 0.001875 |
+| R_plate, lid → inlet [K/W] | 0.024027 | 0.024027 |
+| R_total, junction → inlet [K/W] | 0.035902 | 0.035902 |
+| **T_j [°C]** | **85.263** | **85.263** |
+| Coolant ΔT [K] | 10.479 | 10.479 |
+| Δp channels [kPa] | 3.5667 | 3.5667 |
+| Δp ports [kPa] | 2.1055 | — (not in Appendix A; K_plate, d_port assumed) |
 
 Traps: Fanning vs Darcy friction differ by a factor of 4 (E10 uses Fanning, hence the "4×"); L/min → m³/s means dividing by 60 000.

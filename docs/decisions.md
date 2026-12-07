@@ -47,6 +47,9 @@ Short ADR-style log of design choices (SPEC §15 rule 10). Newest last.
 - **Decision:** `coldplate` uses the laminar equations (E3–E4) below `Re_laminar_max` (2000); between 2000 and `Re_turbulent_min` (3000) it still uses them and sets `regime_flag = "transitional"`; above 3000 it raises (`dcct:coldplate:turbulent` / `ValueError`).
 - **Why:** SPEC §5.2 asks for Gnielinski + Petukhov above Re 3000 and a linear blend in between, but those equations are not yet derived in `docs/physics.md`. Owner chose to defer them. Golden-case Re is 126, and plate flows of 0.3–3 L/min give Re ≈ 19–190 at 40 °C, far below the guard.
 - **Consequence:** nothing extrapolates silently. Add the turbulent branch and the blend once they are written up; the "transitional" values are laminar values, not a blend.
+- **Operating envelope:** worst plausible operating point (topology 2, s_tcs = 1, ≈7 L/min per plate, 75 °C) gives Re ≈ 860, so the guard is not reached in the §9 dataset.
+- **Bias if the flag is ever set:** laminar values under-predict h in transitional flow (T_j conservative) but under-predict friction (Δp non-conservative). Constraint C6 treats a flagged plate as a violation.
+- **S1 design sweep (§11.2):** Re = 2ρV̇ / (μ·N_ch·(w_c + H_c)), so few, short, narrow channels with thick fins can exceed Re 3000 inside the manufacturing bounds. The optimizer must catch the turbulent error and mark that design infeasible rather than crash, or the turbulent branch must be implemented first.
 
 ## D9 — props and load_config arrive with the cold plate; coldplate takes properties as input
 - **Date:** 2026-12-07

@@ -30,7 +30,7 @@ Config keys refer to `config/reference_rack.json`. Sobol columns are filled in W
 | R''_TIM | `plate.R_tim_Kcm2W` | 0.03 | K·cm²/W | LITERATURE | range 0.01–0.10 (liquid metal → paste) | 0.01–0.10 | — | — |
 | Nu correlation | `plate.nu_model` | hausen | – | ASSUMED | SPEC §5.2 E4; Hausen is a circular-tube, constant-wall-temperature form used as an approximation (physics.md E4) | {hausen, fully_developed} | — | — |
 | Plate port/plenum loss coefficient | `plate.K_plate` | 3.0 | – | ASSUMED | SPEC §5.2 E10 default; lumps inlet/outlet plenums and ports | — | — | — |
-| Plate port inner diameter | `plate.d_port_m` | 0.006 | m | ASSUMED | SPEC §5.2 E10 default | — | — | — |
+| Plate port inner diameter | `plate.d_port_m` | 0.006 | m | ASSUMED | SPEC §5.2 E10 default. Most sensitive plate-hydraulics assumption: Δp_ports ∝ K_plate·d_port⁻⁴ (golden case: 5 mm → 4.4 kPa, 6 mm → 2.1 kPa, 8 mm → 0.67 kPa; channels 3.6 kPa). Ports are 8–55 % of plate Δp over 0.3–3 L/min and 25–55 °C; ≈4 % of loop Δp at design. Candidate for the Week 2 Sobol list (owner decision) | 5–8 mm | — | — |
 | Laminar regime upper bound | `plate.Re_laminar_max` | 2000 | – | LITERATURE | SPEC §5.2 regime guard; 2000–3000 flagged "transitional" | — | — | — |
 | Turbulent regime lower bound | `plate.Re_turbulent_min` | 3000 | – | LITERATURE | SPEC §5.2 regime guard; above it `coldplate` raises (decisions.md D8) | — | — | — |
 | f_leak | `leakage.f_leak` | 0.15 | – | ASSUMED | sensitivity-tested | — | — | — |
