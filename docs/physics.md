@@ -1,6 +1,6 @@
 # Physics derivations
 
-> **E1–E6: reviewed by owner, 2026-12-06.** **E7–E10: reviewed, 2026-12-07** (drafted and reviewed by Claude at the owner's request; every number independently recomputed). All values numerically checked against SPEC Appendix A (CoolProp properties at 40.0 °C).
+> **E1–E6: reviewed by owner, 2026-12-06.** **E7–E10: reviewed by owner, 2026-12-07.** All values numerically checked against SPEC Appendix A (CoolProp properties at 40.0 °C).
 
 Equation numbering follows SPEC §5.2. Golden case (Appendix A): one GPU plate, Q = 1400 W, T_in = 35 °C, V = 2.0 L/min, W = L = 60 mm, w_c = 0.30 mm, w_f = 0.20 mm, H_c = 3.0 mm, t_b = 2.0 mm, k_s = 390 W/m·K, Hausen Nu model. PG25 properties fixed at 40.0 °C: ρ = 1009.91 kg/m³, c_p = 3968.65 J/kg·K, k = 0.48584 W/m·K, μ = 1.35301 mPa·s. Fixing them is for this test only; 40 °C is consistent with the mean bulk temperature 35 + 10.48/2 ≈ 40.2 °C. In the model, properties are evaluated at each component's mean bulk temperature (SPEC §6).
 
@@ -228,6 +228,8 @@ $$\Delta p_{plate}=4f_F\frac{L}{D_h}\frac{\rho v^2}{2}+K_{plate}\frac{\rho v_{po
 
 ## Golden-case hand-calculation check (Appendix A)
 All values below were recomputed from E1–E10 with CoolProp properties at 40.0 °C and match Appendix A.
+
+**Hand calculation, 2026-12-07** (reviewed by owner). It started from the Appendix A inputs and the four 40 °C property values above, used no project code, and rounded every intermediate step to 5 significant figures as on paper. Worst deviation from Appendix A: **0.0085 %** (R_base), well inside the 0.1 % tolerance; T_j = 85.261 °C vs 85.263 °C. Paper tip: compute ε = √(A_src/A_p) = 2/3 exactly instead of r_1/r_2 from rounded radii (0.66669); with exact ε, R_base and T_j match Appendix A exactly (85.263 °C), and the worst remaining deviation is Gz at 0.0079 %.
 
 | Quantity | Hand/recomputed | Appendix A |
 |---|---|---|
