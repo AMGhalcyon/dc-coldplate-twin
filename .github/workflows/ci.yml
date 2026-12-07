@@ -29,10 +29,10 @@ jobs:
       - run: ruff check .
       - run: pytest
 
-  # Job 2: MATLAB tests. Manual until licensing on GitHub-hosted runners is confirmed
-  # and matlab/tests contains real tests (SPEC §14). Record the outcome in docs/decisions.md.
+  # Job 2: MATLAB tests. Runs on push/PR; on manual dispatch only when run_matlab is ticked.
+  # Licensing on GitHub-hosted runners confirmed 2026-12-07 (decisions.md D4).
   matlab:
-    if: github.event_name == 'workflow_dispatch' && inputs.run_matlab
+    if: github.event_name != 'workflow_dispatch' || inputs.run_matlab
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -25,6 +25,8 @@ Short ADR-style log of design choices (SPEC §15 rule 10). Newest last.
 - **Decision:** CI job 1 (ruff + pytest) runs on push/PR; jobs 2 (MATLAB tests) and 3 (V6) run only via `workflow_dispatch`.
 - **Why:** no MATLAB tests exist yet, and licensing on GitHub-hosted runners is unconfirmed (SPEC §14). The workflow's MATLAB action inputs are untested until first run.
 - **Consequence:** flip job 2 to automatic once it passes a manual run.
+- **Outcome (2026-12-07):** manual dispatch run 47772434106 passed: R2023b installed on `ubuntu-latest` without licensing problems (public repo), `matlab/tests` 16 passed / 0 failed. Job 2 now runs on push/PR; job 3 (V6) stays manual until Day 6.
+- **Watch:** setup-matlab logged "MATLAB R2023b is not supported on 'ubuntu:resolute'" (`ubuntu-latest` is now Ubuntu 26.04). It installed and ran anyway, but this may break without notice. If it does, pin the job's `runs-on` to an older Ubuntu image or raise `release`.
 
 ## D5 — ruff pep8-naming (N) rules disabled
 - **Date:** 2026-12-06
