@@ -41,3 +41,21 @@ Short ADR-style log of design choices (SPEC §15 rule 10). Newest last.
 - **Date:** 2026-12-06
 - **Decision:** `scripts/make_property_tables.py` writes full double precision (`repr(float)`); grid 0–80 °C step 0.5 K at 200 kPa; no extrapolation (consumers must raise on out-of-range).
 - **Why:** identical inputs for MATLAB and Python (SPEC §5.1).
+
+## D8 — Cold-plate regime guard is laminar-only for now
+- **Date:** 2026-12-07
+- **Decision:** `coldplate` uses the laminar equations (E3–E4) below `Re_laminar_max` (2000); between 2000 and `Re_turbulent_min` (3000) it still uses them and sets `regime_flag = "transitional"`; above 3000 it raises (`dcct:coldplate:turbulent` / `ValueError`).
+- **Why:** SPEC §5.2 asks for Gnielinski + Petukhov above Re 3000 and a linear blend in between, but those equations are not yet derived in `docs/physics.md`. Owner chose to defer them. Golden-case Re is 126, and plate flows of 0.3–3 L/min give Re ≈ 19–190 at 40 °C, far below the guard.
+- **Consequence:** nothing extrapolates silently. Add the turbulent branch and the blend once they are written up; the "transitional" values are laminar values, not a blend.
+
+## D9 — props and load_config arrive with the cold plate; coldplate takes properties as input
+- **Date:** 2026-12-07
+- **Decision:** `props(fluid, T_C)` (CSV linear interpolation, errors out of range) and `load_config(path)` exist in both languages from Day 2. `coldplate(plate, fluid, V_plate_m3s)` receives a property struct/dict rather than a temperature.
+- **Why:** the golden case fixes properties at 40.0 °C; reading them from the shared CSV keeps MATLAB and Python inputs identical. Keeping `coldplate` free of temperature iteration makes it a pure function of geometry, properties and flow.
+- **Consequence:** evaluating properties at the mean bulk temperature (SPEC §6) is the caller's job (branch/solver code, Day 3+).
+
+## D10 — Round-off guard on the E1 channel count
+- **Date:** 2026-12-07
+- **Decision:** `N_ch = floor(W/(w_c + w_f) + 1e-9)` (`N_CH_FLOOR_TOL`, named constant in both implementations).
+- **Why:** for geometries where the ratio is an exact integer (60 mm / 0.5 mm = 120), floating-point round-off could otherwise floor it to one channel fewer. This matters for the §11.2 design sweep.
+- **Consequence:** numerical only; E1 is unchanged. A ratio genuinely within 1e-9 below an integer rounds up, which is physically meaningless at that scale.

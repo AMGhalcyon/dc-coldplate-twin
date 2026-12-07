@@ -27,6 +27,14 @@ def test_design_defaults_match_appendix_a():
     assert cfg["design"]["T_fws_sup_C"] == 32
 
 
+def test_plate_block_has_spec_5_2_defaults():
+    plate = _load("reference_rack.json")["plate"]
+    assert plate["nu_model"] in ("hausen", "fully_developed")
+    assert plate["K_plate"] == 3.0
+    assert plate["d_port_m"] == 0.006
+    assert plate["Re_laminar_max"] < plate["Re_turbulent_min"]
+
+
 def test_sampling_bounds_are_ordered():
     bounds = _load("sampling_bounds.json")
     for name, spec in bounds.items():

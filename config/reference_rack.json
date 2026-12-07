@@ -26,7 +26,12 @@
     "A_src_L_m": 0.040,
     "k_s_WmK": 390,
     "R_jc_KW": 0.010,
-    "R_tim_Kcm2W": 0.03
+    "R_tim_Kcm2W": 0.03,
+    "nu_model": "hausen",
+    "K_plate": 3.0,
+    "d_port_m": 0.006,
+    "Re_laminar_max": 2000,
+    "Re_turbulent_min": 3000
   },
   "leakage": {
     "f_leak": 0.15,
