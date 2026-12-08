@@ -1,0 +1,76 @@
+# Validation results (SPEC §8)
+
+Status per check. This is filled in as checks are implemented; the final version is due on Day 26.
+
+| ID | Check | Status | Evidence |
+|---|---|---|---|
+| V1 | Shah–London limits | PASS | `test_coldplate.py`, `TestColdplate.m` |
+| V2 | Spreading limits (ε → 1; half-space) | PASS | `test_spreading.py`, `TestSpreading.m` |
+| V4 | Golden case, plate + junction + leakage | PASS (0.1 %) | `test_golden.py` (Appendix A + Appendix B oracle), `test_leakage.py`, `TestPlateThermal.m`, `TestLeakage.m` |
+| V6 | MATLAB ↔ Python | spot check only: worst rel. 1.9e-12, \|ΔT_j\| 2.5e-12 K at 8 points incl. near-runaway (iteration counts excluded, D14) | full 1000-input check on Day 6 |
+| V10 | Plate curve vs published | REPORT, see below | `reports/figures/plate_R_vs_flow.png` |
+| V13 | Leakage: root found in bracket and κ < 1 at the root (D14) | PASS on the Day 3 grid (κ ≤ 0.34, \|h(T_j)\| ≤ 1e-8 K); runaway decided in closed form, threshold exact | `test_leakage.py`, `TestLeakage.m`; full dataset check in Week 2 (D11) |
+
+V3, V5, V7–V9, V11, V12 and V14 are not implemented yet.
+
+## V10 — Plate resistance vs flow (report)
+
+**Figure:** `reports/figures/plate_R_vs_flow.png` (`scripts/plot_plate_R_vs_flow.py`), PG25 at 40 °C, 0.3–3 L/min per plate, golden-case geometry.
+
+**Published reference:** MSI data for the GB300 cold plate, as reported by StorageReview: B. Beeler, "MSI XpertStation WS300 thermals: why a 1300 W GB300 does not throttle on a desk", StorageReview, 14 Sep 2026, <https://www.storagereview.com/review/msi-xpertstation-ws300-thermals-why-a-1300w-gb300-does-not-throttle-on-a-desk>. **The article is sponsored by MSI** and the data are MSI's, not independent measurements.
+- Three points: **0.031 °C/W at 0.3 L/min, 0.017 at 1.5 L/min, 0.012 at 3 L/min**.
+- Definition: "coolant to plate" only (e.g., 1.7 °C per 100 W at 1.5 L/min). The article does not say which coolant temperature (inlet, mean or outlet), which plate temperature (peak, average or lid), the coolant (water or PG25), the source footprint, or the plate geometry.
+
+**Consequence:** V10 is a plausibility comparison, not a validation. Our geometry and definitions are not MSI's.
+
+### Why R_cal carries the flow sensitivity
+- **R_cal = 1/(ṁ c_p) = 1/(ρ c_p V̇)** is exactly inversely proportional to flow: halve the flow and the coolant warms twice as much for the same heat. From 0.3 to 3 L/min it falls 10× (0.0499 → 0.0050 K/W).
+- **R_conv barely moves** (0.0050 → 0.0046 K/W, −8 %). In fully developed laminar flow, Nu is a constant fixed by channel shape (E3), so h = Nu·k/D_h does not depend on velocity. The small change comes only from the Hausen entry term (E4), which grows weakly with Gz ∝ Re.
+- **R_base barely moves** (0.0122 → 0.0116 K/W, −4.6 %). It is conduction in copper. Flow enters only through the Biot number via h_eff, and the spreading function Φ is weak in Bi at Bi ≈ 5.
+- Hence R_plate ≈ (flow-independent part) + B/V̇, with B = 1/(ρ c_p) per unit flow.
+
+  | | R_base + R_conv (flow-independent part) | B = 1/(ρ c_p) |
+  |---|---|---|
+  | At 1.5 L/min | 0.0167 K/W | |
+  | At 3 L/min | 0.0162 K/W | |
+  | PG25, 40 °C | | 0.01497 K·(L/min)/W |
+
+  Raising flow only attacks the R_cal term, with diminishing returns ∝ 1/V̇. This is why more pump power buys less T_j than intuition says. Past ≈ 1.3 L/min, R_cal is no longer the largest term, R_base is.
+
+### Slope: three points do not fit one caloric reference
+An earlier version of this report fitted only the 1.5 and 3 L/min points and found B = 0.01500 K·(L/min)/W, within 0.2 % of the inlet-referenced 1/(ρ c_p). **That claim is withdrawn: it was a two-point artefact.** With MSI's 0.3 L/min point included:
+
+| Fit to MSI points | A [K/W] | B [K·(L/min)/W] |
+|---|---|---|
+| 1.5 and 3 L/min | 0.0070 | 0.01500 |
+| 0.3 and 1.5 L/min | 0.0135 | 0.00525 |
+| All three (least squares) | 0.0115 | 0.00592 (residuals up to 0.0016 K/W) |
+
+- **Inlet-referenced is impossible at 0.3 L/min if the quoted flow carries the plate's full heat.** The coolant temperature rise alone is then R_cal = 0.0499 K/W (PG25) or 0.0482 (water), above MSI's total of 0.031. Either MSI uses a warmer coolant reference, or the point is not a full-heat measurement: 1300 W at 0.3 L/min implies a ≈ 65 K coolant rise, so it may be modelled or extrapolated.
+- **Mean-referenced does not fit either.** MSI − R_cal/2 should be a near-constant flow-independent part, but it comes out as 0.006 / 0.012 / 0.0095 K/W at 0.3 / 1.5 / 3 L/min (PG25; water is within 0.001).
+- **Outlet-referenced is implausible.** MSI's figure would then be the whole flow-independent part, which would have to fall 2.6× from 0.3 to 3 L/min. In a laminar plate that part changes by about 8 % (our R_base + R_conv).
+- **Not excluded: a partial caloric reference.** With θ·R_cal for θ ≈ 0.3–0.4 (for example a local coolant temperature upstream of mid-length), the remainder is 0.016 / 0.014 / 0.0105 K/W at θ = 0.3, falling only mildly with flow. The all-three least-squares slope is 0.40 × 1/(ρ c_p).
+- So none of the inlet, mean or outlet definitions reproduces all three MSI points. The undisclosed definitions do not let us confirm the partial-reference reading.
+
+| Flow [L/min] | MSI [°C/W] | Ours, inlet-referenced | Ours, mean-referenced (R_cal/2) |
+|---|---|---|---|
+| 0.3 | 0.031 | 0.0671 | 0.0422 |
+| 1.5 | 0.017 | 0.0267 | 0.0217 |
+| 3.0 | 0.012 | 0.0212 | 0.0187 |
+
+### Offset
+At 1.5 L/min, our flow-independent part (R_base + R_conv) is 0.0167 K/W. A partial breakdown of how far it moves under more favourable definitions:
+
+| Step | Flow-independent part [K/W] | Removes |
+|---|---|---|
+| This model (Lee centre spreading + R_conv) | 0.0167 | — |
+| Exact series instead of Lee, centre value (D12) | 0.0139 | 0.0028 |
+| Exact series, source-**average** instead of centre | 0.0118 | 0.0021 |
+
+MSI's implied flow-independent part is 0.007–0.012 K/W at 1.5 L/min, depending on the reference definition (inlet and mean, respectively). The exact series with the source average lands inside that range. Plausible causes of any remaining gap, not verified: a larger heat-transfer area or finer fins; a larger source footprint (less spreading); a different plate-temperature definition; or water coolant.
+
+**Verdict:**
+- **Magnitude:** our plate is 1.6–2.2× MSI's figures under our inlet-referenced definition (PG25), and 1.3–1.6× under the mean-referenced one. Our model is conservative (D12 Lee bias, peak rather than average plate temperature), in the expected direction. The inlet reference itself is a definition difference, not a bias.
+- **Slope:** not comparable. MSI's three points are not consistent with any single caloric reference, so the earlier "slope matches" conclusion is withdrawn.
+- **Source quality:** vendor data in a sponsored article with undisclosed definitions. Do not use it to calibrate R_cal or any other parameter.
+- **V11, preliminary (SPEC: within a factor 1.5 of ~0.02 °C/W):** our inlet-referenced R_plate is 1.06× at 3 L/min and 1.34× at 1.5 L/min (pass), but 3.4× at 0.3 L/min (fail; the caloric term dominates at low flow). Mean-referenced: 0.94 / 1.09 / 2.1×. The formal V11 check comes with the rack model at design flow.

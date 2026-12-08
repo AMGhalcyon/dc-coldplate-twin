@@ -58,3 +58,7 @@ src = ["src", "tests", "scripts"]
 [tool.ruff.lint]
 # No "N" (pep8-naming): SPEC §15 rule 5 mandates unit-suffixed names such as T_C, T_K, V_tcs_lpm.
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# SPEC Appendix B oracle is kept verbatim (semicolon style, import order).
+"tests/oracle/golden_case_oracle.py" = ["E702", "I001"]

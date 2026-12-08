@@ -36,7 +36,9 @@
   "leakage": {
     "f_leak": 0.15,
     "beta_perK": 0.012,
-    "T_ref_C": 85
+    "T_ref_C": 85,
+    "tol_K": 1e-9,
+    "max_iter": 100
   },
   "T_j_lim_C": 90,
   "cdu_approach_K": 3.0,

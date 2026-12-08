@@ -1,6 +1,6 @@
 # Physics derivations
 
-> **E1–E6: reviewed by owner, 2026-12-06.** **E7–E10: reviewed by owner, 2026-12-07.** All values numerically checked against SPEC Appendix A (CoolProp properties at 40.0 °C).
+> **E1–E6: reviewed by owner, 2026-12-06.** **E7–E10: reviewed by owner, 2026-12-07.** **§5.3 leakage: reviewed by owner, 2026-12-08.** All values numerically checked against SPEC Appendix A (CoolProp properties at 40.0 °C).
 
 Equation numbering follows SPEC §5.2. Golden case (Appendix A): one GPU plate, Q = 1400 W, T_in = 35 °C, V = 2.0 L/min, W = L = 60 mm, w_c = 0.30 mm, w_f = 0.20 mm, H_c = 3.0 mm, t_b = 2.0 mm, k_s = 390 W/m·K, Hausen Nu model. PG25 properties fixed at 40.0 °C: ρ = 1009.91 kg/m³, c_p = 3968.65 J/kg·K, k = 0.48584 W/m·K, μ = 1.35301 mPa·s. Fixing them is for this test only; 40 °C is consistent with the mean bulk temperature 35 + 10.48/2 ≈ 40.2 °C. In the model, properties are evaluated at each component's mean bulk temperature (SPEC §6).
 
@@ -174,7 +174,7 @@ $$R_{TIM}=\frac{R''_{TIM}}{A_{src}},\qquad R_{jc}\ \text{(lumped parameter, assu
 **Equation:**
 $$T_j=T_{in}+Q_{chip}\left(R_{jc}+R_{TIM}+R_{base}+R_{conv}+R_{cal}\right),\qquad T_{in,k+1}=T_{in,k}+\frac{Q_k}{\dot m c_p}\ \text{(plates in series)}$$
 
-**Every symbol + unit:** T_j junction temperature [°C]; T_in plate coolant inlet temperature [°C]; Q_chip chip heat [W], which comes from the leakage fixed point (§5.3); Q_k heat of plate k [W]; ṁ [kg/s]; c_p [J/kg·K]; R_plate = R_base + R_conv + R_cal (lid → inlet) [K/W].
+**Every symbol + unit:** T_j junction temperature [°C]; T_in plate coolant inlet temperature [°C]; Q_chip chip heat [W], which comes from the leakage coupling (§5.3); Q_k heat of plate k [W]; ṁ [kg/s]; c_p [J/kg·K]; R_plate = R_base + R_conv + R_cal (lid → inlet) [K/W].
 
 **Assumptions:**
 - All chip heat goes into the coolant. Parasitic paths to air or board are neglected.
@@ -225,6 +225,78 @@ $$\Delta p_{plate}=4f_F\frac{L}{D_h}\frac{\rho v^2}{2}+K_{plate}\frac{\rho v_{po
 **Where it shows up in results:** branch Δp and the GPU/CPU flow split inside a tray (Day 4), pump work, and the Δp objective of the S1 design sweep. Rough estimate at design flow (≈2.5 L/min per plate, §5.4 reference component Δps): one plate is ≈8.5 % of the TCS loop Δp (ports ≈4 %). Day 4 hydraulics will give the real number.
 
 **Golden case:** f_F = 21.176/125.66 = 0.16852; Δp_channels = 4 × 0.16852 × (60/0.54545) × 1009.91 × 0.30864²/2 = **3566.7 Pa**; v_port = 3.3333e-5/(π × 0.006²/4) = **1.1789 m/s**; Δp_ports = 3.0 × 1009.91 × 1.1789²/2 = **2105.5 Pa** (no Appendix A oracle: K_plate and d_port are assumed); Δp_plate = **5672 Pa**.
+
+### §5.3 — GPU leakage power and the junction-temperature coupling
+
+> Drafted by Claude at owner request, 2026-12-08; reviewed by owner, 2026-12-08. Solver: bracketed Brent with a closed-form runaway test (decisions.md D14). Every number below was recomputed from the code. Implemented in `leakage` (MATLAB `+dcct/leakage.m` with `fzero`, Python `dcct.physics.leakage` with `scipy.optimize.brentq`; both to an absolute tolerance of 1e-9 K).
+
+**What it means:** part of a GPU's power is leakage current, and leakage grows roughly exponentially with silicon temperature. A hotter chip draws more power, which makes it hotter still. The junction temperature (E9) and the GPU power therefore depend on each other and must be solved together. Usually the loop settles a little above the no-feedback answer. If cooling is too weak, it never settles: thermal runaway, where a real GPU would throttle.
+
+**Equation:**
+$$P_{leak}(T_j)=f_{leak}\,TDP\,e^{\beta(T_j-T_{ref})},\qquad P_{dyn}=u\,(1-f_{leak})\,TDP,\qquad P_{gpu}=P_{dyn}+P_{leak}(T_j)$$
+$$h(T)\equiv T-T_{in}-R_{total}\,P_{gpu}(T)=0,\qquad \kappa(T)\equiv\beta\,P_{leak}(T)\,R_{total}$$
+
+**Every symbol + unit:** TDP GPU thermal design power [W]; u utilisation [–]; f_leak leakage fraction of TDP at T_ref [–]; β leakage temperature coefficient [1/K]; T_ref reference junction temperature [°C]; T_j junction temperature [°C]; T_in plate inlet temperature [°C]; R_total junction → inlet resistance from E9 [K/W]; P_dyn, P_leak, P_gpu [W]; κ loop gain [–]; T*, T_in,runaway [°C].
+
+Source: Zapater et al., DATE 2013 (empirical exponential leakage model).
+
+**When a steady state exists (exact):**
+- h′(T) = 1 − κ(T) and h″(T) = −β·κ(T) < 0, so h is concave. Its maximum is where κ = 1:
+  $$T^{*}=T_{ref}+\frac{1}{\beta}\ln\frac{1}{\beta\,R_{total}\,f_{leak}\,TDP}$$
+- At T*, R_total·P_leak = 1/β, so h(T*) = T* − T_in − R_total·P_dyn − 1/β. Since h(T_in) = −R_total·P_gpu(T_in) < 0 and h → −∞ as T → ∞, a root exists if and only if h(T*) ≥ 0:
+  $$\text{steady state}\iff h(T^{*})\ge 0\iff T_{in}\le T_{in,runaway}=T^{*}-R_{total}\,P_{dyn}-\frac{1}{\beta}$$
+- If h(T*) > 0 there are two roots. The lower one (T_j < T*, κ < 1) is the stable operating point. The upper one (above T*, κ > 1) is unstable: a perturbation either falls back to the lower root or runs away.
+- **κ ≥ 1 does not mean "no steady state".** κ > 1 at every temperature above T*, including the unstable upper root, even when a stable solution exists below. A solver that checks κ at its current iterate therefore false-alarms whenever an iterate lands above T*. That is exactly why the original fixed-point loop's per-step κ check reported runaway for β = 1/K, T_in 35 °C, R 0.036 K/W, which has a stable steady state (T_j 77.85 °C, κ 0.006). The correct test is h(T*) ≥ 0, a property of the parameters, not of an iterate.
+- At h(T*) = 0 the two roots merge at T* (κ = 1, dT_j/dT_in infinite, marginally stable). `leakage` treats this boundary as runaway (T_in ≥ T_in,runaway). Within a few ulps below the threshold, the closed form and the solver round differently and the root can come out with κ ≥ 1; `leakage` also raises runaway then. So κ < 1 strictly, and the gain is finite, at every returned root.
+- Runaway is a physical outcome, not a numerical failure. `leakage` checks it in closed form before any solve, raises `ThermalRunawayError` / `dcct:leakage:thermalRunaway`, and returns T_in,runaway as a margin diagnostic. `solve_rack_batch` flags runaway (runaway = true) from this test alone and never crashes (D11).
+- Without feedback (β·f_leak = 0) there is no runaway (T_in,runaway = ∞), and T_j = T_in + R_total(P_dyn + f_leak·TDP). With f_leak = 0 this is T_in + u·TDP·R_total. With β = 0 the leakage is constant at f_leak·TDP.
+
+**How it is solved (D14):** if a steady state exists, h(T_in) < 0 < h(T*) brackets exactly the stable root. Brent's method (`brentq` / `fzero`) finds it to 1e-9 K. Convergence on a valid bracket is guaranteed, so non-convergence can only mean a misconfigured `max_iter`, and it raises.
+
+**Assumptions:**
+- Exponential empirical leakage model. f_leak = 0.15, β = 0.012 K⁻¹ and T_ref = 85 °C are ASSUMED and sensitivity-tested (assumptions.md).
+- Leakage depends on the junction temperature only. The die is taken as isothermal at T_j, the E9 hot-spot value.
+- **Stacked conservative biases (two biases, amplified by leakage feedback):** leakage is evaluated at the peak temperature, which already includes the Lee spreading bias (E7, D12) and the co-located hot-spot assumption (E9). Both raise T_j directly; through the leakage they also raise P_gpu, which raises T_j further. At the golden case (T_in 35 °C, u = 1):
+
+  | Bias | ΔT_j [K] | ΔP_leak [W] |
+  |---|---|---|
+  | Lee vs exact series | +4.2 | +10.4 |
+  | Co-located hot spot (R_cal/2) | +5.7 | +13.9 |
+  | Both | +9.8 | +23.4 |
+
+  The Lee bias is 3.9 K before feedback and 4.2 K after it. The figures above are relative to an exact-spreading, mid-length-coolant estimate. The combined effect is slightly less than 4.2 + 5.7 K because the leakage feedback makes T_j convex in R_total.
+- Dynamic power is linear in u and independent of temperature. CPUs have no leakage model (constant power × u).
+- R_total is held fixed during the solve, with properties fixed by the caller. The coupling to coolant properties is handled by the outer solver (§6).
+
+**Sanity check:**
+- At u = 1 and T_j = T_ref: P_gpu = (1 − f)TDP + f·TDP = TDP exactly (unit-tested).
+- Feedback gain: dT_j/dT_in = 1/(1 − κ), returned as `feedback_gain` and checked by finite difference. At the golden plate κ ≈ 0.09, and T_j rises 10.93 then 11.08 K per 10 K of inlet (T_in 25 → 35 → 45 °C), so the gain is about 1.09–1.12.
+- Runaway thresholds at u = 1, properties at 40 °C:
+
+  | Plate flow | R_total [K/W] | T* [°C] | T_in,runaway [°C] |
+  |---|---|---|---|
+  | 2 L/min (golden) | 0.035902 | 285.2 | **159.2** |
+  | 0.3 L/min | 0.078988 | 219.5 | **42.2** |
+
+  At 0.3 L/min, T_in 35 °C has a steady state (T_j 182 °C) and 45 °C runs away (unit-tested). The threshold is also tested to ±1e-6 K at three (flow, u) pairs.
+- V13 (D14): on the grid of 0.5–3 L/min, T_in 15–55 °C and u 0.3–1, every point has its root in the bracket, κ < 1 at the root (κ ≤ 0.34), and |h(T_j)| ≤ 1e-8 K.
+
+**Where it shows up in results:**
+- GPU power, and hence P_IT and P_total.
+- The leakage-vs-chiller interior optimum in T_fws_set (headline insight 4, hypothesis H2).
+- Raises T_j, which tightens C1.
+- Adds to the downstream inlet temperature in topology 2.
+- T_in,runaway gives the runaway margin for the dataset and the optimizer.
+
+**Golden case (u = 1, TDP 1400 W, same plate, properties at 40 °C; T* = 285.2 °C, T_in,runaway = 159.2 °C):**
+
+| T_in [°C] | T_j [°C] | P_gpu [W] | P_leak [W] | κ | 1/(1 − κ) |
+|---|---|---|---|---|---|
+| 25 | 74.359 | 1374.8 | 184.8 | 0.0796 | 1.087 |
+| 35 | 85.289 | 1400.7 | 210.7 | 0.0908 | 1.100 |
+| 45 | 96.365 | 1430.7 | 240.7 | 0.1037 | 1.116 |
+
+These match Appendix A: 74.36 / 85.29 / 96.36 °C, 1374.8 / 1400.7 / 1430.7 W, κ ≈ 0.08–0.10. The equations and golden values are unchanged from the fixed-point formulation; only the solution method changed (D14).
 
 ## Golden-case hand-calculation check (Appendix A)
 All values below were recomputed from E1–E10 with CoolProp properties at 40.0 °C and match Appendix A.

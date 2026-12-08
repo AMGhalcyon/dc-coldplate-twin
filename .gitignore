@@ -5,6 +5,10 @@ CLAUDE.md
 data/generated/
 data/weather/
 
+# graphify knowledge graph (local tooling)
+graphify-out/
+.claude/
+
 # Python
 __pycache__/
 *.py[cod]

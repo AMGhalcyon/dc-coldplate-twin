@@ -36,6 +36,8 @@ Config keys refer to `config/reference_rack.json`. Sobol columns are filled in W
 | f_leak | `leakage.f_leak` | 0.15 | – | ASSUMED | sensitivity-tested | — | — | — |
 | β | `leakage.beta_perK` | 0.012 | 1/K | ASSUMED | sensitivity-tested | — | — | — |
 | T_ref | `leakage.T_ref_C` | 85 | °C | ASSUMED | sensitivity-tested | — | — | — |
+| Leakage solver tolerance | `leakage.tol_K` | 1e-9 | K | Owner (D14) | Absolute root tolerance of Brent (brentq `xtol`; fzero TolX scaled to it). Was 1e-6 (SPEC §5.3); tightened 100× in the V9 study | — | — | — |
+| Leakage solver iteration cap | `leakage.max_iter` | 100 | – | Owner (D14) | Safety cap only; Brent converges on a valid bracket, so exceeding it means misconfiguration and `leakage` raises. Worst case seen 64 brentq iterations (1e-13 K from runaway; 27 at 1e-6 K). Was 50 (SPEC §5.3) | — | — | — |
 | T_j_lim | `T_j_lim_C` | 90 | °C | ASSUMED | design limit | — | — | — |
 | CDU approach @design | `cdu_approach_K` | 3.0 | K | ASSUMED | typical 2–5 K | 2–5 | — | — |
 | Chiller η_II | `chiller.eta_II` | 0.5 | – | ASSUMED | | — | — | — |
