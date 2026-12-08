@@ -298,6 +298,166 @@ Source: exponential form adapted from Zapater et al. (DATE 2013). Their server-l
 
 These match Appendix A: 74.36 / 85.29 / 96.36 °C, 1374.8 / 1400.7 / 1430.7 W, κ ≈ 0.08–0.10. The equations and golden values are unchanged from the fixed-point formulation; only the solution method changed (D14).
 
+### §5.4 — TCS hydraulics: component Δp, tray flow split, pump
+
+> Drafted by Claude at owner request, 2026-12-08; reviewed by owner, 2026-12-08; FWS pump decided by owner 2026-12-08 (D17). Review fixes: C5 at the sizing point, the FWS pump sizing (decided, D17), the mass-conserving split for Day 5, the equal-property caveat on the topology-2 split, and "run-out flow" / "sizing point" wording. Implemented in `hydraulics` (`lpm_to_m3s`, `component_dp`, `plate_dp`, `branch_network`, `rack_components_dp`, `system_dp`), `pump` (`size_pump`, `pump`, `pump_operating_point`) and `branch_thermal`. MATLAB uses `fzero` and Python `scipy.optimize.brentq`, both to 1e-15 m³/s (decisions.md D15, D16). Unless a temperature is stated, every number below was recomputed from the code with PG25 at 40 °C.
+
+**What it means:**
+- The TCS pump drives coolant round a closed loop: rack manifolds, the CDU heat exchanger, a filter, and 18 identical trays in parallel.
+- Inside a tray the flow divides between the GPU branches and one CPU branch.
+- The pump settles at the flow where its pressure rise equals the loop's pressure drop: the operating point.
+- Slowing the pump moves that point along the affinity laws. How the flow divides decides how much coolant each GPU plate gets, and so its R_cal and T_j.
+
+**Every symbol + unit:**
+- V̇ flow [m³/s] (L/min at I/O only); Δp pressure drop or rise [Pa]; μ dynamic viscosity [Pa·s]; ρ density [kg/m³].
+- n, m flow and viscosity exponents [–]; s pump speed fraction s_tcs [–] (s_fws for the FWS pump); V_fws_frac FWS flow as a fraction of 150 L/min [–].
+- a0 shut-off pressure at s = 1 (Δp at zero flow) [Pa]; a2 pump-curve coefficient [Pa·s²/m⁶]; η pump efficiency [–]; η_mot motor + VFD efficiency [–]; W electrical pump power [W].
+- Sizing point (V̇_sp, Δp_sp): the flow and system Δp the pump is sized for at s = 1, 2.0 L/min/kW = 240 L/min. It is **not** the CDU design point of SPEC §5.5 (1.5 L/min/kW = 180 L/min).
+- n_s GPUs in series (`gpus_in_series`); n_br = N_gpu/n_s GPU branches per tray; N_cpu CPU plates per tray; N_tray trays.
+- x flow per GPU branch [m³/s]; y CPU-branch flow [m³/s].
+
+**Lumped components (SPEC §5.4 table):**
+$$\Delta p_i(\dot V)=\Delta p_{ref,i}\left(\frac{\dot V}{\dot V_{ref,i}}\right)^{n_i}\left(\frac{\mu}{\mu_{ref}}\right)^{m_i}\left(\frac{\rho}{\rho_{ref}}\right)^{1-m_i}$$
+- Fixed geometry gives Δp = ρv²·F(Re) with Re = ρvD/μ. The local exponents are n = 2 + d ln F/d ln Re and m = −d ln F/d ln Re, so n + m = 2. A test enforces this.
+- n = 2, m = 0 is the form-loss limit (fittings, QDs).
+- n = 1.75, m = 0.25 is Blasius turbulent friction (f ∝ Re^−1/4).
+- n = 1, m = 1 is laminar friction (f ∝ Re^−1).
+- Values: the CDU HX has n = 1.8, m = 0.2 (owner, D18). Tray piping, manifolds and the filter have n = 2, m = 0 (ASSUMED).
+- The same scaling gives the density factor (ρ/ρ_ref)^(1−m), which is modelled (owner, D19). μ_ref and ρ_ref are the loop fluid at `T_mu_ref_C` = 40 °C, where the Δp_ref values hold. For PG25 it is +0.7 % at 25 °C, −1.1 % at 60 °C and −2.4 % at 80 °C for the n = 2 components (ρ^0.8 for the HX); it vanishes at the laminar limit (m = 1). Δp_sys moves by less (+0.6 % / −1.0 % / −2.1 % at 180 L/min), because the plates already carry ρ.
+- The plates carry their own μ and ρ dependence through E10.
+- Sizing is at `pump.T_size_C` = 40 °C = T_mu_ref, where μ/μ_ref = ρ/ρ_ref = 1, so neither m nor the density factor changes the sizing point.
+
+**Plate Δp at fixed properties (from E10):** substituting f_F = (f_F Re)/Re and Re = ρvD_h/μ into E10 gives
+$$\Delta p_{plate}=a\,\dot V+b\,\dot V^2,\qquad a=\frac{2\,(f_FRe)\,\mu L}{D_h^2\,N_{ch}A_{ch}}>0,\qquad b=\frac{K_{plate}\,\rho}{2A_{port}^2}\ge 0$$
+This is linear (laminar channels) plus quadratic (ports). It is zero at zero flow and strictly increasing.
+
+**Tray flow split.** Plates in series carry the same mass flow and their Δp adds; with mixed properties, plate k sees V̇·(ρ_1/ρ_k) (see Series plates). Branches in parallel share one Δp and their volume flows add:
+$$\Delta p_{gpu}(x)=\sum_{k=1}^{n_s}\Delta p_{plate,k}(x),\qquad \Delta p_{cpu}(y)=\sum_{k=1}^{N_{cpu}}\Delta p_{plate,k}(y),\qquad n_{br}\,x+y=\dot V_{tray},\qquad \Delta p_{gpu}(x)=\Delta p_{cpu}(y)$$
+Eliminating y leaves one equation in x on [0, V̇_tray/n_br]:
+$$g(x)=\Delta p_{gpu}(x)-\Delta p_{cpu}(\dot V_{tray}-n_{br}x)=0$$
+- **Existence and uniqueness.** Each Δp_plate is zero at zero flow and strictly increasing. So g is strictly increasing, with g(0) = −Δp_cpu(V̇_tray) < 0 and g(V̇_tray/n_br) = Δp_gpu(V̇_tray/n_br) > 0. Exactly one root exists, and the bracket is valid for any tray flow.
+- **Hand-checkable cases** (n_br = 4, n_s = 1, N_cpu = 2):
+  - Linear plates (b = 0): a·x = 2a·y gives x = 2y, so x = V̇/4.5.
+  - Quadratic plates: b·x² = 2b·y² gives x = √2·y, so x = V̇/(4 + 1/√2).
+  - The real mixed law has x/y between √2 and 2. At the sizing point (13.33 L/min per tray): x = 2.89 L/min, y = 1.76 L/min, x/y = 1.64.
+  - Topology 2 (n_s = 2): at equal properties, the two GPU branches and the CPU branch are three identical 2-plate branches, so each carries V̇/3 whatever the plate law.
+  - In operation the branches run at different temperatures. μ of PG25 falls 22 % between 35 and 45 °C, so the hotter GPU branches have lower laminar Δp and take a little more than V̇/3, and the CPU branch a little less.
+  - All the cases above hold at equal properties, which is how the Day 4 tests run (40 °C).
+
+**System curve.** The trays are identical and in parallel, so each carries V̇/N_tray at the same Δp (SPEC §4):
+$$\Delta p_{sys}(\dot V)=\Delta p_{man}(\dot V)+\Delta p_{HX}(\dot V)+\Delta p_{filt}(\dot V)+\Delta p_{tray}(\dot V/N_{tray})+\Delta p_{gpu}\big(x(\dot V/N_{tray})\big)$$
+
+**Pump curve (affinity laws).**
+- For a centrifugal pump, similar operating points at speed fraction s satisfy V̇ ∝ s, Δp ∝ s² and shaft power ∝ s³.
+- Map a quadratic fit at full speed, Δp₁(V̇) = a0 − a2·V̇², by V̇ → V̇/s and Δp → s²·Δp:
+$$\Delta p_{pump}(\dot V,s)=s^2\left[a_0-a_2\left(\frac{\dot V}{s}\right)^2\right]=a_0s^2-a_2\dot V^2$$
+- The loop is closed, so there is no static head.
+- Similar points share an efficiency, so η depends on V̇/s alone:
+$$\eta=\max\!\left(\eta_{max}\left[1-\left(\frac{\dot V/s-\dot V_{BEP}}{\dot V_{BEP}}\right)^2\right],\ \eta_{min}\right),\qquad W=\frac{\dot V\,\Delta p}{\eta\,\eta_{mot}}$$
+- η_mot = η_motor·η_VFD = 0.841 × 0.95 = 0.799 ≈ 0.80, sourced (rated load) (owner, D18). It is held constant, so part-load losses are not modelled. The drive alone drops to 0.92 at 50 % load (0.77 combined, s ≈ 0.8); motor part-load is not in the sources, so the real value is lower still and low-load W is optimistic.
+- **Known limitation (owner, D18):** a real small pump loses efficiency at low speed, which affinity scaling does not capture. Review C's Sârbu–Borza estimate for the TCS pump is +1.5 % W at s = 0.76 (180 L/min, 40 °C) and +7.4 % at s = 0.3. The correction was declined, so low-speed W is optimistic.
+
+**Sizing (`size_pump`).** Two conditions at s = 1 fix the two coefficients:
+- the curve passes through the sizing point (V̇_sp, Δp_sp = Δp_sys(V̇_sp));
+- the shut-off pressure (Δp at zero flow) is 1.3·Δp_sp.
+
+$$a_0=1.3\,\Delta p_{sp},\qquad a_2=\frac{a_0-\Delta p_{sp}}{\dot V_{sp}^2}=\frac{0.3\,\Delta p_{sp}}{\dot V_{sp}^2}$$
+- With Q_sp = 18·(4·1400 + 2·300) + 8400 = 120 kW, the sizing flow is V̇_sp = 2.0 L/min/kW × 120 kW = 240 L/min, and Δp_sp = 153.9 kPa.
+- This gives a0 = 200.1 kPa and a2 = 2.886e9 Pa·s²/m⁶.
+- The run-out (free-delivery) flow, where the pump Δp falls to zero, is s·√(a0/a2) = s·V̇_sp·√(1.3/0.3), i.e. 500 L/min at s = 1.
+- V̇_BEP = V̇_sp (ASSUMED; owner-approved and re-confirmed, D18). Over C7 speeds and T_tcs_sup 17–80 °C, V̇/s is 0.86–1.04 × V̇_BEP for topology 1 and 0.71–0.99 × V̇_BEP for topology 2.
+- The code still names the sizing point `V_design_m3s`, `dp_design_Pa` and `Q_design_W`.
+
+**Operating point (`pump_operating_point`).**
+- F(V̇) = a0·s² − a2·V̇² − Δp_sys(V̇) is strictly decreasing (falling pump curve, rising system curve), so the root is unique. F(0) = a0·s² > 0.
+- Upper bracket: V̇_up solves a0·s² − a2·V̇² = Δp_man + Δp_HX + Δp_filt + Δp_tray, the operating point without plates. Since Δp_gpu ≥ 0, F(V̇_up) = −Δp_gpu < 0.
+- The plate-free point itself is a bracketed root on [0, run-out flow].
+- This bracket is much tighter than [0, run-out flow]; at s = 1 the upper end is 246 vs 500 L/min (40 °C). Trial flows therefore stay near the operating flow and, inside C7, never trip the plate turbulence guard (D8, D15; for speeds outside C7, see D15's Day 5 items).
+
+**V8 (affinity check).** Suppose the system curve is pure quadratic, Δp_sys = c·V̇². This holds with quadratic plates, n = 2 everywhere, and fixed properties.
+- Sizing gives c = Δp_sp/V̇_sp². Then a0·s² − a2·V̇² = c·V̇² gives
+$$\dot V=s\sqrt{\frac{a_0}{a_2+c}}=s\sqrt{\frac{1.3\,\Delta p_{sp}}{(0.3+1)\,\Delta p_{sp}/\dot V_{sp}^2}}=s\,\dot V_{sp}$$
+- So V̇/s = V̇_sp = V̇_BEP and η = η_max at every speed.
+- Δp = c·s²·V̇_sp², hence W(s) = s³·W(1). Measured deviation: 2.2e-16 relative (1 ulp) over s = 0.3…1.0.
+- The real system has a linear laminar term (a > 0) and n = 1.8 at the HX. At low flow these give more Δp than c·V̇² would, so the flow falls below s·V̇_sp: 66.7 instead of 72 L/min at s = 0.3 (−7.4 %). Affinity laws hold for the pump, not for this system (SPEC §18 Q5).
+
+**Series plates (`branch_thermal`, E9 series rule).** T_in,k+1 = T_in,k + Q_k/(ṁ·c_p,k), with one ṁ for the whole series.
+- GPU plates: Q_k = P_gpu from §5.3, solved at the plate's own inlet temperature. A downstream GPU therefore sees pre-heated coolant, runs hotter and leaks more (H4).
+- CPU plates: Q_k = u·P_cpu.
+- One mass flow passes through the series: ṁ = ρ_1·V̇_br, where V̇_br (x for a GPU branch, y for the CPU branch) is the branch volume flow at the first plate's density ρ_1. Plate k therefore sees V̇_k = V̇_br·(ρ_1/ρ_k), in both the Δp sum and the rise.
+- Each plate then satisfies Q_k = ṁ·c_p,k·(T_out,k − T_in,k) with its own c_p. This is tested to 1e-12 with fluids at 30 and 60 °C.
+- The error this prevents comes from ρ, not c_p. Giving every plate the same V̇_br makes ṁ_k = ρ_k·V̇_br drift along the branch. At 30 and 60 °C (review B):
+  - The second plate's rise is too large by ρ_1/ρ_2 − 1 = 1.65 % in the CPU branch, and by 1.69 % in the GPU branch, whose leakage also shifts Q_2.
+  - The branch energy balance |ΣQ − ṁ_1·Σc_p,k·ΔT_k|/ΣQ is off by 0.83 %.
+- When the properties are equal, V̇_k = V̇_br exactly, because the ratio is formed first and ρ/ρ = 1.
+
+**Sizing point and operating points (PG25 at 40 °C, pump sized on topology 1):**
+
+| Component at the 240 L/min sizing point | Δp [kPa] |
+|---|---|
+| Rack manifolds | 15.00 |
+| CDU HX (TCS side) | 67.14 |
+| Filter/strainer | 17.78 |
+| Tray piping + QDs (13.33 L/min) | 44.44 |
+| Plates (one GPU branch = CPU branch) | 9.56 (6.2 %) |
+| **Total** | **153.92** |
+
+| s | Topology 1: V̇ [L/min], Δp [kPa], W [W] | Topology 2: V̇ [L/min], Δp [kPa], W [W] |
+|---|---|---|
+| 0.3 | 66.7, 14.4, 31 | 59.0, 15.2, 30 |
+| 0.5 | 115.4, 39.4, 146 | 105.4, 41.1, 141 |
+| 1.0 | 240.0, 153.9, 1184 | 224.2, 159.8, 1153 |
+
+W uses η_mot = 0.80 (D18).
+
+In topology 2 the series GPU plates double the GPU-branch Δp. The loop flow therefore falls (224 vs 240 L/min at s = 1), but each GPU plate carries a larger share: 4.15 vs 2.89 L/min.
+
+**Where it enters the model:**
+- **Pump power:** W_pump,tcs enters P_cool.
+- **Loop flow:** V̇_tcs sets R_cal in every plate and C_tcs in the CDU (§5.5).
+- **Branch flows:** they set each plate's T_j and Re (C6).
+- **Manifold velocity (C5) at the sizing point:** the sizing point violates C5.
+  - At 240 L/min through the 50 mm manifold (ASSUMED, SPEC §5.8):
+    $$v=\frac{\dot V}{\pi D^2/4}=\frac{0.004}{1.963\times10^{-3}}=2.04\ \text{m/s}>2.0\ \text{m/s}$$
+  - C5 allows at most 235.6 L/min, so topology 1 is flagged above s ≈ 0.983 (40 °C). Topology 2 stays below the limit (224 L/min at s = 1).
+  - **C5 depends on temperature.** Lower viscosity and density mean less loop Δp, so more flow at the same speed (topology 1, s = 1, supply manifold):
+
+    | T_tcs_sup | V̇ at s = 1 | Manifold velocity | Flagged above |
+    |---|---|---|---|
+    | 25 °C | 234.0 L/min | 1.99 m/s | never |
+    | 40 °C | 240.0 L/min | 2.04 m/s | s ≈ 0.983 |
+    | 60 °C | 245.8 L/min | 2.09 m/s | s ≈ 0.960 |
+
+  - **The return manifold is the worst case.** It carries the same ṁ at the hotter, lower-density return temperature, so its velocity is 0.35–0.49 % higher than the supply's at s = 1 and the 120 kW design heat (less at u < 1). There topology 1 is flagged above s ≈ 0.979 (40 °C) and 0.956 (60 °C). C5 is checked on the return manifold (Day 5).
+  - This is not a code bug: the C5 flag catches it, and the manifold diameter is not changed to make it pass (CLAUDE.md rule 3; decisions.md D15).
+- **Topology:** the comparison between the two topologies (hypothesis H4).
+
+**FWS pump (SPEC §5.4; owner decision D17; `fws_system_dp`, `size_fws_pump`, `fws_operating_point`):**
+- "Same structure" as the TCS pump, with a single quadratic system curve: Δp_sys = c·V̇², c = 150 kPa/(150 L/min)² (ASSUMED). Pump efficiency parameters are the TCS pump's (ASSUMED). η_mot is the TCS value (LITERATURE): the FWS shaft power at the sizing point is 0.003 m³/s × 216 kPa/0.65 = 1.0 kW, the same 1.1 kW motor size as the TCS pump.
+- **Sizing point 180 L/min (1.2 × 150) at Δp_sp = 150 kPa × 1.2² = 216 kPa** (owner). SPEC §9 samples V_fws_frac up to 1.2, so the pump reaches it at s_fws = 1.
+  - a0 = 1.3 × 216 kPa = 280.8 kPa; a2 = 0.3·Δp_sp/V̇_sp² = 7.2e9 Pa·s²/m⁶.
+  - Run-out flow at s = 1: √(a0/a2) = 180·√(13/3) = 374.7 L/min.
+  - V̇_BEP,fws = V̇_sp = 180 L/min (owner; replaces the 150 L/min of the earlier draft).
+- **Speed for a given flow.** The flow V̇ = V_fws_frac × 150 L/min is the decision variable, so the speed is solved for. The V8 argument above applies exactly, since c = Δp_sp/V̇_sp²:
+$$a_0s^2-a_2\dot V^2=c\,\dot V^2\ \Rightarrow\ s_{fws}=\dot V\sqrt{\frac{a_2+c}{a_0}}=\dot V\sqrt{\frac{(0.3+1)\,\Delta p_{sp}/\dot V_{sp}^2}{1.3\,\Delta p_{sp}}}=\frac{\dot V}{\dot V_{sp}}=\frac{V_{fws,frac}}{1.2}$$
+  - This is closed form, so no root find is needed.
+  - V̇/s = V̇_sp = V̇_BEP, so η = η_max at every flow, and Δp = c·V̇² gives W = c·V̇³/(η_max·η_mot) ∝ V_fws_frac³.
+  - W = 0.0025 m³/s × 150 kPa/(0.65 × 0.80) = 721.2 W at 150 L/min, and 721.2 × 1.2³ = 1246.2 W at 180 L/min (η_mot = 0.80, D18).
+  - Measured: W/W(1.0) matches V_fws_frac³ to 2.2e-16 relative over V_fws_frac = 0.4…1.2.
+- **C7 range check.** Over SPEC §9's V_fws_frac = 0.4…1.2, s_fws = 1/3…1, inside C7's s_fws ∈ [0.3, 1] (owner, D17). A flow outside that range returns s_fws outside C7; it is flagged on Day 5, not raised.
+
+**Day 5 trap: conserve mass, not volume, in the split.**
+- `branch_network` solves n_br·x + y = V̇_tray, where x and y are measured at their own first plate's ρ. Mass is already conserved within each branch (Series plates). Across branches the sum is exact only while every branch's first plate has the same ρ, as in the Day 4 tests at 40 °C.
+- With lagged per-branch properties, ρ of PG25 differs by 0.43–0.64 % per 10 K (20–70 °C). Then n_br·ρ_gpu,1·x + ρ_cpu,1·y no longer equals ṁ_tray, and the V5 energy balance at 10⁻⁶ fails.
+- Day 5 fix:
+  1. Conserve mass: n_br·ṁ_gpu + ṁ_cpu = ṁ_tray. Convert to V̇ = ṁ/ρ with each plate's own ρ only when evaluating that plate's Δp.
+  2. Mix the tray return by enthalpy:
+     $$T_{mix}=\frac{\sum_i \dot m_i\,c_{p,i}\,T_i}{\sum_i \dot m_i\,c_{p,i}}$$
+- **Simpler equivalent for the split.** All branches start at the same supply temperature. If x and y are measured at the tray-inlet density ρ_in instead of each first plate's mean-temperature density, then $n_{br}x+y=\dot V_{tray}$ conserves mass exactly. Each plate then gets $\dot V_k=\dot V_{br}\,\rho_{in}/\rho_k$. This is equivalent to conserving ṁ, with one less concept to explain.
+- **The same problem exists at loop level.** At design heat V̇_tcs changes by 0.35–0.65 % between supply and return (25–60 °C supply, 246 down to 180 L/min). If one function forms ṁ from ρ(T_sup) and another from ρ(T_mean), V5 at 10⁻⁶ fails for the same reason.
+  - ṁ_tcs is the primary loop variable.
+  - V̇_tcs is reported at T_tcs_sup, the pump's location (the CDU pump discharges into the supply manifold, SPEC §4), and that V̇ is used for the pump curve and the lumped components.
+
 ## Golden-case hand-calculation check (Appendix A)
 All values below were recomputed from E1–E10 with CoolProp properties at 40.0 °C and match Appendix A.
 

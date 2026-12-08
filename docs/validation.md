@@ -7,11 +7,17 @@ Status per check. This is filled in as checks are implemented; the final version
 | V1 | Shah–London limits | PASS | `test_coldplate.py`, `TestColdplate.m` |
 | V2 | Spreading limits (ε → 1; half-space) | PASS | `test_spreading.py`, `TestSpreading.m` |
 | V4 | Golden case, plate + junction + leakage | PASS (0.1 %) | `test_golden.py` (Appendix A + Appendix B oracle), `test_leakage.py`, `TestPlateThermal.m`, `TestLeakage.m` |
-| V6 | MATLAB ↔ Python | spot check only: worst rel. 1.9e-12, \|ΔT_j\| 2.5e-12 K at 8 points incl. near-runaway (iteration counts excluded, D14) | full 1000-input check on Day 6 |
+| V6 | MATLAB ↔ Python | spot checks only. Day 3 leakage: worst rel. 1.9e-12, \|ΔT_j\| 2.5e-12 K at 8 points incl. near-runaway. Day 4 hydraulics: worst rel. 1.3e-15 over 12 operating points (s 0.3/0.65/1, both topologies, 40/70 °C) and 24 branch chains, plus 0 (bit-identical) over 6 operating points and 12 chains with a different fluid at every series position (mass-conserving series, D15). These figures are from the re-run after D19 (density factor; m_HX = 0.2, η_mot = 0.80). FWS pump: bit-identical (worst rel. 0) at V_fws_frac 0.4…1.2 (D17). Iteration counts and residuals excluded (D14) | full 1000-input check on Day 6 |
+| V8 | Affinity laws: pump power ∝ s³ for a pure-quadratic system | PASS: worst deviation 2.2e-16 relative (1 ulp, tol_m3s 1e-15) over s = 0.3…1.0 (criterion 0.5 %), quadratic plate mode + CDU HX n = 2 (D16). FWS pump (D17, pure-quadratic system by construction): W ∝ V_fws_frac³ with η = η_max, worst deviation 2.2e-16 relative over V_fws_frac = 0.4…1.2; s_fws = V_fws_frac/1.2 spans 1/3…1 (inside C7) | `test_pump.py`, `TestPump.m`, `test_fws_pump.py`, `TestFwsPump.m`; figure `reports/figures/pump_vs_system.png` |
 | V10 | Plate curve vs published | REPORT, see below | `reports/figures/plate_R_vs_flow.png` |
 | V13 | Leakage: root found in bracket and κ < 1 at the root (D14) | PASS on the Day 3 grid (κ ≤ 0.34, \|h(T_j)\| ≤ 1e-8 K); runaway decided in closed form, threshold exact | `test_leakage.py`, `TestLeakage.m`; full dataset check in Week 2 (D11) |
 
-V3, V5, V7–V9, V11, V12 and V14 are not implemented yet.
+V3, V5, V7, V9, V11, V12 and V14 are not implemented yet.
+
+Day 4 hand-checkable flow splits (topology 1: four 1-plate GPU branches against one 2-plate CPU branch, 13 L/min per tray), exact to 1e-9 relative in both languages:
+- **Linear plates** (K_plate = 0): x = V/4.5, y = x/2.
+- **Quadratic plates:** x = V/(4 + 1/√2), y = x/√2.
+- **Topology 2:** three identical 2-plate branches, each V/3.
 
 ## V10 — Plate resistance vs flow (report)
 

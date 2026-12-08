@@ -140,3 +140,150 @@ Short ADR-style log of design choices (SPEC §15 rule 10). Newest last.
   - Non-finite T_in is rejected as bad input. T* uses −ln(κ_ref) instead of ln(1/κ_ref), which overflowed for denormal κ_ref. MATLAB's TolX is floored at eps so fzero always terminates when T* ≫ T_j (β → 0).
   - Worst case seen: 64 brentq iterations at 1e-13 K below the threshold (cap 100).
 - **Consequence:** `tol_K` 1e-6 → 1e-9 and `max_iter` 50 → 100 in `config/reference_rack.json` (assumptions.md). Revert = restore the D13 Newton loop; all tests except the non-convergence one would still pass.
+
+## D15 — Day 4 hydraulics: CPU branch, lagged properties, 1-D split, tight pump bracket
+- **Date:** 2026-12-08
+- **Reviews cited below** (both commissioned by the owner, 2026-12-08, run by Claude subagents): **review B** is an adversarial code review of D15/D16; **review C** is a literature review of the Day 4 ASSUMED parameters.
+- **Decision (owner choices marked):**
+  - **CPU branch (owner):** each tray has one CPU branch of `cpus_per_tray` (2) plates in series, using the GPU plate geometry (`cfg.plate`, ASSUMED). Heat is Q = u·`cpu_power_W` per plate. Only the coolant rise is tracked; there is no CPU junction model (SPEC §5.3: "CPUs: constant power × u").
+  - **Properties lagged (owner):** every Day 4 function takes fluid properties as an input (the D9 pattern). The `fluids` argument holds `tcs` (loop) and `gpu`/`cpu` (one `props` dict per series position; a struct array in MATLAB). Day 5 `solve_rack` updates them in its outer loop at the mean bulk temperatures (SPEC §6 step 2). Day 4 tests and the figure use PG25 at 40 °C.
+  - **Flow split as one 1-D root.** All GPU branches are identical, so `branch_network` solves Δp_gpu(x) = Δp_cpu(V̇_tray − n_br·x) for the per-GPU-branch flow x on [0, V̇_tray/n_br]. This is SPEC §5.4's equal-Δp split, posed so that no branch curve needs inverting. Existence and uniqueness: physics.md §5.4.
+  - **Tight operating-point bracket.** `pump_operating_point` brackets the flow on [0, V_upper], where V_upper is the plate-free operating point: the pump curve against the fixed components only, itself a bracketed root on [0, run-out flow]. Plates only add Δp, so the root lies below V_upper.
+    - Why: the natural bracket [0, run-out flow] evaluates the tray at the run-out flow, where pump Δp = 0 (≈ 500 L/min at s = 1, i.e. 28 L/min per tray). The split's x = 0 endpoint then sends the whole tray flow through the CPU branch. Hot PG25 has Re ≈ 132 per L/min per plate at 80 °C, so that trial point reaches Re ≈ 3700 and trips the D8 turbulence guard, although the solution is laminar.
+    - With V_upper the worst trial point stays laminar. At s = 1, V_upper is 246.2 L/min at 40 °C (13.7 L/min per tray). At 80 °C it is 255.0 L/min (14.2 per tray), higher because the hot loop has less component Δp (m = 0.2, D18; density factor, D19). The worst trial point there is Re ≈ 1871, a 1.60× margin.
+    - A genuinely turbulent solution still raises when `branch_thermal` evaluates the plate at the solved flow.
+  - **Pump sized once** on the config's baseline topology (`gpus_in_series` = 1) at `pump.T_size_C` = 40 °C. Topology 2 uses the same pump hardware (224 L/min at s = 1). V_BEP = V_design (ASSUMED; owner-approved, D18).
+  - **Solver tolerance:** `hydraulics.tol_m3s` = 1e-15 m³/s absolute (brentq `xtol`; fzero TolX scaled as in D14), `max_iter` 100.
+    - Both solvers stop within tol of the root (brentq: xtol + 4·eps·|x|; fzero: 4·TolX·max(|x|,1) with TolX = tol/4, D14). The split solves for the GPU-branch flow x, so the CPU flow y = V̇_tray − n_br·x carries up to n_br·tol.
+    - Over s ∈ [0.3, 1] and T 0–80 °C the smallest y is 5.77e-6 m³/s (topology 1, s = 0.3, 0 °C, with m_HX = 0.2 and the density factor, D19). The bound there is 4·1e-15/5.77e-6 = 6.9e-10 relative per language, 1.4e-9 between MATLAB and Python: inside V6's 1e-8.
+    - The bound stays inside V6 for s ≥ 0.1 (6.0e-9 between languages at 0 °C) and exceeds it below s ≈ 0.07 (1.03e-8); both re-measured with D19.
+    - Tightened from 1e-14 after review B (2026-12-08). The old value guaranteed only about 7e-9 per language and 1.4e-8 between them, above V6. It passed only because Brent converges far inside its bound (review B measured 5.5e-10).
+  - **Series plates carry one mass flow** (review B, 2026-12-08).
+    - A branch flow V̇ is the volume flow at the branch's first plate. Plate k sees V̇_k = V̇·(ρ_1/ρ_k), in both `branch_network` (Δp sum) and `branch_thermal` (E9 rise).
+    - Before the fix every plate saw the same V̇, so ṁ_k = ρ_k·V̇ changed along the branch. With fluids at 30 and 60 °C, the second plate's rise was off by ρ_1/ρ_2 − 1 = 1.65 % and the branch energy balance by 0.83 %.
+    - The ratio is computed first, and ρ/ρ is exactly 1. With equal properties V̇_k == V̇ bit for bit, so every Day 4 number is unchanged; a test pins this.
+    - This fixes the series chain only. The tray split still balances volume (n_br·x + y = V̇_tray), which is the Day 5 item below.
+- **Evidence:**
+  - Sizing point (2.0 L/min/kW = 240 L/min, 40 °C; not the 180 L/min CDU design point): Δp 153.9 kPa = manifolds 15.0 + CDU HX 67.1 + filter 17.8 + tray piping 44.4 + plates 9.6 (6.2 %). a0 = 200.1 kPa, a2 = 2.886e9 Pa/(m³/s)², W_pump = 1184 W at η 0.65 and η_mot 0.80 (D18). None of these depend on m_HX, since sizing is at `pump.T_size_C` = 40 °C = T_mu_ref.
+  - Split at design: 2.89 L/min per GPU plate, 1.76 L/min per CPU branch.
+  - MATLAB ↔ Python spot check: 12 operating points (s 0.3/0.65/1, both topologies, 40/70 °C) plus 24 branch chains, and 6 operating points plus 12 chains with a different fluid at every series position. Every output except iteration counts and residuals is compared; validation.md V6 has the current worst differences.
+- **Consequence:** new functions `lpm_to_m3s`, `component_dp`, `plate_dp`, `branch_network`, `rack_components_dp`, `system_dp`, `size_pump`, `pump`, `pump_operating_point` and `branch_thermal` in both languages. New config blocks `hydraulics` and `pump` (assumptions.md).
+- **Known constraint violation (owner review, 2026-12-08): the sizing point breaks C5.**
+  - At 240 L/min the 50 mm rack manifold (SPEC §5.8, ASSUMED) runs at 2.04 m/s, above the 2.0 m/s limit. C5 allows at most 235.6 L/min in the supply manifold.
+  - **The C5 flag depends on temperature.** Warmer coolant has lower viscosity and density, so the loop Δp falls and the flow at a given speed rises. Topology 1 at s = 1, supply and return manifolds (m_HX = 0.2, D19; return at the 120 kW design heat):
+
+    | T_tcs_sup | V̇ at s = 1 | Supply velocity | Supply flagged above | Return flagged above |
+    |---|---|---|---|---|
+    | 25 °C | 234.0 L/min | 1.99 m/s | never | never (1.99 m/s) |
+    | 40 °C | 240.0 L/min | 2.04 m/s | s ≈ 0.983 | s ≈ 0.979 |
+    | 60 °C | 245.8 L/min | 2.09 m/s | s ≈ 0.960 | s ≈ 0.956 |
+
+    Topology 2 (224.2 L/min at s = 1, 40 °C) stays below the limit at 25–60 °C supply; its return manifold reaches 2.0 m/s at s = 1 from about 71 °C supply (return 78.7 °C). Above about 72 °C supply the return leaves the PG25 table (Day 5 item below), so no flag speed is quoted there.
+  - **The return manifold is the worst case.** It carries the same ṁ at the hotter return temperature, so lower ρ and higher velocity: +0.35 % at 25 °C to +0.46 % at 60 °C for topology 1 at s = 1 and the 120 kW design heat (+0.38 to +0.49 % for topology 2). The rise scales with the heat load, so it is smaller at u < 1. C5 must be checked on the return manifold (Day 5).
+  - This is not a code bug; the C5 flag will catch it.
+  - The diameter is deliberately not changed to make it pass (CLAUDE.md rule 3).
+  - physics.md §5.4 has the numbers.
+- **Open for Day 5:**
+  - **Conserve mass, not volume, in the split** (owner review). Once branches carry their own lagged properties, PG25 ρ differs by 0.43–0.64 % per 10 K (20–70 °C) and the n_br·x + y = V̇_tray balance breaks V5 at 1e-6.
+    - Split on ṁ. Each plate's V̇ for its Δp is already ṁ/ρ_k (series fix above); what remains is to balance ṁ at the tray inlet instead of V̇.
+    - Mix the tray return by enthalpy, T_mix = Σṁc_pT/Σṁc_p, and update properties per series position.
+    - **Simpler equivalent (owner):** all branches start at the same supply temperature. Measure x and y at the tray-inlet density ρ_in instead of each first plate's mean-temperature density; then n_br·x + y = V̇_tray conserves mass exactly, and plate k gets V̇_k = V̇_br·ρ_in/ρ_k. This is equivalent to conserving ṁ, with one less concept to explain.
+  - **Conserve mass at loop level too** (owner review). At design heat V̇_tcs changes by 0.35–0.65 % between supply and return (25–60 °C supply, 246 down to 180 L/min). If one function forms ṁ from ρ(T_sup) and another from ρ(T_mean), the V5 energy balance at 1e-6 fails for the same reason as the split.
+    - ṁ_tcs is the primary loop variable. V̇_tcs is reported at T_tcs_sup, the pump's location (the CDU pump sits on the supply side, SPEC §4), and that V̇ is used for the pump curve and the lumped components.
+    - Open detail: return-side components (return manifold, CDU HX TCS side) carry ṁ_tcs at ρ(T_tcs_ret). C5 must use that velocity (bullet below); whether their Δp also uses it is a Day 5 choice (≤ 0.65 % in V̇).
+  - **C5 on the return manifold**, which is the worst case (C5 bullet above).
+  - **Return temperatures above the property table.** At T_tcs_sup = 80 °C and design heat the return reaches about 87 °C, outside the PG25 table (0–80 °C); `props` raises rather than extrapolate. At s = 1 the return leaves the table from about 72 °C supply, and from lower supply temperatures at lower flow. Day 5 must flag or bound this.
+  - Pump heat into the fluid (SPEC §5.7).
+  - Runaway flagging in `solve_rack_batch` (D11).
+  - FWS pump: the C7 s_fws flag and W_pump,fws in P_cool (D17).
+  - **Speeds outside C7** (review B; re-measured at tol 1e-15, m_HX = 0.2 and with the density factor (D19), pump sized at 40 °C). Neither can happen inside C7 [0.3, 1], and no Day 4 caller goes outside it. Day 5 must reject or flag them before calling `pump_operating_point`, which today only requires 0 < s < ∞.
+    - **s > 1, hot coolant: false turbulence error.** Every split evaluates x = 0, which sends the whole tray flow through the CPU branch. That trial point trips the D8 guard (Re > 3000) from s ≈ 1.58 at 80 °C and s ≈ 2.19 at 60 °C; nothing trips up to s = 3 at 40 °C. The thresholds are the same for both topologies, since the CPU branch is the same. The solved flows are laminar. Inside C7 the margin at 80 °C is 1.58× in speed (1.60× in Re at s = 1).
+    - **Tiny s: wrong answer reported as converged.** The absolute tolerance swamps the flows. At s = 1e-6 the CPU branch flow returns 0 and V_tcs is 11 % low; at s ≤ 1e-8 V_tcs = 0. Results are correct to s = 1e-5. The guaranteed V6 bound holds only for s ≥ 0.1 (tolerance bullet above).
+
+## D16 — Quadratic plate mode exists only for V8
+- **Date:** 2026-12-08
+- **Decision:** `hydraulics.plate_dp_model` = "quadratic" replaces E10 with Δp_plate = E10(V_ref)·(V/V_ref)², V_ref = `plate_dp_V_ref_lpm` (2 L/min). V8 also sets the CDU HX exponent to n = 2, so the whole system curve is c·V². (m stays at 0.2; it has no effect, because V8 runs at μ = μ_ref.)
+- **Why:** SPEC §8 V8 says "set plates to quadratic mode". The real system is not pure quadratic: laminar channel Δp is linear in V. The affinity-law check needs a system that is.
+- **Consequence:** the default stays "physical". Measured V8 deviation from s³ is 2.2e-16 relative (1 ulp; 2.3e-12 at the earlier tol_m3s = 1e-14) over s = 0.3…1.0, against a criterion of 0.5 %. In physical mode affinity breaks: at s = 0.3 the flow is 66.7 L/min, not 72 (SPEC §18 Q5).
+
+## D17 — FWS pump: sized at 180 L/min, V_BEP 180, s_fws in C7
+- **Date:** 2026-12-08
+- **Decision (owner):**
+  - **System curve:** single quadratic, Δp_sys = 150 kPa × (V̇/150 L/min)² (SPEC §5.4; `fws_pump.dp_sys_design_Pa`, `v_fws_design_lpm`).
+  - **Sizing point 180 L/min at 216 kPa** on that curve (`fws_pump.V_sizing_lpm`), with the TCS pump's rule: a0 = `shutoff_ratio` × 216 kPa = 280.8 kPa, a2 = (a0 − Δp_sp)/V̇_sp².
+  - **V_BEP,fws = 180 L/min** (= sizing flow). **This changes an earlier decision:** physics.md §5.4's draft FWS subsection and D15's open item had the pump sized, and V_BEP set, at 150 L/min, so s_fws = 1.2 at V_fws_frac = 1.2. That draft was replaced before any commit.
+  - **C7 gains s_fws ∈ [0.3, 1]**, alongside s_tcs ∈ [0.3, 1] and s_fan ∈ [0.1, 1] (SPEC §5.8 updated). The flag itself is Day 5 work.
+  - **Efficiency and motor parameters shared with the TCS pump** (`pump.eta_max` 0.65, `eta_min` 0.2, `eta_motor_vfd` 0.80 (D18; was 0.90), `shutoff_ratio` 1.3; SPEC §5.4 "same structure").
+  - **Speed solved in closed form.** On the FWS loop the flow (V_fws_frac × 150 L/min) is the decision variable, so `fws_operating_point` solves for the speed: a0·s² − a2·V̇² = c·V̇² gives s_fws = V̇·√((a2 + c)/a0). This is exact, so no root find is involved and SPEC §6's bracketed-root rule does not apply. A speed outside C7 is returned, not raised.
+  - `size_fws_pump` returns the same field names as `size_pump` (`V_design_m3s`, `dp_design_Pa` hold the sizing point), so the generic `pump` evaluates both pumps.
+- **Why:** SPEC §9 samples V_fws_frac up to 1.2. A pump sized at 150 L/min would need s_fws = 1.2 there. Sizing at 1.2 × 150 = 180 L/min keeps the whole sampled range at s_fws ≤ 1 without capping V_fws_frac.
+- **Evidence:**
+  - Sizing: Δp_sp = 216 kPa, a0 = 280.8 kPa, a2 = 7.2e9 Pa/(m³/s)², run-out flow at s = 1 = 180·√(13/3) = 374.7 L/min.
+  - Since c = Δp_sp/V̇_sp², (a2 + c)/a0 = 1/V̇_sp², so s_fws = V̇/V̇_sp = V_fws_frac/1.2, V̇/s = V̇_BEP and η = η_max at every flow. Hence W ∝ V_fws_frac³: 721.2 W at 150 L/min (0.0025 m³/s × 150 kPa/(0.65 × 0.80)), 1246.2 W at 180 L/min (η_mot, D18).
+  - Over V_fws_frac = 0.4…1.2: worst relative deviation of W/W(1.0) from V_fws_frac³ is 2.2e-16, of s_fws from V_fws_frac/1.2 is 2.2e-16, of η from η_max is 0. s_fws spans 1/3…1, inside C7. `test_fws_pump.py`, `TestFwsPump.m`.
+  - MATLAB ↔ Python: `size_fws_pump`, `fws_operating_point` and `fws_system_dp` at V_fws_frac 0.4…1.2, every output bit-identical (worst rel. diff 0).
+- **Consequence:** new functions `fws_system_dp`, `size_fws_pump`, `fws_operating_point` in both languages (Python in `pump.py`, beside the TCS pump whose `pump` they reuse). New config block `fws_pump` (assumptions.md). W_pump,fws now available for P_cool (Day 5).
+
+## D18 — Owner decisions on the Day 4 assumptions review (review C, see D15)
+- **Date:** 2026-12-08 (owner)
+- **Decision:**
+  1. **CDU HX viscosity exponent m = 0.2 (approved; was 0, the Day 4 config default; SPEC §5.4 gives the form but no value).**
+     - For a fixed-geometry component, dimensional analysis gives Δp = ρv²·F(Re) with Re = ρvD/μ. The local exponents are n = 2 + d ln F/d ln Re and m = −d ln F/d ln Re, so n + m = 2.
+     - The HX's n = 1.8 therefore requires m = 0.2; m = 0 was internally inconsistent. Approved for consistency, not for its effect on the optimizer.
+     - A test enforces n + m = 2 for every lumped component.
+     - The same analysis gives a density factor (ρ/ρ_ref)^(1−m), which the original SPEC §5.4 power law omitted. For PG25 relative to 40 °C it is +0.7 % at 25 °C, −1.1 % at 60 °C and −2.4 % at 80 °C (n = 2 components; ρ^0.8 for the HX). Modelled since D19 (owner).
+  2. **Motor + VFD efficiency `pump.eta_motor_vfd` = 0.80, sourced (rated load; owner).** It replaces SPEC §5.4's 0.90 (local SPEC.md updated to 0.80). The TCS and FWS pumps share it.
+     - η_mot = η_motor·η_VFD. DOE Motor Systems Tip Sheet #11 gives η_system = η_VFD·η_motor·η_equipment, where η_equipment is the pump's η.
+     - Motor: 84.1 %, the IE3 4-pole 50 Hz minimum at 1.1 kW (IEC 60034-30-1:2014, for sinusoidal supply; Table 1 of the ABB note).
+     - Drive: 95 %, a typical PWM VFD at 100 % load (DOE Tip Sheet #11 Table 1, from Saftronics, Inc.). This is the table's smallest drive, 5 hp; efficiency falls with drive size in that table, so 95 % is an upper estimate for a drive matched to 1.1 kW. Status: LITERATURE (assumptions.md): the motor value is read through ABB's reproduction of the IEC table, and the 1.1 kW rating and 100 %-load column are modelling choices.
+     - 0.841 × 0.95 = 0.799 ≈ 0.80 at rated load.
+     - Sizing check: shaft power at the sizing point is V̇·Δp/η = 0.004 m³/s × 153.9 kPa/0.65 = 0.95 kW for the TCS pump and 0.003 m³/s × 216 kPa/0.65 = 1.0 kW for the FWS pump at 180 L/min, so a 1.1 kW (1.5 hp) motor fits both. The FWS pump therefore uses the same motor size and the same IEC/DOE sources, and its η_mot is LITERATURE too.
+     - Held constant: part-load losses are not modelled. Only the drive has part-load data: the drive alone drops to 0.92 at 50 % load (0.77 combined, s ≈ 0.8) and 0.80 at 12.5 % (0.67 combined, s ≈ 0.5). The motor's 84.1 % is a rated-load minimum, and motor part-load efficiency is not in the sources, so the real value is lower still and low-load W is optimistic.
+  3. **Low-speed pump-efficiency correction (declined).**
+     - η depends on V̇/s only (affinity), so η is speed-independent along a quadratic system curve.
+     - Real small pumps lose efficiency at low speed. Review C's Sârbu–Borza estimate is +1.5 % W for the TCS pump at 180 L/min (s = 0.76, 40 °C) and +7.4 % at s = 0.3. These are ratios, so η_mot cancels.
+     - Recorded as a known limitation (assumptions.md, physics.md §5.4).
+  4. **Tray-piping friction exponents n ≈ 1.85, m ≈ 0.15 (declined).** Keep n = 2, m = 0, the form-loss limit, which also satisfies n + m = 2. There is no hose geometry to justify the friction-dominated pairing.
+  5. **Best-efficiency flow = sizing flow (approved; re-confirmed on the corrected band, 2026-12-08).** V_BEP = 240 L/min (TCS) and 180 L/min (FWS, D17).
+     - Over s = 0.3–1 (C7) and T_tcs_sup = 17–80 °C (SPEC §9 T_fws_set ≥ 15 °C plus the 2–5 K CDU approach range), with m_HX = 0.2, the density factor (D19) and the pump sized at 40 °C, V̇/s is 0.86–1.04 × V_BEP for topology 1 (η ≥ 0.637) and 0.71–0.99 × V_BEP for topology 2 on the same pump (η ≥ 0.594 at 17 °C, s = 0.3). Every point is inside the 70–120 % of BEP preferred operating region commonly cited for ANSI/HI 9.6.3 (secondary web sources, see Sources; the standard itself was not consulted), but topology 2's cold, slow corner sits at the edge (0.706 at 17 °C, s = 0.3).
+     - Alternatives rejected. V_BEP changes only η, so only W_pump; flows, temperatures and constraints do not depend on it. The V_BEP that maximises mean η over both topologies (227 L/min) raises mean η from 0.6455 to 0.6474 and cuts summed W by 0.08 % (per point −2.4 % to +0.9 %). That is far below the unmodelled part-load η_mot (item 2) and the declined low-speed correction (+7.4 % at s = 0.3). Any such optimum depends on how the envelope is weighted (topology 1 only 236, both 227, maximin 210 L/min), so it would be fitted to the model's own output (CLAUDE.md rule 3). V_design is the value the selection itself defines.
+     - Topology 2's lower η is a real cost of reusing topology 1's pump (D15) and stays visible to the optimizer.
+     - The FWS pump sits at V_BEP exactly (D17).
+     - History: review C's band (0.90–1.005, η ≥ 0.644) was at m_HX = 0, topology 1 only; the first correction (0.89–1.02 / 0.76–0.96) covered 25–60 °C only; the second (0.89–1.04 / 0.76–0.99) covered 25–80 °C and missed the cold end of the sampled envelope.
+- **Evidence (PG25, pump sized at 40 °C):**
+  - m_HX = 0.2 changes nothing at 40 °C (μ = μ_ref): a0, a2, the sizing point and the physics.md operating-point flows are unchanged, and the golden tests pass unmodified.
+  - Away from 40 °C (with the density factor, D19): Δp_sys at 180 L/min is 96.1 kPa at 25 °C and 84.2 kPa at 60 °C (89.8 at 40 °C). V̇(s = 1) is 234.0 / 240.0 / 245.8 L/min at 25 / 40 / 60 °C. Before D19 these were 95.5 / 85.1 kPa and 234.6 / 244.8 L/min.
+  - η_mot 0.90 → 0.80 scales every electrical pump power by 0.90/0.80 = 1.125: TCS 1052 → 1184 W at s = 1; FWS 641.0 → 721.2 W at 150 L/min and 1107.7 → 1246.2 W at 180 L/min.
+  - D15's Re margin, smallest CPU flow and turbulence-trip speed were re-measured at m_HX = 0.2 and again with the density factor (D19); the values are in D15.
+  - V_BEP band and alternatives (item 5): computed with D19 on a 1 K × 0.05 grid (T_tcs_sup 17–80 °C, s 0.3–1), both topologies, pump sized at 40 °C. The extremes are at 17 °C, s = 0.3 (low) and 80 °C, s = 1 (high).
+- **Sources:**
+  - Motor: IEC 60034-30-1:2014, read in its reproduction as Table 1 of ABB technical note 9AKK107319 EN 05-2018 (the standard's IE3 50 Hz table is Table 7 in the 2025 edition). Edition 2.0 (2025-12) lists no change to the IE3 tables; the 84.1 % row was not checked in either edition.
+  - Drive: U.S. DOE AMO, Motor Systems Tip Sheet #11, "Adjustable Speed Drive Part-Load Efficiency", DOE/GO-102012-3730, November 2012, Table 1, read in the original PDF.
+  - Preferred operating region (item 5): ANSI/HI 9.6.3, *Rotodynamic Pumps – Guideline for Operating Regions* (Hydraulic Institute). The 70–120 % of BEP figure comes from secondary web pages found by search: Wilo ("the Hydraulic Institute typically defines the POR as the flow rates between 70 to 120 percent of the BEP flow rate"), the cleanest tie to HI; Pumps & Systems, "Pump Selection: Understanding Manufacturer Family Performance Charts, Part 1" (Feb 2026 issue, per Part 2), which adds 80–120 % for specific speeds above 4,500 (U.S. customary), not applicable to a small radial-impeller CDU pump; WaterWorld, "Centrifugal Pump Flow Operating Regions and Impact on Reliability". Title and the 70–120 % statement checked 2026-12-08 in search excerpts; full articles and the standard not read. Plausibility check only.
+  - V_BEP plausible range (assumptions.md): Pumps & Systems, "target selections at around 85% of BEP", pumpsandsystems.com/defining-optimal-centrifugal-pump-selection-operation (title not shown on the fetched page).
+  - All three are web documents that OpenAlex and alphaXiv do not index; they were found by web search.
+  - Low-speed correction: Sârbu, I., Borza, I. (1998), "Energetic optimization of water pumping in distribution systems", *Periodica Polytechnica Mechanical Engineering* (OpenAlex W2540507611), 42(2), pp. 141–152; Eq. (8), η₂ = 1 − (1 − η₁)(n₁/n₂)^0.1, checked against the original (OCR text layer). Review C's form uses η₁ = eta_max = 0.65, giving η₂ = 1 − 0.35·s^−0.1.
+- **Consequence:**
+  - Config: `hydraulics.cdu_hx_tcs.m` 0 → 0.2 and `pump.eta_motor_vfd` 0.90 → 0.80.
+  - Tests: the FWS power values pinned in the tests are the hand-derived 721.15 and 1246.15 W (0.0025 m³/s × 150 kPa/(0.65 × 0.80), and × 1.2³). The formula check reads η from config. There is a new test for n + m = 2.
+  - Docs: assumptions.md rows (m, η_mot for TCS and FWS, V_BEP, pump efficiency vs speed); README Limitations (pump-power bullet) and Sources (IEC, DOE, Sârbu–Borza, ANSI/HI 9.6.3); physics.md §5.4 (η_mot, low-speed limitation, V̇_BEP band; owner review); D15 and D17 numbers (W, C5); local SPEC.md §5.4 η_mot 0.90 → 0.80.
+
+## D19 — Lumped loop components carry the density factor
+- **Date:** 2026-12-08 (owner: "make the optimal decision", after a subagent review of the D18 open item)
+- **Decision:** the SPEC §5.4 component law becomes Δp = Δp_ref·(V̇/V̇_ref)^n·(μ/μ_ref)^m·(ρ/ρ_ref)^(1−m), for the manifolds, CDU HX (TCS side), filter and tray piping/QDs. ρ_ref and μ_ref are the loop fluid at `hydraulics.T_mu_ref_C` (40 °C), where the Δp_ref values hold, so no new constant. This changes a SPEC equation.
+- **Why:**
+  - It is the other half of the derivation D18 already uses. Fixed geometry gives Δp = ρv²F(Re); with F ∝ Re^−m, Δp ∝ ρ^(1−m)·V^(2−m)·μ^m. D18 kept the μ part (n + m = 2, enforced by a test) and dropped the ρ part, which was inconsistent.
+  - Limits check out: form losses (m = 0, K constant) give Δp ∝ ρV̇², the full first power; the laminar limit (m = 1) gives ρ⁰, correct because laminar friction does not depend on ρ.
+  - The plates already carry ρ physically (E10 port losses, b = K·ρ/2A²). Without the factor, the QD form losses (the same K·ρv²/2 physics) did not.
+  - Like m = 0.2, it is for consistency, not for its effect on the optimizer.
+- **Evidence (PG25, pump sized at 40 °C):**
+  - At 40 °C nothing changes, bit for bit (ρ/ρ_ref = 1.0 exactly): a0, a2, the operating-point table (31/146/1184 W), V8 (2.2e-16), the golden tests and the figure.
+  - Δp_sys at 180 L/min, topology 1: +0.59 % at 25 °C, −0.98 % at 60 °C, −2.10 % at 80 °C (smaller than the bare factor because the plates already carry ρ).
+  - V̇(s = 1), topology 1: 234.6 → 234.0 (25 °C), 244.8 → 245.8 (60 °C), 248.2 → 250.3 L/min (80 °C). W at most +0.35 % (80 °C: 1200.3 → 1204.5 W). Topology 2 moves by about the same fractions.
+  - D15's margins shrink slightly: Re margin 1.62× → 1.60×, turbulence-trip speeds 1.59/2.20 → 1.58/2.19, smallest CPU flow 5.80e-6 → 5.77e-6 m³/s (the tolerance bound stays 6.9e-10).
+  - The FWS loop is unaffected: its system curve is a property-free c·V̇² (D17).
+- **Consequence:**
+  - `component_dp(V_m3s, comp, mu_Pas, mu_ref_Pas, rho_kgm3, rho_ref_kgm3)` in both languages; `rack_components_dp` passes the loop and reference ρ. No other caller.
+  - Tests: the power-law test passes ρ = ρ_ref; new density-factor tests (m = 0: ×1.1 → 44 kPa; m = 0.2: ρ ratio 2 → 2^0.8; m = 1: no ρ dependence) and a rack test at 60 °C (manifolds 15 kPa·ρ60/ρ40, CDU HX with all three factors), mirrored in MATLAB.
+  - The 70 °C V6 spot-check points change. The MATLAB ↔ Python parity was re-run after D19: worst rel. 1.31e-15 (12 operating points, 24 chains) and 0 on the mixed-fluid set (validation.md V6). MATLAB suite 85/85, pytest 260 at 100 % coverage.
+  - Docs: assumptions.md `tcs_fluid`, `T_mu_ref_C`, m, solver-tolerance (5.77e-6) and V_BEP rows; D15 (V_upper, Re margin, smallest CPU flow, C5 table, Day 5 speeds) and D18 evidence and band re-measured with the factor; physics.md §5.4 equation, density bullet and C5 table (owner review); validation.md V6; README limitation removed; local SPEC.md §5.4 formula.

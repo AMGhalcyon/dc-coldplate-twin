@@ -2,7 +2,7 @@
 
 Physics-based digital twin + ML surrogate + risk-aware optimizer for direct-to-chip liquid cooling of an AI rack.
 
-**Status: Week 1, Day 3.** Single cold plate (E1–E10) and the GPU leakage coupling (closed-form runaway test + bracketed Brent solve) are implemented in MATLAB and Python. The full README (hero figure, key numbers, validation table) is written in Week 4.
+**Status: Week 1, Day 4.** Single cold plate (E1–E10), the GPU leakage coupling (closed-form runaway test + bracketed Brent solve), the TCS hydraulics (component Δp, tray flow split with series plates, pump sizing, affinity-law operating point), and the FWS pump (closed-form speed, D17) are implemented in MATLAB and Python. The full README (hero figure, key numbers, validation table) is written in Week 4.
 
 ## Quick start
 ```bash
@@ -32,6 +32,10 @@ See `SPEC.md` (local only) for the project specification and `docs/` for decisio
 
   Plate-size and base-thickness sweeps are biased toward small plates and thin bases. A finite-element check is deferred to V14 (stretch S5). See `docs/decisions.md` D12 and `docs/physics.md` §5.3.
 - **Plate-curve comparison (V10) uses vendor data.** The reference points (0.031 / 0.017 / 0.012 °C/W at 0.3 / 1.5 / 3 L/min) are MSI's, from a sponsored StorageReview article with undisclosed reference definitions. They are a plausibility check, not a calibration (`docs/validation.md`).
+- **Pump power is optimistic at low speed and low load.**
+  - Pump efficiency follows the affinity laws (η depends on V̇/s only), so there is no low-speed efficiency loss. Sârbu & Borza's correction would add about 1.5 % W at s = 0.76 and 7.4 % at s = 0.3.
+  - η_mot = 0.80 is a rated-load value held constant. The drive alone drops to 0.92 at 50 % load (0.77 combined); motor part-load is not in the sources, so the real value is lower still.
+  - See `docs/decisions.md` D18.
 
 ## Sources
 - Shah, R.K., London, A.L. (1978). *Laminar Flow Forced Convection in Ducts*. Advances in Heat Transfer, Suppl. 1. Academic Press. doi:10.1016/C2013-0-06152-X. Rectangular-duct f·Re, Nu_H1 and Hagenbach factor (E3, E10).
@@ -43,4 +47,9 @@ See `SPEC.md` (local only) for the project specification and `docs/` for decisio
 - Zapater, M., Ayala, J.L., Moya, J.M., Vaidyanathan, K., Gross, K., Coskun, A.K. (2013). Leakage and temperature aware server control for improving energy efficiency in data centers. *Proc. DATE 2013*, 266–269. doi:10.7873/DATE.2013.067. Exponential leakage form, adapted (§5.3).
 - Bell, I.H., Wronski, J., Quoilin, S., Lemort, V. (2014). Pure and pseudo-pure fluid thermophysical property evaluation and the open-source thermophysical property library CoolProp. *Ind. Eng. Chem. Res.* 53(6), 2498–2508. doi:10.1021/ie4033999. Fluid property tables.
 - Open Compute Project (2023). *OCP OAI System Liquid Cooling Guidelines*, 3 Mar 2023 update, §1.3 (1.25–2.0 L/min/kW, PG25 basis). <https://www.opencompute.org/documents/oai-system-liquid-cooling-guidelines-in-ocp-template-mar-3-2023-update-pdf>. Design flow ratio.
+- IEC 60034-30-1:2014. *Rotating electrical machines – Part 30-1: Efficiency classes of line operated AC motors (IE code)* (IE3, 4-pole, 1.1 kW: 84.1 %). Read in its reproduction as Table 1 of ABB technical note 9AKK107319 EN 05-2018, <https://library.e.abb.com/public/db64d153e3c346938e18916e66fb1d0d/9AKK107319%20EN%2005-2018_20848_ABB_Technical_note_IEC_60034_30_1.pdf>; the standard itself was not consulted (its IE3 50 Hz table is Table 7 in the 2025 edition). Edition 2.0 (2025-12) lists no change to the IE3 tables; the 84.1 % row was not checked in either edition. Motor efficiency in η_mot (D18). Found by web search; not indexed by OpenAlex or alphaXiv.
+- U.S. Department of Energy, Advanced Manufacturing Office (Nov 2012). *Adjustable Speed Drive Part-Load Efficiency*, Motor Systems Tip Sheet #11, DOE/GO-102012-3730, Table 1 (source Saftronics, Inc.). <https://www.energy.gov/sites/prod/files/2014/04/f15/motor_tip_sheet11.pdf>. VFD efficiency in η_mot (D18). Found by web search; not indexed by OpenAlex or alphaXiv.
+- Sârbu, I., Borza, I. (1998). Energetic optimization of water pumping in distribution systems. *Periodica Polytechnica Mechanical Engineering*, 42(2), pp. 141–152. OpenAlex W2540507611. Low-speed pump-efficiency correction, which was declined and is cited only to size the limitation (D18). <https://pp.bme.hu/me/article/view/5462> (URL from OpenAlex). Eq. (8), η₂ = 1 − (1 − η₁)(n₁/n₂)^0.1, checked against the original (OCR text layer). Review C's form uses η₁ = eta_max = 0.65.
+- Hydraulic Institute. ANSI/HI 9.6.3, *Rotodynamic Pumps – Guideline for Operating Regions*. The 70–120 % of BEP preferred operating region is taken from secondary web pages found by search: Wilo ("the Hydraulic Institute typically defines the POR as the flow rates between 70 to 120 percent of the BEP flow rate"); Pumps & Systems, "Pump Selection: Understanding Manufacturer Family Performance Charts, Part 1" (Feb 2026); WaterWorld (see decisions.md D18 Sources). Title and the 70–120 % statement checked 2026-12-08 in search excerpts; full articles and the standard not read.
+- Pumps & Systems. Article at <https://www.pumpsandsystems.com/defining-optimal-centrifugal-pump-selection-operation> (title not shown on the fetched page): "target selections at around 85% of BEP". Basis for the V_BEP plausible range 1.0–1.25 × V_sp (assumptions.md). Found by web search; not indexed by OpenAlex or alphaXiv. Used only as a plausibility check for V_BEP (D18 item 5). Not indexed by OpenAlex or alphaXiv.
 - Beeler, B. (14 Sep 2026) — "MSI XpertStation WS300 thermals: why a 1300 W GB300 does not throttle on a desk", *StorageReview*, <https://www.storagereview.com/review/msi-xpertstation-ws300-thermals-why-a-1300w-gb300-does-not-throttle-on-a-desk>. Data from MSI; article sponsored by MSI. Used for the V10 plate-curve comparison.

@@ -40,6 +40,29 @@
     "tol_K": 1e-9,
     "max_iter": 100
   },
+  "hydraulics": {
+    "tcs_fluid": "pg25",
+    "T_mu_ref_C": 40,
+    "tray_piping": {"dp_ref_Pa": 25000, "V_ref_lpm": 10, "n": 2, "m": 0},
+    "manifolds": {"dp_ref_Pa": 15000, "V_ref_lpm": 240, "n": 2, "m": 0},
+    "cdu_hx_tcs": {"dp_ref_Pa": 40000, "V_ref_lpm": 180, "n": 1.8, "m": 0.2},
+    "filter": {"dp_ref_Pa": 10000, "V_ref_lpm": 180, "n": 2, "m": 0},
+    "plate_dp_model": "physical",
+    "plate_dp_V_ref_lpm": 2.0,
+    "tol_m3s": 1e-15,
+    "max_iter": 100
+  },
+  "pump": {
+    "eta_max": 0.65,
+    "eta_min": 0.2,
+    "eta_motor_vfd": 0.80,
+    "shutoff_ratio": 1.3,
+    "T_size_C": 40
+  },
+  "fws_pump": {
+    "dp_sys_design_Pa": 150000,
+    "V_sizing_lpm": 180
+  },
   "T_j_lim_C": 90,
   "cdu_approach_K": 3.0,
   "chiller": {
