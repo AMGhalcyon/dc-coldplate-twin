@@ -2,7 +2,7 @@
 
 > **E1–E6: reviewed by owner, 2026-12-06.** **E7–E10: reviewed by owner, 2026-12-07.** **§5.3 leakage: reviewed by owner, 2026-12-08.** All values numerically checked against SPEC Appendix A (CoolProp properties at 40.0 °C).
 
-Equation numbering follows SPEC §5.2. Golden case (Appendix A): one GPU plate, Q = 1400 W, T_in = 35 °C, V = 2.0 L/min, W = L = 60 mm, w_c = 0.30 mm, w_f = 0.20 mm, H_c = 3.0 mm, t_b = 2.0 mm, k_s = 390 W/m·K, Hausen Nu model. PG25 properties fixed at 40.0 °C: ρ = 1009.91 kg/m³, c_p = 3968.65 J/kg·K, k = 0.48584 W/m·K, μ = 1.35301 mPa·s. Fixing them is for this test only; 40 °C is consistent with the mean bulk temperature 35 + 10.48/2 ≈ 40.2 °C. In the model, properties are evaluated at each component's mean bulk temperature (SPEC §6).
+Equation numbering follows SPEC §5.2. Full references: README "Sources"; properties from CoolProp (Bell et al. 2014). Golden case (Appendix A): one GPU plate, Q = 1400 W, T_in = 35 °C, V = 2.0 L/min, W = L = 60 mm, w_c = 0.30 mm, w_f = 0.20 mm, H_c = 3.0 mm, t_b = 2.0 mm, k_s = 390 W/m·K, Hausen Nu model. PG25 properties fixed at 40.0 °C: ρ = 1009.91 kg/m³, c_p = 3968.65 J/kg·K, k = 0.48584 W/m·K, μ = 1.35301 mPa·s. Fixing them is for this test only; 40 °C is consistent with the mean bulk temperature 35 + 10.48/2 ≈ 40.2 °C. In the model, properties are evaluated at each component's mean bulk temperature (SPEC §6).
 
 ---
 
@@ -42,7 +42,7 @@ $$v=\frac{\dot V_{plate}}{N_{ch}A_{ch}},\quad Re=\frac{\rho v D_h}{\mu},\quad Pr
 
 ### E3 — Fully-developed laminar friction and Nusselt number
 
-**What it means:** For a long laminar rectangular duct, the friction factor and Nusselt number depend only on the aspect ratio α. These are curve fits to the exact Shah & London solutions. Note the friction factor here is the **Fanning** one.
+**What it means:** For a long laminar rectangular duct, the friction factor and Nusselt number depend only on the aspect ratio α. These are curve fits to the exact Shah & London (1978) solutions. Note the friction factor here is the **Fanning** one.
 
 **Equation:**
 $$f_F Re = 24\left(1-1.3553\alpha+1.9467\alpha^2-1.7012\alpha^3+0.9564\alpha^4-0.2537\alpha^5\right)$$
@@ -70,10 +70,10 @@ $$Nu=Nu_{fd}+\frac{0.0668\,Gz}{1+0.04\,Gz^{2/3}},\qquad h=\frac{Nu\,k}{D_h}$$
 
 **Every symbol + unit:** Nu [–]; Gz [–]; h heat-transfer coefficient [W/m²·K]; k fluid conductivity [W/m·K]; D_h [m].
 
-**Assumptions:** Hausen was derived for circular tubes at constant wall temperature, so this is a documented approximation for rectangular channels.
+**Assumptions:** Hausen (1943) derived this for circular tubes at constant wall temperature (standard form Nu_m = 3.66 + the same term, Gz = (D/L)·Re·Pr, as used here), so this is a documented approximation for rectangular channels.
 - It gives the **length-averaged** Nu for a thermal-entry problem, i.e. it assumes the velocity profile is already developed. That holds here because Pr ≈ 11: velocity develops ≈11× faster than temperature.
 - The correction matters because the thermal entry length (≈38 mm) is ≈63 % of L.
-- It adds a constant-wall-temperature correction on top of an H1 (constant-heat-flux) baseline from E3. Mixing boundary conditions like this is an accepted engineering approximation, stated here so it is not hidden. Upgrade option: Lee & Garimella (2006). Selectable in config (`nu_model: hausen | fully_developed`).
+- It adds a constant-wall-temperature correction on top of an H1 (constant-heat-flux) baseline from E3. Mixing boundary conditions and duct shapes like this is not a published correlation; it is a documented engineering approximation, stated here so it is not hidden. Upgrade option: Lee & Garimella (2006). Selectable in config (`nu_model: hausen | fully_developed`).
 
 **Sanity check:** Gz → 0 gives Nu → Nu_fd. Larger Gz (higher flow or shorter L) raises Nu, so h rises slightly with flow.
 
@@ -211,7 +211,7 @@ $$\Delta p_{plate}=4f_F\frac{L}{D_h}\frac{\rho v^2}{2}+K_{plate}\frac{\rho v_{po
 **Every symbol + unit:** f_F Fanning friction factor from E3 [–]; L channel length [m]; D_h [m]; ρ [kg/m³]; v channel velocity (E2) [m/s]; K_plate lumped port + plenum loss coefficient referenced to the port velocity [–]; d_port port inner diameter [m]; v_port [m/s]; Δp [Pa].
 
 **Assumptions:**
-- Fully developed friction over the whole length L. The hydrodynamic entry is ≈6 % of L; the developing-flow excess (Hagenbach factor; Shah & London K_∞ = 0.674 for α → 0 up to 1.43 for α = 1, times ρv²/2 = 48 Pa) is 32–69 Pa, i.e. 0.9–1.9 % of channel Δp, nearer the low end at α = 0.1. Neglected.
+- Fully developed friction over the whole length L. The hydrodynamic entry is ≈6 % of L; the developing-flow excess (Hagenbach factor; Shah & London (1978) tabulated K_∞ = 0.674 for α → 0 up to 1.43 for α = 1 (their α-polynomial fit gives 0.680 and ≈1.53 instead), times ρv²/2 = 48 Pa) is 32–69 Pa, i.e. 0.9–1.9 % of channel Δp, nearer the low end at α = 0.1. Neglected.
 - Channel entry/exit contraction and expansion at the channel velocity are of order ρv²/2 ≈ 48 Pa and are neglected or absorbed in K_plate.
 - Flow divides equally between channels; plenum maldistribution is not modelled.
 - K_plate = 3.0 and d_port = 6 mm are ASSUMED SPEC defaults, not from a measured plate. Port Δp ∝ d_port⁻⁴, so the diameter is the sensitive one (see assumptions.md).
@@ -238,7 +238,7 @@ $$h(T)\equiv T-T_{in}-R_{total}\,P_{gpu}(T)=0,\qquad \kappa(T)\equiv\beta\,P_{le
 
 **Every symbol + unit:** TDP GPU thermal design power [W]; u utilisation [–]; f_leak leakage fraction of TDP at T_ref [–]; β leakage temperature coefficient [1/K]; T_ref reference junction temperature [°C]; T_j junction temperature [°C]; T_in plate inlet temperature [°C]; R_total junction → inlet resistance from E9 [K/W]; P_dyn, P_leak, P_gpu [W]; κ loop gain [–]; T*, T_in,runaway [°C].
 
-Source: Zapater et al., DATE 2013 (empirical exponential leakage model).
+Source: exponential form adapted from Zapater et al. (DATE 2013). Their server-level fit (2 × SPARC T3) is P_leak = C + k₂·e^(k₃T) with k₃ = 0.0475 /°C. This model drops the constant C and normalises to TDP; f_leak, β and T_ref are not from the paper, and β = 0.012 K⁻¹ is ≈4× shallower than their k₃.
 
 **When a steady state exists (exact):**
 - h′(T) = 1 − κ(T) and h″(T) = −β·κ(T) < 0, so h is concave. Its maximum is where κ = 1:

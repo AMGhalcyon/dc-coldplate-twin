@@ -1,7 +1,7 @@
 """Exact axisymmetric spreading series (tests only; never import from src/, not ported to MATLAB).
 
 Isoflux disc of radius a on a coaxial disc of radius b and thickness t, uniform h on the far
-face, adiabatic edge (Song, Lee & Au 1994; Yovanovich, Muzychka & Culham 1999). Separation of
+face, adiabatic edge (Song, Lee & Au 1994; Yovanovich, Culham & Teertstra 1998). Separation of
 variables gives the source-centre temperature rise per watt above the sink film, excluding
 the film itself (same scope as E7's R_base):
 

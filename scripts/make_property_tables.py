@@ -6,7 +6,8 @@ Writes ``data/properties/pg25.csv`` (PG25 coolant, ``INCOMP::MPG[0.25]``) and
 Columns: ``T_C`` [degC], ``rho`` [kg/m3], ``cp`` [J/kg/K], ``k`` [W/m/K], ``mu`` [Pa.s].
 Both implementations read these CSVs and interpolate linearly, so properties are identical.
 
-CoolProp expects temperature in kelvin and pressure in pascal.
+CoolProp (Bell et al. 2014, doi:10.1021/ie4033999) expects temperature in kelvin and
+pressure in pascal.
 """
 
 from __future__ import annotations

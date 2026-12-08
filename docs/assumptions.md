@@ -11,8 +11,8 @@ Config keys refer to `config/reference_rack.json`. Sobol columns are filled in W
 | GPUs per tray | `gpus_per_tray` | 4 | – | ASSUMED | illustrative NVL72-class | — | — | — |
 | CPUs per tray | `cpus_per_tray` | 2 | – | ASSUMED | SPEC §4 (2 CPUs per tray) | — | — | — |
 | Q_other_liquid | `q_other_liquid_W` | 8400 | W | ASSUMED | to reach ~120 kW | — | — | — |
-| Design flow ratio (normal) | `design_flow_lpm_per_kW` | 1.5 | L/min/kW | LITERATURE | OCP OAI guideline 1.25–2.0 L/min/kW | 1.25–2.0 | — | — |
-| Design flow ratio (s = 1) | `design_flow_lpm_per_kW_full_speed` | 2.0 | L/min/kW | LITERATURE | OCP OAI guideline | 1.25–2.0 | — | — |
+| Design flow ratio (normal) | `design_flow_lpm_per_kW` | 1.5 | L/min/kW | LITERATURE | OCP OAI System Liquid Cooling Guidelines (2023) §1.3: 1.25–2.0 L/min/kW for a 7.5–12 K coolant rise, PG25 basis; typical 1.5 | 1.25–2.0 | — | — |
+| Design flow ratio (s = 1) | `design_flow_lpm_per_kW_full_speed` | 2.0 | L/min/kW | LITERATURE | OCP OAI System Liquid Cooling Guidelines (2023) §1.3, upper end | 1.25–2.0 | — | — |
 | FWS design flow | `v_fws_design_lpm` | 150 | L/min | ASSUMED | SPEC §9 / Appendix A | — | — | — |
 | Tray topology | `gpus_in_series` | 1 | – | ASSUMED | baseline = 4 GPU plates in parallel; 2 is a decision/sampled variable (SPEC §4, §9) | {1, 2} | — | — |
 | TCS design flow | `design.v_tcs_lpm` | 180 | L/min | LITERATURE | 1.5 L/min/kW × 120 kW; Appendix A CDU sizing | — | — | — |
@@ -28,13 +28,13 @@ Config keys refer to `config/reference_rack.json`. Sobol columns are filled in W
 | k_s (copper) | `plate.k_s_WmK` | 390 | W/m·K | VERIFIED | copper | — | — | — |
 | R_jc | `plate.R_jc_KW` | 0.010 | K/W | ASSUMED | | — | — | — |
 | R''_TIM | `plate.R_tim_Kcm2W` | 0.03 | K·cm²/W | LITERATURE | range 0.01–0.10 (liquid metal → paste) | 0.01–0.10 | — | — |
-| Nu correlation | `plate.nu_model` | hausen | – | ASSUMED | SPEC §5.2 E4; Hausen is a circular-tube, constant-wall-temperature form used as an approximation (physics.md E4) | {hausen, fully_developed} | — | — |
+| Nu correlation | `plate.nu_model` | hausen | – | ASSUMED | SPEC §5.2 E4; Hausen (1943) is a circular-tube, constant-wall-temperature form used as an approximation (physics.md E4) | {hausen, fully_developed} | — | — |
 | Plate port/plenum loss coefficient | `plate.K_plate` | 3.0 | – | ASSUMED | SPEC §5.2 E10 default; lumps inlet/outlet plenums and ports | — | — | — |
 | Plate port inner diameter | `plate.d_port_m` | 0.006 | m | ASSUMED | SPEC §5.2 E10 default. Most sensitive plate-hydraulics assumption: Δp_ports ∝ K_plate·d_port⁻⁴ (golden case: 5 mm → 4.4 kPa, 6 mm → 2.1 kPa, 8 mm → 0.67 kPa; channels 3.6 kPa). Ports are 8–55 % of plate Δp over 0.3–3 L/min and 25–55 °C; ≈4 % of loop Δp at design. Candidate for the Week 2 Sobol list (owner decision) | 5–8 mm | — | — |
 | Laminar regime upper bound | `plate.Re_laminar_max` | 2000 | – | LITERATURE | SPEC §5.2 regime guard; 2000–3000 flagged "transitional" | — | — | — |
 | Turbulent regime lower bound | `plate.Re_turbulent_min` | 3000 | – | LITERATURE | SPEC §5.2 regime guard; above it `coldplate` raises (decisions.md D8) | — | — | — |
 | f_leak | `leakage.f_leak` | 0.15 | – | ASSUMED | sensitivity-tested | — | — | — |
-| β | `leakage.beta_perK` | 0.012 | 1/K | ASSUMED | sensitivity-tested | — | — | — |
+| β | `leakage.beta_perK` | 0.012 | 1/K | ASSUMED | sensitivity-tested; Zapater et al. (2013) server fit has k₃ = 0.0475 /°C (with an additive constant), so 0.012 is not from that source | — | — | — |
 | T_ref | `leakage.T_ref_C` | 85 | °C | ASSUMED | sensitivity-tested | — | — | — |
 | Leakage solver tolerance | `leakage.tol_K` | 1e-9 | K | Owner (D14) | Absolute root tolerance of Brent (brentq `xtol`; fzero TolX scaled to it). Was 1e-6 (SPEC §5.3); tightened 100× in the V9 study | — | — | — |
 | Leakage solver iteration cap | `leakage.max_iter` | 100 | – | Owner (D14) | Safety cap only; Brent converges on a valid bracket, so exceeding it means misconfiguration and `leakage` raises. Worst case seen 64 brentq iterations (1e-13 K from runaway; 27 at 1e-6 K). Was 50 (SPEC §5.3) | — | — | — |

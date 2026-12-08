@@ -6,7 +6,7 @@ function [fRe_fanning, Nu_fd] = shah_london(alpha)
 %     alpha        channel aspect ratio min/max, 0 <= alpha <= 1 [-]
 %   Outputs:
 %     fRe_fanning  Fanning friction factor times Re [-] (Darcy = 4x Fanning)
-%     Nu_fd        Shah & London Nu_H1 [-]
+%     Nu_fd        Shah & London (1978) Nu_H1 [-]
 %
 %   Limits (V1): alpha = 0 -> 24, 8.235; alpha = 1 -> 14.23, 3.61.
 %   Python twin: dcct.physics.coldplate.shah_london.

@@ -22,7 +22,7 @@ def shah_london(alpha: float) -> tuple[float, float]:
 
     Returns:
         ``(fRe_fanning, Nu_fd)``: Fanning friction factor times Re [-] and Shah & London
-        Nu_H1 [-]. Limits (V1): alpha=0 -> 24, 8.235; alpha=1 -> 14.23, 3.61.
+        (1978) Nu_H1 [-]. Limits (V1): alpha=0 -> 24, 8.235; alpha=1 -> 14.23, 3.61.
     """
     a = alpha
     fRe_fanning = 24 * (1 - 1.3553 * a + 1.9467 * a**2 - 1.7012 * a**3 + 0.9564 * a**4

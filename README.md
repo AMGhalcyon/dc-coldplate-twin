@@ -34,6 +34,13 @@ See `SPEC.md` (local only) for the project specification and `docs/` for decisio
 - **Plate-curve comparison (V10) uses vendor data.** The reference points (0.031 / 0.017 / 0.012 °C/W at 0.3 / 1.5 / 3 L/min) are MSI's, from a sponsored StorageReview article with undisclosed reference definitions. They are a plausibility check, not a calibration (`docs/validation.md`).
 
 ## Sources
-- Zapater, M. et al., DATE 2013: empirical exponential leakage model (§5.3).
-- Lee, S., Song, S., Au, V., Moran, K.P. (1995): spreading resistance (E7).
+- Shah, R.K., London, A.L. (1978). *Laminar Flow Forced Convection in Ducts*. Advances in Heat Transfer, Suppl. 1. Academic Press. doi:10.1016/C2013-0-06152-X. Rectangular-duct f·Re, Nu_H1 and Hagenbach factor (E3, E10).
+- Hausen, H. (1943). Darstellung des Wärmeüberganges in Rohren durch verallgemeinerte Potenzbeziehungen. *Z. VDI Beiheft Verfahrenstechnik* 4, 91–98. Thermal-entry correction (E4).
+- Lee, P.-S., Garimella, S.V. (2006). Thermally developing flow and heat transfer in rectangular microchannels of different aspect ratios. *Int. J. Heat Mass Transfer* 49(17–18), 3060–3067. doi:10.1016/j.ijheatmasstransfer.2006.02.011. Upgrade option for E4.
+- Lee, S., Song, S., Au, V., Moran, K.P. (1995). Constriction/spreading resistance model for electronics packaging. *Proc. ASME/JSME Thermal Engineering Joint Conference*, Maui, Vol. 4, 199–206. Spreading resistance (E7).
+- Song, S., Lee, S., Au, V. (1994). Closed-form equation for thermal constriction/spreading resistances with variable resistance boundary condition. *Proc. IEPS Conference*, Atlanta, 111–121. Exact axisymmetric series (test oracle).
+- Yovanovich, M.M., Culham, J.R., Teertstra, P. (1998). Analytical modeling of spreading resistance in flux tubes, half spaces, and compound disks. *IEEE Trans. CPMT-A* 21(1), 168–176. doi:10.1109/95.679046. Exact axisymmetric series (test oracle).
+- Zapater, M., Ayala, J.L., Moya, J.M., Vaidyanathan, K., Gross, K., Coskun, A.K. (2013). Leakage and temperature aware server control for improving energy efficiency in data centers. *Proc. DATE 2013*, 266–269. doi:10.7873/DATE.2013.067. Exponential leakage form, adapted (§5.3).
+- Bell, I.H., Wronski, J., Quoilin, S., Lemort, V. (2014). Pure and pseudo-pure fluid thermophysical property evaluation and the open-source thermophysical property library CoolProp. *Ind. Eng. Chem. Res.* 53(6), 2498–2508. doi:10.1021/ie4033999. Fluid property tables.
+- Open Compute Project (2023). *OCP OAI System Liquid Cooling Guidelines*, 3 Mar 2023 update, §1.3 (1.25–2.0 L/min/kW, PG25 basis). <https://www.opencompute.org/documents/oai-system-liquid-cooling-guidelines-in-ocp-template-mar-3-2023-update-pdf>. Design flow ratio.
 - Beeler, B. (14 Sep 2026) — "MSI XpertStation WS300 thermals: why a 1300 W GB300 does not throttle on a desk", *StorageReview*, <https://www.storagereview.com/review/msi-xpertstation-ws300-thermals-why-a-1300w-gb300-does-not-throttle-on-a-desk>. Data from MSI; article sponsored by MSI. Used for the V10 plate-curve comparison.
