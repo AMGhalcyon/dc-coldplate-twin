@@ -44,9 +44,30 @@ jobs:
           source-folder: matlab
           select-by-folder: matlab/tests
 
-  # Job 3: V6 cross-implementation check (manual). Placeholder until Day 6.
+  # Job 3: V6 cross-implementation check (manual; decisions.md D23). Python writes the inputs,
+  # MATLAB solves them through run-command (no MATLAB Engine here), Python compares.
   cross-impl:
     if: github.event_name == 'workflow_dispatch' && inputs.run_v6
     runs-on: ubuntu-latest
     steps:
-      - run: echo "V6 cross-implementation check is implemented on Day 6 (SPEC §16)."
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: python -m pip install -e ".[dev]"
+      - run: python scripts/v6_cross_check.py inputs
+      - uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2023b
+      - uses: matlab-actions/run-command@v2
+        with:
+          command: >-
+            addpath('matlab', 'matlab/scripts');
+            v6_matlab_batch('build/v6/inputs.parquet', 'build/v6/matlab.parquet')
+      - run: python scripts/v6_cross_check.py compare
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-cross-check
+          path: reports/v6_cross_check.csv

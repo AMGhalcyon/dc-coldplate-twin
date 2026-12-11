@@ -609,6 +609,29 @@ $$\text{TCS loop: }P_{IT}+W_{pump,tcs}\eta_{mot}=\dot Q_{cdu},\qquad \text{plant
 
 **What the tolerance leaves behind:** the last pass's CDU duty and the heat in differ by about C_tcs × (last T_sup change) ≤ 12,018 W/K × 1e-6 K = 0.012 W: 0.0072 W at golden (6e-8 of Q), inside V5. V9 (100× tighter tolerances) moves every output by < 1e-6 of its scale (P_total for powers, kelvin for temperatures, its own value otherwise; D20 item 15).
 
+**Why T_j_max is not monotone in pump speed (D23).**
+
+> Drafted by Claude Code at owner request (2026-12-11). Equations and numbers independently cross-checked; owner-approved.
+
+With one GPU per branch, T_j = T_tcs,sup + P·(R_fix + R_cal), where R_fix = R_jc + R_TIM + R_base + R_conv and R_cal = 1/(ṁ_gpu·c_p). The loop gives T_tcs,ret − T_tcs,sup = Q_tot/(ṁ_tot·c_p), with Q_tot the tray heat plus Q_other. Subtracting:
+
+T_j − T_tcs,ret ≈ P·R_fix + (P/ṁ_gpu − Q_tot/ṁ_tot)/c_p
+
+Approximate: it takes a single c_p for plate and loop, and the return estimate below ignores TCS pump heat (the subtraction itself is unaffected, because pump heat enters before the supply point).
+
+- **The return is pinned when the CDU is water-side limited** (C_fws < C_tcs): T_tcs,ret − T_fws,set ≈ Q/(ε·C_fws), with ε near 1. TCS flow barely enters, so more flow mostly warms the supply and leaves the return where it was.
+- **The bracket rises with flow when a GPU's heat per unit flow is below the loop average** (P/ṁ_gpu < Q_tot/ṁ_tot). The branch share ṁ_gpu/ṁ_tot is nearly constant, so the term is a negative number divided by ṁ_tot, which moves up towards zero. R_fix falls only slowly with flow and cannot always offset it.
+
+**At u = 0.25, T_fws,set = 15 °C, V_fws_frac = 0.4375, R''_TIM = 0.0625, s_tcs 0.5 → 1.0:** the supply rises 2.80 K and T_j − T_sup falls 2.61 K, so T_j rises **0.188 K**. In the form above: T_tcs,ret −0.127 K, and T_j − T_tcs,ret +0.315 K (bracket about +0.53 K, P·R_fix about −0.21 K). P/ṁ_gpu = 18.0 against Q_tot/ṁ_tot = 21.8 kJ/kg at s = 0.5.
+
+| Rerun at the same point | GPU vs loop heat per flow at s = 0.5 [kJ/kg] | ΔT_tcs,ret | ΔT_j (s 0.5 → 1.0) |
+|---|---|---|---|
+| Reported point | 18.0 < 21.8 | −0.13 K | **+0.188 K** |
+| V_fws_frac = 1.0 (water no longer limits) | 18.0 < 21.9 | −1.73 K | −1.469 K |
+| Q_other = 0 (hardware sizing unchanged) | 18.0 > 17.4 | −0.09 K | −0.393 K |
+
+Either change removes the reversal: it needs both the pinned return and the unmetered Q_other. SPEC §4 adds Q_other to the return with no flow of its own, so the model probably overstates the effect.
+
 ## Golden-case hand-calculation check (Appendix A)
 All values below were recomputed from E1–E10 with CoolProp properties at 40.0 °C and match Appendix A.
 

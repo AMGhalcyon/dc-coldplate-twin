@@ -359,3 +359,30 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
   - Other cases, all with a 0.000 W step: u 0.6, switch at 35.94 °C; u 0.3, 32.02 °C; u 0.2, 30.53 °C; T_set 20 °C, 28.55 °C.
   - **A step remains at very low load (by the rule above; not changed).** At u = 0 the partial window has gone: the mode goes free → chiller at T_amb 30.96 °C, and P_cool drops from 4,235.6 to 2,896.0 W (−1,339.6 W). At the edge of free mode the fans run at s_fan = 1 (3 kW), while the chiller alone would need less, and free mode is not compared with the chiller. The step is downward (the chiller side is cheaper). u = 0.2 still has a partial window (29.78–30.53 °C).
 - **Consequence:** `dispatch_fws` calls `chiller` (both languages). Tests (both languages): chiller-only chosen at 39.5 °C air for a 40 °C inlet; W_fan + W_chiller continuous across the switch (1e-6 W); golden `solve_rack` switch at 40.69 ± 0.01 °C with P_cool continuous to 0.05 W. Mirrored in the local SPEC.md §5.6; physics.md §5.6; README.
+
+## D23 — Day 6: V6 cross-check harness, and V7 restated for pump speed
+- **Date:** 2026-12-11 (owner)
+
+### V6 (MATLAB ↔ Python)
+- **Sample:** 1024 scrambled Sobol points (2^10, V5's seed 20261210, ranges in `config/sampling_bounds.json`) plus 7 edge rows: golden; golden at T_amb 40.68 and 40.70 °C (D22 switch) and at 24.94 and 24.96 °C (free/partial switch); one runaway; one out_of_property_range. Generated in Python, because base MATLAB has no `sobolset`.
+- **Exchange:** one Parquet file in, one out (`parquetread`/`parquetwrite` are base MATLAB; no new dependency). Locally `scripts/v6_cross_check.py` drives MATLAB through the engine (`dcct.bridge.matlab_engine.run_matlab`). CI job 3 calls `matlab/scripts/v6_matlab_batch.m` through `matlab-actions/run-command`, because engine licensing on hosted runners is not confirmed.
+- **Pass rule:** status, mode, converged, C1–C7, coil_freeze_risk and feasible match exactly; the 20 numeric outputs pass `scaled_errors` ≤ 1e-8 (D20 item 15). Plain relative changes are information only. Iteration counts are excluded (D14).
+- **Result:** PASS, 1031 cases (1029 ok, 1 runaway, 1 out_of_property_range; 676 free, 160 partial, 193 chiller). Worst scaled error 3.0e-12 (kappa_max), worst plain relative change 3.8e-10 (W_chiller_W). Per output: `reports/v6_cross_check.csv`. The local run (R2026a) takes about 15 min, mostly MATLAB (about 0.6 s per solve).
+
+### V7 (monotonicity)
+- **SPEC's original claim "T_j_max falls with s_tcs" is false in this model.** Over the first 253 solvable V6 Sobol points:
+
+  | s_tcs grid | Points where T_j_max rises somewhere | Largest rise |
+  |---|---|---|
+  | 3 speeds (0.3, 0.65, 1.0) | 12 (u 0.12–0.45) | 0.245 K |
+  | 8 speeds (step 0.1) | **21 = 8.3 %** (u 0.10–0.57, V_fws_frac 0.40–0.75) | 0.346 K above the minimum (median 0.041 K) |
+
+  The 3-speed count undercounts. The T_j minimum falls at s_tcs 0.5–0.9 across those 21 points; at the reported point (u 0.25, T_fws,set 15 °C, V_fws_frac 0.4375) it is near 0.6, with T_j 36.179 °C at s = 0.5 and 36.367 °C at s = 1.0.
+- **Mechanism** (`docs/physics.md` §6): with a water-side-limited CDU the return is pinned, T_ret − T_fws,set ≈ Q/(ε·C_fws), and T_j − T_ret ≈ P·R_fix + (P/ṁ_gpu − Q_tot/ṁ_tot)/c_p rises with flow whenever a GPU's heat per unit flow is below the loop average. At the reported point, V_fws_frac = 1.0 turns the +0.188 K into −1.469 K and Q_other = 0 turns it into −0.393 K: it needs both. Q_other has no flow of its own (SPEC §4), so the model probably overstates the effect (README limitation).
+- **Restated check:** T_j_max − T_tcs_sup falls with s_tcs. On the same 253 points at 8 speeds (step 0.1): **0 reversals, smallest drop 0.175 K per step** (median of the per-point smallest drops 0.67 K). At 3 speeds (step 0.35): 0 reversals, smallest drop 0.84 K.
+- **V_fws_frac added:** T_j_max falls with it, which the surrogate's −V_fws_frac constraint relies on. No reversal: 0 of 256 points at 8 flows (smallest drop 0.012 K per step), and the tests below.
+- **Directions:** T_j_max rises with u, T_fws_set, R''_TIM and falls with V_fws_frac; T_j_max − T_tcs_sup falls with s_tcs.
+- **Tolerance:** pass if the hot-side value minus the cool-side value ≥ −2·`solver.tol_K` (derivation in validation.md V7). Not a new number.
+- **Failure rule (both languages):** a runaway or out_of_property_range hot point passes (T_j → ∞); the same on the cool point alone fails; both failing gives no information.
+- **Tests:** Python `hypothesis`, steps ≥ 1 % of the input's range, 25 examples per input (300 under `-m slow`), `derandomize=True`. MATLAB: fixed +5 % pairs (downwards at the top of a range) on the 16 stored Sobol points, now in `matlab/tests/sobol_cases16.m`.
+- **Consequence:** SPEC §10's monotone-GBM constraints drop −s_tcs (+u, +T_fws_set, +R''_TIM, −V_fws_frac remain). The optimizer must not assume full pump speed gives the lowest T_j. Local SPEC.md §8 V7 row and §10 updated.

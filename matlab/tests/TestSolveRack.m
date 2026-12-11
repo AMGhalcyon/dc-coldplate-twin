@@ -11,8 +11,9 @@ classdef TestSolveRack < matlab.unittest.TestCase
 
     methods (TestClassSetup)
         function setup(tc)
-            tc.applyFixture(matlab.unittest.fixtures.PathFixture( ...
-                fileparts(fileparts(mfilename('fullpath')))));
+            here = fileparts(mfilename('fullpath'));
+            tc.applyFixture(matlab.unittest.fixtures.PathFixture(fileparts(here)));
+            tc.applyFixture(matlab.unittest.fixtures.PathFixture(here));  % sobol_cases16
             tc.cfg = dcct.load_config();
             tc.golden = tc.cfg.golden_rack_inputs;
             tc.out = dcct.solve_rack(tc.golden, tc.cfg);
@@ -23,41 +24,6 @@ classdef TestSolveRack < matlab.unittest.TestCase
         function verifyV5(tc, o)
             r = cell2mat(struct2cell(o.energy_residuals_W));  % base MATLAB (CI has no toolboxes)
             tc.verifyLessThan(max(r), 1e-6 * o.P_IT_W);
-        end
-
-        function cases = sobolCases(tc)
-            % 16 points over the SPEC §9 ranges: net(sobolset(9, 'Skip', 1), 16), stored as
-            % constants (exact dyadic fractions) because CI runs base MATLAB without the
-            % Statistics and Machine Learning Toolbox.
-            x = [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5
-                0.25, 0.75, 0.25, 0.75, 0.25, 0.75, 0.25, 0.75, 0.75
-                0.75, 0.25, 0.75, 0.25, 0.75, 0.25, 0.75, 0.25, 0.25
-                0.125, 0.625, 0.875, 0.875, 0.625, 0.125, 0.375, 0.375, 0.875
-                0.625, 0.125, 0.375, 0.375, 0.125, 0.625, 0.875, 0.875, 0.375
-                0.375, 0.375, 0.625, 0.125, 0.875, 0.875, 0.125, 0.625, 0.125
-                0.875, 0.875, 0.125, 0.625, 0.375, 0.375, 0.625, 0.125, 0.625
-                0.0625, 0.9375, 0.6875, 0.3125, 0.1875, 0.0625, 0.4375, 0.5625, 0.8125
-                0.5625, 0.4375, 0.1875, 0.8125, 0.6875, 0.5625, 0.9375, 0.0625, 0.3125
-                0.3125, 0.1875, 0.9375, 0.5625, 0.4375, 0.8125, 0.1875, 0.3125, 0.0625
-                0.8125, 0.6875, 0.4375, 0.0625, 0.9375, 0.3125, 0.6875, 0.8125, 0.5625
-                0.1875, 0.3125, 0.3125, 0.6875, 0.5625, 0.1875, 0.0625, 0.9375, 0.1875
-                0.6875, 0.8125, 0.8125, 0.1875, 0.0625, 0.6875, 0.5625, 0.4375, 0.6875
-                0.4375, 0.5625, 0.0625, 0.4375, 0.8125, 0.9375, 0.3125, 0.1875, 0.9375
-                0.9375, 0.0625, 0.5625, 0.9375, 0.3125, 0.4375, 0.8125, 0.6875, 0.4375
-                0.03125, 0.53125, 0.40625, 0.21875, 0.46875, 0.28125, 0.96875, 0.28125, 0.09375];
-            lo = [0.1, -10, 0.2, 15, 0.3, 0.4, 0.01, 0.7];
-            hi = [1.0, 45, 0.7, 45, 1.0, 1.2, 0.10, 1.0];
-            names = {'u', 'T_amb', 'RH_room', 'T_fws_set', 's_tcs', 'V_fws_frac', ...
-                'R_tim_Kcm2W', 'phi_UA'};
-            cases = cell(1, size(x, 1));
-            for i = 1:size(x, 1)
-                g = tc.golden;
-                for j = 1:8
-                    g.(names{j}) = lo(j) + x(i, j) * (hi(j) - lo(j));
-                end
-                g.gpus_in_series = 1 + (x(i, 9) >= 0.5);
-                cases{i} = g;
-            end
         end
 
         function g = with(tc, varargin)
@@ -166,7 +132,7 @@ classdef TestSolveRack < matlab.unittest.TestCase
         end
 
         function v5EnergyClosureSweep(tc)
-            cases = tc.sobolCases();
+            cases = sobol_cases16(tc.golden);
             for i = 1:numel(cases)
                 g = cases{i};
                 try
@@ -211,7 +177,7 @@ classdef TestSolveRack < matlab.unittest.TestCase
                 'dp_tcs_kPa', 's_fws', 's_fan', 'P_IT_W', 'W_pump_tcs_W', 'W_pump_fws_W', ...
                 'W_fan_W', 'W_chiller_W', 'P_cool_W', 'P_total_W', 'pPUE_cool', 'Re_max', ...
                 'kappa_max', 'T_coil_out_C'};
-            cases = [{tc.golden, tc.with('T_amb', 24.97)}, tc.sobolCases()];
+            cases = [{tc.golden, tc.with('T_amb', 24.97)}, sobol_cases16(tc.golden)];
             checked = 0;
             for i = 1:numel(cases)
                 try

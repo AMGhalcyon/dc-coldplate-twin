@@ -11,6 +11,7 @@ pip install -e ".[dev]"
 python scripts/make_property_tables.py
 pytest
 ruff check .
+python scripts/v6_cross_check.py   # V6 MATLAB-vs-Python check: needs the MATLAB Engine, ~15 min
 ```
 
 See `SPEC.md` (local only) for the project specification and `docs/` for decisions, assumptions and physics derivations.
@@ -39,6 +40,7 @@ See `SPEC.md` (local only) for the project specification and `docs/` for decisio
 - **Dry-cooler coil freezing is not modelled.** At cold ambient and low load the bypass holds T_fws_sup at its setpoint while the water through the coil can leave below 0 °C. `solve_rack` reports that coil outlet (`T_coil_out_C`) and sets `coil_freeze_risk`; it does not stop the run. Real units use glycol in the dry-cooler circuit or drain it down (`docs/decisions.md` D20).
 - **The golden rack needs a small chiller trim.** The dry cooler is sized for exactly 120 kW, but the solved load including pump heat is 120.86 kW, so the design point runs in `partial` mode with a 301 W trim (16 W electrical) (D20).
 - **Fan speed is not traded against the chiller.** Only at full fan does the dispatch compare "full fan plus trim" with "chiller alone" and take the cheaper (D22), which keeps cooling power continuous there. At very low load the partial window vanishes and the switch from free cooling to chiller-only drops P_cool in a step (−1.3 kW at u = 0). The reason is the Carnot-fraction chiller COP, which is optimistic at low lift.
+- **Faster TCS pumping can raise T_j at low load, and the model probably overstates this.** Q_other (8.4 kW) is added to the TCS return with no flow of its own (SPEC §4 lumping), so the loop's heat per unit flow exceeds a GPU's. When the CDU is also water-side limited, T_j_max has a minimum in s_tcs instead of falling all the way (`docs/physics.md` §6, `docs/decisions.md` D23).
 
 ## Sources
 - Shah, R.K., London, A.L. (1978). *Laminar Flow Forced Convection in Ducts*. Advances in Heat Transfer, Suppl. 1. Academic Press. doi:10.1016/C2013-0-06152-X. Rectangular-duct f·Re, Nu_H1 and Hagenbach factor (E3, E10).
