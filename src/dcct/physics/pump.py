@@ -1,7 +1,7 @@
 """TCS and FWS pumps, SPEC §5.4: sizing, affinity-law curve, efficiency, operating point.
 
-Python port of ``matlab/+dcct/{size_pump,pump,pump_operating_point,fws_system_dp,size_fws_pump,
-fws_operating_point}.m`` (same names, signatures and output fields; Brent via
+Python port of ``matlab/+dcct/{design_heat_W,size_pump,pump,pump_operating_point,fws_system_dp,
+size_fws_pump,fws_operating_point}.m`` (same names, signatures and output fields; Brent via
 ``scipy.optimize.brentq`` here, ``fzero`` in MATLAB).
 """
 
@@ -15,6 +15,23 @@ from dcct.physics.hydraulics import lpm_to_m3s, rack_components_dp, system_dp
 log = logging.getLogger(__name__)
 
 W_PER_KW = 1000.0
+
+
+def design_heat_W(cfg: dict) -> float:
+    """Rack design heat Q_design = n_trays·(gpus·TDP + cpus·P_cpu) + Q_other (SPEC §4).
+
+    Shared by ``size_pump``, ``size_cdu`` and ``size_drycooler`` (120 kW for the reference rack).
+
+    Args:
+        cfg: full config (``n_trays``, ``gpus_per_tray``, ``gpu_tdp_W``, ``cpus_per_tray``,
+            ``cpu_power_W`` [W], ``q_other_liquid_W`` [W]).
+
+    Returns:
+        Q_design [W].
+    """
+    return (cfg["n_trays"] * (cfg["gpus_per_tray"] * cfg["gpu_tdp_W"]
+                              + cfg["cpus_per_tray"] * cfg["cpu_power_W"])
+            + cfg["q_other_liquid_W"])
 
 
 def size_pump(cfg: dict, fluids: dict) -> dict:
@@ -40,9 +57,7 @@ def size_pump(cfg: dict, fluids: dict) -> dict:
     if not cfg["pump"]["shutoff_ratio"] > 1:
         raise ValueError(f"size_pump: pump.shutoff_ratio must be > 1, "
                          f"got {cfg['pump']['shutoff_ratio']}")
-    Q_design_W = (cfg["n_trays"] * (cfg["gpus_per_tray"] * cfg["gpu_tdp_W"]
-                                    + cfg["cpus_per_tray"] * cfg["cpu_power_W"])
-                  + cfg["q_other_liquid_W"])
+    Q_design_W = design_heat_W(cfg)
     V_design_m3s = lpm_to_m3s(cfg["design_flow_lpm_per_kW_full_speed"] * Q_design_W / W_PER_KW)
     dp_design_Pa = system_dp(V_design_m3s, cfg, fluids)["dp_total_Pa"]
     a0_Pa = cfg["pump"]["shutoff_ratio"] * dp_design_Pa

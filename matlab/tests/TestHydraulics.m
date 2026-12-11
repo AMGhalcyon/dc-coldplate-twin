@@ -18,6 +18,7 @@ classdef TestHydraulics < matlab.unittest.TestCase
                 fileparts(fileparts(mfilename('fullpath')))));
             tc.cfg = dcct.load_config();
             p = dcct.props('pg25', 40.0);
+            tc.fluids.sup = p;
             tc.fluids.tcs = p;
             tc.fluids.gpu = [p, p];
             tc.fluids.cpu = [p, p];
@@ -25,14 +26,14 @@ classdef TestHydraulics < matlab.unittest.TestCase
     end
 
     methods (Static)
-        function A = branchCoeff(c, fluid_list, n)
-            % sum_k a_k*rho_1/rho_k, with a_k = dp/V of a K_plate = 0 plate (exact, linear):
-            % series plates carry one mass flow, so V_k = V_1*rho_1/rho_k (D15).
+        function A = branchCoeff(c, fluid_list, n, rho_sup)
+            % sum_k a_k*rho_sup/rho_k, with a_k = dp/V of a K_plate = 0 plate (exact, linear):
+            % branch flows are measured at the tray-inlet density (D15, D20).
             V = dcct.lpm_to_m3s(1.0);
             A = 0;
             for k = 1:n
                 a_k = dcct.plate_dp(c.plate, fluid_list(k), V, c.hydraulics) / V;
-                A = A + a_k * fluid_list(1).rho / fluid_list(k).rho;
+                A = A + a_k * rho_sup / fluid_list(k).rho;
             end
         end
     end
@@ -147,8 +148,11 @@ classdef TestHydraulics < matlab.unittest.TestCase
         end
 
         function splitMixedFluidsIsHandCheckable(tc)
-            % Every series position has its own fluid (Day 5 lagged properties). K_plate = 0, so
-            % x*A_gpu = y*A_cpu and n_br*x + y = V  =>  x = V/(n_br + A_gpu/A_cpu).
+            % Every series position has its own fluid (Day 5 lagged properties); x, y are
+            % measured at the tray-inlet density rho_sup, so n_br*x + y = V conserves mass
+            % (D20). K_plate = 0, so x*A_gpu = y*A_cpu and n_br*x + y = V
+            % =>  x = V/(n_br + A_gpu/A_cpu).
+            fl.sup = dcct.props('pg25', 25.0);
             fl.tcs = dcct.props('pg25', 40.0);
             fl.gpu = [dcct.props('pg25', 30.0), dcct.props('pg25', 50.0)];
             fl.cpu = [dcct.props('pg25', 40.0), dcct.props('pg25', 70.0)];
@@ -158,8 +162,8 @@ classdef TestHydraulics < matlab.unittest.TestCase
                 c.gpus_in_series = n_ser;
                 out = dcct.branch_network(tc.V_TRAY_M3S, c, fl);
                 n_br = c.gpus_per_tray / n_ser;
-                A_gpu = TestHydraulics.branchCoeff(c, fl.gpu, n_ser);
-                A_cpu = TestHydraulics.branchCoeff(c, fl.cpu, c.cpus_per_tray);
+                A_gpu = TestHydraulics.branchCoeff(c, fl.gpu, n_ser, fl.sup.rho);
+                A_cpu = TestHydraulics.branchCoeff(c, fl.cpu, c.cpus_per_tray, fl.sup.rho);
                 x = tc.V_TRAY_M3S / (n_br + A_gpu / A_cpu);
                 tc.checkSplit(out, x, x * A_gpu / A_cpu);
             end
@@ -170,7 +174,7 @@ classdef TestHydraulics < matlab.unittest.TestCase
             c.hydraulics.manifolds.m = 1;
             hot = dcct.props('pg25', 60.0);
             ref = dcct.props('pg25', c.hydraulics.T_mu_ref_C);
-            fl = struct('tcs', hot, 'gpu', [ref, ref], 'cpu', [ref, ref]);
+            fl = struct('sup', hot, 'tcs', hot, 'gpu', [ref, ref], 'cpu', [ref, ref]);
             out = dcct.rack_components_dp(dcct.lpm_to_m3s(240), c, fl);
             tc.verifyEqual(out.dp_manifolds_Pa, 15000 * hot.mu / ref.mu, 'RelTol', 1e-14);
         end
@@ -178,13 +182,26 @@ classdef TestHydraulics < matlab.unittest.TestCase
         function rackDensityRatioUsesLoopFluid(tc)
             hot = dcct.props('pg25', 60.0);
             ref = dcct.props('pg25', tc.cfg.hydraulics.T_mu_ref_C);
-            fl = struct('tcs', hot, 'gpu', [ref, ref], 'cpu', [ref, ref]);
+            fl = struct('sup', hot, 'tcs', hot, 'gpu', [ref, ref], 'cpu', [ref, ref]);
             out = dcct.rack_components_dp(dcct.lpm_to_m3s(240), tc.cfg, fl);
             r = hot.rho / ref.rho;
             hx = tc.cfg.hydraulics.cdu_hx_tcs;
             tc.verifyEqual(out.dp_manifolds_Pa, 15000 * r, 'RelTol', 1e-14);
             tc.verifyEqual(out.dp_cdu_hx_Pa, 40000 * (240 / 180)^hx.n ...
                 * (hot.mu / ref.mu)^hx.m * r^(1 - hx.m), 'RelTol', 1e-14);
+        end
+
+        function rackComponentsConserveMass(tc)
+            % V_tcs is measured at the supply density; each component sees V*rho_sup/rho_tcs (D20).
+            sup = dcct.props('pg25', 25.0);
+            tcs = dcct.props('pg25', 60.0);
+            V = dcct.lpm_to_m3s(240);
+            out = dcct.rack_components_dp(V, tc.cfg, struct('sup', sup, 'tcs', tcs));
+            same = dcct.rack_components_dp(V * sup.rho / tcs.rho, tc.cfg, ...
+                struct('sup', tcs, 'tcs', tcs));
+            for name = fieldnames(out)'
+                tc.verifyEqual(out.(name{1}), same.(name{1}), 'RelTol', 1e-15);
+            end
         end
 
         function splitShortFluidListRaises(tc)

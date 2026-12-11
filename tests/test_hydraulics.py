@@ -140,24 +140,25 @@ def _linear_coeff(cfg, fluid):
     return plate_dp(cfg["plate"], fluid, V, cfg["hydraulics"]) / V
 
 
-def _branch_coeff(cfg, fluid_list, n):
-    """Σ_k a_k·ρ_1/ρ_k: series plates carry one mass flow, so V_k = V_1·ρ_1/ρ_k (D15)."""
-    rho_1 = fluid_list[0]["rho"]
-    return sum(_linear_coeff(cfg, f) * rho_1 / f["rho"] for f in fluid_list[:n])
+def _branch_coeff(cfg, fluid_list, n, rho_sup):
+    """Σ_k a_k·ρ_sup/ρ_k: branch flows are measured at the tray-inlet density (D15, D20)."""
+    return sum(_linear_coeff(cfg, f) * rho_sup / f["rho"] for f in fluid_list[:n])
 
 
 @pytest.mark.parametrize("gpus_in_series", [1, 2])
 def test_split_mixed_fluids_is_hand_checkable(cfg, gpus_in_series):
-    # Every series position has its own fluid (Day 5 lagged properties). K_plate = 0, so
+    # Every series position has its own fluid (Day 5 lagged properties); x, y are measured at
+    # the tray-inlet density ρ_sup, so n_br·x + y = V conserves mass (D20). K_plate = 0, so
     # x·A_gpu = y·A_cpu and n_br·x + y = V  =>  x = V/(n_br + A_gpu/A_cpu).
     c = _with(cfg, **{"plate.K_plate": 0.0, "gpus_in_series": gpus_in_series})
-    fluids = {"tcs": props("pg25", 40.0),
+    fluids = {"sup": props("pg25", 25.0), "tcs": props("pg25", 40.0),
               "gpu": [props("pg25", 30.0), props("pg25", 50.0)],
               "cpu": [props("pg25", 40.0), props("pg25", 70.0)]}
     out = branch_network(V_TRAY_M3S, c, fluids)
     n_br = cfg["gpus_per_tray"] // gpus_in_series
-    A_gpu = _branch_coeff(c, fluids["gpu"], gpus_in_series)
-    A_cpu = _branch_coeff(c, fluids["cpu"], cfg["cpus_per_tray"])
+    rho_sup = fluids["sup"]["rho"]
+    A_gpu = _branch_coeff(c, fluids["gpu"], gpus_in_series, rho_sup)
+    A_cpu = _branch_coeff(c, fluids["cpu"], cfg["cpus_per_tray"], rho_sup)
     x = V_TRAY_M3S / (n_br + A_gpu / A_cpu)
     _check_split(out, V_TRAY_M3S, x, x * A_gpu / A_cpu)
 
@@ -165,14 +166,14 @@ def test_split_mixed_fluids_is_hand_checkable(cfg, gpus_in_series):
 def test_rack_viscosity_ratio_uses_loop_fluid(cfg):
     c = _with(cfg, **{"hydraulics.manifolds.m": 1.0})
     hot, ref = props("pg25", 60.0), props("pg25", cfg["hydraulics"]["T_mu_ref_C"])
-    fluids = {"tcs": hot, "gpu": [ref, ref], "cpu": [ref, ref]}
+    fluids = {"sup": hot, "tcs": hot, "gpu": [ref, ref], "cpu": [ref, ref]}
     out = rack_components_dp(lpm_to_m3s(240.0), c, fluids)
     assert out["dp_manifolds_Pa"] == pytest.approx(15000.0 * hot["mu"] / ref["mu"], rel=1e-14)
 
 
 def test_rack_density_ratio_uses_loop_fluid(cfg):
     hot, ref = props("pg25", 60.0), props("pg25", cfg["hydraulics"]["T_mu_ref_C"])
-    fluids = {"tcs": hot, "gpu": [ref, ref], "cpu": [ref, ref]}
+    fluids = {"sup": hot, "tcs": hot, "gpu": [ref, ref], "cpu": [ref, ref]}
     out = rack_components_dp(lpm_to_m3s(240.0), cfg, fluids)
     r = hot["rho"] / ref["rho"]
     assert out["dp_manifolds_Pa"] == pytest.approx(15000.0 * r, rel=1e-14)
@@ -180,6 +181,16 @@ def test_rack_density_ratio_uses_loop_fluid(cfg):
     assert out["dp_cdu_hx_Pa"] == pytest.approx(
         40000.0 * (240.0 / 180.0) ** hx["n"] * (hot["mu"] / ref["mu"]) ** hx["m"]
         * r ** (1 - hx["m"]), rel=1e-14)
+
+
+def test_rack_components_conserve_mass(cfg):
+    # V_tcs is measured at the supply density; each component sees V·ρ_sup/ρ_tcs (D20).
+    sup, tcs = props("pg25", 25.0), props("pg25", 60.0)
+    V = lpm_to_m3s(240.0)
+    out = rack_components_dp(V, cfg, {"sup": sup, "tcs": tcs})
+    same = rack_components_dp(V * sup["rho"] / tcs["rho"], cfg, {"sup": tcs, "tcs": tcs})
+    for key, value in out.items():
+        assert value == pytest.approx(same[key], rel=1e-15)
 
 
 def test_split_short_fluid_list_raises(cfg, fluids_40C):

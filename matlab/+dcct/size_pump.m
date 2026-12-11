@@ -21,8 +21,7 @@ function out = size_pump(cfg, fluids)
             cfg.pump.shutoff_ratio);
     end
     W_PER_KW = 1000;
-    Q_design_W = cfg.n_trays * (cfg.gpus_per_tray * cfg.gpu_tdp_W ...
-        + cfg.cpus_per_tray * cfg.cpu_power_W) + cfg.q_other_liquid_W;
+    Q_design_W = dcct.design_heat_W(cfg);
     V_design_lpm = cfg.design_flow_lpm_per_kW_full_speed * Q_design_W / W_PER_KW;
     V_design_m3s = dcct.lpm_to_m3s(V_design_lpm);
     dp_design_Pa = dcct.system_dp(V_design_m3s, cfg, fluids).dp_total_Pa;

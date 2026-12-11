@@ -8,17 +8,20 @@ import math
 from dcct.physics.coldplate import coldplate
 from dcct.physics.leakage import leakage
 from dcct.physics.plate_thermal import plate_thermal
+from dcct.physics.props import enthalpy, enthalpy_inv
 
 KINDS = ("gpu", "cpu")
 
 
 def branch_thermal(T_in_C: float, V_branch_m3s: float, n_series: int, kind: str, u: float,
                    cfg: dict, fluids_branch: list) -> dict:
-    """Plate-by-plate temperatures along a branch: T_in,k+1 = T_in,k + Q_k/(ṁ c_p) (E9).
+    """Plate-by-plate temperatures along a branch: h(T_in,k+1) = h(T_in,k) + Q_k/ṁ (E9, D20).
 
     GPU plates: ``plate_thermal`` (E1–E9) then ``leakage`` (§5.3) at the plate's own inlet, so
     a downstream GPU sees pre-heated coolant. CPU plates: Q = u·P_cpu, caloric rise only (no CPU
-    junction model; decisions.md D15).
+    junction model; decisions.md D15). The outlet comes from the exact enthalpy inverse of the
+    loop fluid (``hydraulics.tcs_fluid``), so ΣQ_k = ṁ·(h_out − h_in) to round-off; R_cal in
+    the junction temperature uses the fluid's ``cp_cal`` (the secant over the plate, D20).
 
     Args:
         T_in_C: branch inlet temperature [°C], finite.
@@ -27,7 +30,8 @@ def branch_thermal(T_in_C: float, V_branch_m3s: float, n_series: int, kind: str,
         n_series: plates in series [-], >= 1.
         kind: ``"gpu"`` or ``"cpu"``.
         u: utilisation [-], finite, >= 0.
-        cfg: full config (``plate``, ``gpu_tdp_W``, ``cpu_power_W``, ``leakage``).
+        cfg: full config (``plate``, ``gpu_tdp_W``, ``cpu_power_W``, ``leakage``,
+            ``hydraulics.tcs_fluid``).
         fluids_branch: ``props()`` dicts, one per series position (at least ``n_series``).
 
     Returns:
@@ -36,6 +40,7 @@ def branch_thermal(T_in_C: float, V_branch_m3s: float, n_series: int, kind: str,
 
     Raises:
         ValueError: bad input, or from ``coldplate`` / ``leakage``.
+        PropertyRangeError: an outlet above the property table (a ``ValueError``; D20).
         ThermalRunawayError: from ``leakage`` (no steady state for a GPU plate).
     """
     if not (kind in KINDS and n_series >= 1 and len(fluids_branch) >= n_series
@@ -46,18 +51,20 @@ def branch_thermal(T_in_C: float, V_branch_m3s: float, n_series: int, kind: str,
     out = {"T_in_C": [], "T_out_C": [], "Q_W": [], "T_j_C": [], "kappa": []}
     T_C = T_in_C
     rho_1 = fluids_branch[0]["rho"]
+    m_dot_kgs = rho_1 * V_branch_m3s
+    name = cfg["hydraulics"]["tcs_fluid"]
     for fluid in fluids_branch[:n_series]:
         # One mass flow through the series (D15). Ratio first: equal ρ gives V_m3s == V exactly.
         V_m3s = V_branch_m3s * (rho_1 / fluid["rho"])
         if kind == "gpu":
             pt = plate_thermal(cfg["plate"], fluid, V_m3s)
             lk = leakage(T_C, pt["R_total_KW"], u, cfg["gpu_tdp_W"], cfg["leakage"])
-            Q_W, R_cal_KW, T_j_C, kappa = lk["P_gpu_W"], pt["R_cal_KW"], lk["T_j_C"], lk["kappa"]
+            Q_W, T_j_C, kappa = lk["P_gpu_W"], lk["T_j_C"], lk["kappa"]
         else:
             Q_W = u * cfg["cpu_power_W"]
-            R_cal_KW = coldplate(cfg["plate"], fluid, V_m3s)["R_cal_KW"]
+            coldplate(cfg["plate"], fluid, V_m3s)  # regime guard (D8) on the CPU plate too
             T_j_C = kappa = math.nan
-        T_out_C = T_C + Q_W * R_cal_KW
+        T_out_C = enthalpy_inv(name, enthalpy(name, T_C) + Q_W / m_dot_kgs)
         for key, value in zip(out, (T_C, T_out_C, Q_W, T_j_C, kappa), strict=True):
             out[key].append(value)
         T_C = T_out_C

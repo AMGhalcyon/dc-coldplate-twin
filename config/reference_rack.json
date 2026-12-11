@@ -63,12 +63,60 @@
     "dp_sys_design_Pa": 150000,
     "V_sizing_lpm": 180
   },
+  "fws_fluid": "water",
+  "cdu": {
+    "UA_flow_exponent": 0.7,
+    "Pr_exponent": 0.3333333333333333,
+    "phi_UA": 1.0,
+    "T_props_tcs_C": 40,
+    "T_props_fws_C": 30,
+    "Cr_equal_tol": 1e-9
+  },
+  "drycooler": {
+    "UA_fan_exponent": 0.6,
+    "fan_power_exponent": 3,
+    "NTU_max": 50,
+    "tol_dimless": 1e-12,
+    "tol_K": 1e-10,
+    "max_iter": 100
+  },
+  "solver": {
+    "omega": 0.7,
+    "tol_K": 1e-6,
+    "max_iter": 200
+  },
+  "constraints": {
+    "T_j_margin_K": 0.0,
+    "dew_margin_K": 2.0,
+    "magnus_a": 17.62,
+    "magnus_b_C": 243.12,
+    "T_tcs_ret_max_C": 65,
+    "manifold_ID_m": 0.050,
+    "v_manifold_max_ms": 2.0,
+    "s_tcs_range": [0.3, 1.0],
+    "s_fws_range": [0.3, 1.0],
+    "s_fan_range": [0.1, 1.0],
+    "w_class": "W32",
+    "w_class_limits_C": {"W17": 17, "W27": 27, "W32": 32, "W40": 40, "W45": 45}
+  },
+  "golden_rack_inputs": {
+    "u": 1.0,
+    "T_amb": 25.0,
+    "RH_room": 0.5,
+    "T_fws_set": 32.0,
+    "s_tcs": 0.76,
+    "V_fws_frac": 1.0,
+    "R_tim_Kcm2W": 0.03,
+    "phi_UA": 1.0,
+    "gpus_in_series": 1
+  },
   "T_j_lim_C": 90,
   "cdu_approach_K": 3.0,
   "chiller": {
     "eta_II": 0.5,
     "dT_evap_K": 5,
-    "dT_cond_K": 10
+    "dT_cond_K": 10,
+    "min_lift_K": 3
   },
   "dry_cooler_fan_power_frac": 0.025,
   "electricity_price_usd_per_kWh": 0.08,

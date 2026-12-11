@@ -9,7 +9,7 @@ from dcct.physics.config import load_config
 from dcct.physics.hydraulics import lpm_to_m3s
 from dcct.physics.leakage import ThermalRunawayError, leakage
 from dcct.physics.plate_thermal import plate_thermal
-from dcct.physics.props import props
+from dcct.physics.props import enthalpy, props
 
 V_2LPM = lpm_to_m3s(2.0)
 
@@ -40,25 +40,30 @@ def test_series_gpu_plates_see_preheated_coolant(cfg, fluids_40C):
     assert out["Q_W"][1] == lk["P_gpu_W"]
 
 
+def _h(T_C):
+    return enthalpy("pg25", T_C)
+
+
 @pytest.mark.parametrize("kind", ["gpu", "cpu"])
 def test_branch_energy_balance(cfg, fluids_40C, kind):
+    # Enthalpy balance (D20): ΣQ = ṁ·(h(T_out) − h(T_in)), to round-off.
     fluid = fluids_40C[kind][0]
     out = branch_thermal(30.0, V_2LPM, 2, kind, 0.7, cfg, fluids_40C[kind])
-    m_dot_cp = fluid["rho"] * V_2LPM * fluid["cp"]
-    assert out["Q_branch_W"] == pytest.approx(m_dot_cp * (out["T_out_branch_C"] - 30.0),
-                                              rel=1e-12)
+    m_dot_kgs = fluid["rho"] * V_2LPM
+    assert out["Q_branch_W"] == pytest.approx(
+        m_dot_kgs * (_h(out["T_out_branch_C"]) - _h(30.0)), rel=1e-12)
 
 
 @pytest.mark.parametrize("kind", ["gpu", "cpu"])
 def test_series_plates_conserve_mass_with_mixed_fluids(cfg, kind):
     # Per-position properties differ (Day 5 lagged update): ṁ = ρ_1·V is the same at every
-    # plate, so each plate's rise is Q_k/(ṁ c_p,k) with its own c_p (D15).
+    # plate (D15), and each plate's enthalpy rise is Q_k/ṁ (D20).
     fluids = [props("pg25", 30.0), props("pg25", 60.0)]
     out = branch_thermal(30.0, V_2LPM, 2, kind, 0.7, cfg, fluids)
     m_dot_kgs = fluids[0]["rho"] * V_2LPM
-    for k, fluid in enumerate(fluids):
-        rise_C = out["T_out_C"][k] - out["T_in_C"][k]
-        assert out["Q_W"][k] == pytest.approx(m_dot_kgs * fluid["cp"] * rise_C, rel=1e-12)
+    for k in range(2):
+        dh = _h(out["T_out_C"][k]) - _h(out["T_in_C"][k])
+        assert out["Q_W"][k] == pytest.approx(m_dot_kgs * dh, rel=1e-12)
 
 
 @pytest.mark.parametrize(("T_in_C", "u"), [(math.nan, 0.5), (math.inf, 0.5), (30.0, math.inf),
@@ -71,8 +76,10 @@ def test_cpu_branch_rejects_non_finite_input(cfg, fluids_40C, T_in_C, u):
 def test_cpu_branch_caloric_rise(cfg, fluids_40C):
     fluid = fluids_40C["cpu"][0]
     out = branch_thermal(30.0, V_2LPM, 2, "cpu", 0.5, cfg, fluids_40C["cpu"])
-    dT = 2 * 0.5 * cfg["cpu_power_W"] / (fluid["rho"] * V_2LPM * fluid["cp"])
-    assert out["T_out_branch_C"] - 30.0 == pytest.approx(dT, rel=1e-12)
+    dh = 2 * 0.5 * cfg["cpu_power_W"] / (fluid["rho"] * V_2LPM)
+    # The rise follows the table's c_p at the actual 30-32 °C, not the fixture's c_p at 40 °C
+    # (D20); in solve_rack the lagged fluids sit at the plate's own temperatures.
+    assert _h(out["T_out_branch_C"]) - _h(30.0) == pytest.approx(dh, rel=1e-12)
     assert all(math.isnan(v) for v in out["T_j_C"] + out["kappa"])
 
 

@@ -12,9 +12,11 @@ function out = branch_network(V_tray_m3s, cfg, fluids)
 %     V_tray_m3s  tray flow [m^3/s], >= 0
 %     cfg         full config (gpus_per_tray, gpus_in_series, cpus_per_tray, plate,
 %                 hydraulics: tol_m3s [m^3/s] absolute, max_iter [-])
-%     fluids      gpu, cpu: struct arrays of dcct.props outputs, one per series position.
-%                 Branch flows are volume flows at the branch's first position; series plates
-%                 carry one mass flow, so plate k sees V*rho_1/rho_k.
+%     fluids      sup: dcct.props struct at the tray inlet (= TCS supply); gpu, cpu: struct
+%                 arrays of dcct.props outputs, one per series position. Branch flows are
+%                 volume flows at the tray-inlet density rho_sup, so n_br*x + y = V_tray
+%                 conserves mass; plate k sees V*rho_sup/rho_k (D15 open item, owner's rho_in
+%                 form; D20).
 %
 %   Output struct fields:
 %     V_gpu_branch_m3s, V_cpu_branch_m3s [m^3/s]; n_gpu_branches [-]; dp_branch_Pa [Pa]
@@ -38,9 +40,11 @@ function out = branch_network(V_tray_m3s, cfg, fluids)
     end
     n_br = n_gpu / n_ser;
     hyd = cfg.hydraulics;
-    dp_gpu = @(x) dp_series(cfg.plate, fluids.gpu, x, n_ser, hyd);
+    rho_sup = fluids.sup.rho;
+    dp_gpu = @(x) dp_series(cfg.plate, fluids.gpu, x, n_ser, hyd, rho_sup);
     % max: rounding at the x = V_tray/n_br endpoint
-    g = @(x) dp_gpu(x) - dp_series(cfg.plate, fluids.cpu, max(V_tray_m3s - n_br * x, 0), n_cpu, hyd);
+    g = @(x) dp_gpu(x) - dp_series(cfg.plate, fluids.cpu, max(V_tray_m3s - n_br * x, 0), ...
+        n_cpu, hyd, rho_sup);
 
     if V_tray_m3s == 0
         out = split(0, 0, n_br, 0, 0, 0);
@@ -60,12 +64,12 @@ function out = branch_network(V_tray_m3s, cfg, fluids)
     out = split(x, V_tray_m3s - n_br * x, n_br, dp_gpu(x), abs(g(x)), info.iterations);
 end
 
-function dp_Pa = dp_series(plate, fluid_list, V_m3s, n, hyd)
-    % One mass flow through the series plates: V_k = V*(rho_1/rho_k) (D15). Ratio first: rho/rho
-    % is exactly 1, so equal properties give V_k == V bit for bit.
+function dp_Pa = dp_series(plate, fluid_list, V_m3s, n, hyd, rho_sup)
+    % V is measured at rho_sup, so plate k sees V_k = V*(rho_sup/rho_k) (D15, D20). Ratio first:
+    % rho/rho is exactly 1, so equal properties give V_k == V bit for bit.
     dp_Pa = 0;
     for k = 1:n
-        V_k_m3s = V_m3s * (fluid_list(1).rho / fluid_list(k).rho);
+        V_k_m3s = V_m3s * (rho_sup / fluid_list(k).rho);
         dp_Pa = dp_Pa + dcct.plate_dp(plate, fluid_list(k), V_k_m3s, hyd);
     end
 end

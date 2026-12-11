@@ -6,13 +6,33 @@ Status per check. This is filled in as checks are implemented; the final version
 |---|---|---|---|
 | V1 | Shah–London limits | PASS | `test_coldplate.py`, `TestColdplate.m` |
 | V2 | Spreading limits (ε → 1; half-space) | PASS | `test_spreading.py`, `TestSpreading.m` |
+| V3 | CDU ε-NTU limits: C_r → 0 gives 1 − e^(−NTU); the C_r = 1 branch is continuous | PASS: rel. < 1e-5 at NTU 0.1, 1, 5.417, 20 (counterflow); cross-flow dry cooler C_r → 0 limit also rel. < 1e-5 and exact at C_r = 0 (expm1 form) | `test_cdu_hx.py`, `TestCduHx.m`, `test_drycooler.py`, `TestDrycooler.m` |
 | V4 | Golden case, plate + junction + leakage | PASS (0.1 %) | `test_golden.py` (Appendix A + Appendix B oracle), `test_leakage.py`, `TestPlateThermal.m`, `TestLeakage.m` |
-| V6 | MATLAB ↔ Python | spot checks only. Day 3 leakage: worst rel. 1.9e-12, \|ΔT_j\| 2.5e-12 K at 8 points incl. near-runaway. Day 4 hydraulics: worst rel. 1.3e-15 over 12 operating points (s 0.3/0.65/1, both topologies, 40/70 °C) and 24 branch chains, plus 0 (bit-identical) over 6 operating points and 12 chains with a different fluid at every series position (mass-conserving series, D15). These figures are from the re-run after D19 (density factor; m_HX = 0.2, η_mot = 0.80). FWS pump: bit-identical (worst rel. 0) at V_fws_frac 0.4…1.2 (D17). Iteration counts and residuals excluded (D14) | full 1000-input check on Day 6 |
+| V5 | Energy closure: per plate, tray mix, CDU (both sides), whole TCS loop, whole plant, \|res\| < 1e-6·Q | PASS. Golden: plates 1e-13 W, tray mix 2e-12 W, CDU 1e-10 W, loop and plant 0.0072 W (6e-8 of Q; the 1e-6 K loop tolerance). Sobol over the SPEC §9 ranges: 64 points in the default suite, 1024 under `pytest -m slow` (126 s, about 60 ms per call; at that speed the SPEC §10 estimate of 8760 × 3 × 3 × 200 ≈ 1.6 × 10⁷ calls is ≈ 263 h ≈ 11 days of physics calls, not 44 h); MATLAB 16 points. Plate rises sum to the CDU duty to round-off for a 20 K rise at 30–60 °C (enthalpy secant, D20) | `test_solve_rack.py`, `test_enthalpy.py`, `TestSolveRack.m`, `TestEnthalpy.m` |
+| V6 | MATLAB ↔ Python | spot checks only. Day 3 leakage: worst rel. 1.9e-12, \|ΔT_j\| 2.5e-12 K at 8 points incl. near-runaway. Day 4 hydraulics: worst rel. 1.3e-15 over 12 operating points (s 0.3/0.65/1, both topologies, 40/70 °C) and 24 branch chains, plus 0 (bit-identical) over 6 operating points and 12 chains with a different fluid at every series position (mass-conserving series, D15). These figures are from the re-run after D19 (density factor; m_HX = 0.2, η_mot = 0.80). FWS pump: bit-identical (worst rel. 0) at V_fws_frac 0.4…1.2 (D17). Day 5 `solve_rack_batch`: worst rel. 3.7e-12 (T_j_max) over 14 rows (golden, 12 Sobol points, 1 runaway); statuses, modes and loop iteration counts identical (D20). Re-run after D21/D22: worst rel. 3.6e-12 (T_j_max) over 16 rows (the 14 plus golden at T_amb 39 and 41 °C, either side of the D22 switch); modes identical, including a Sobol row that D22 moved from `partial` to `chiller`. Iteration counts and residuals excluded (D14) | full 1000-input check on Day 6 |
 | V8 | Affinity laws: pump power ∝ s³ for a pure-quadratic system | PASS: worst deviation 2.2e-16 relative (1 ulp, tol_m3s 1e-15) over s = 0.3…1.0 (criterion 0.5 %), quadratic plate mode + CDU HX n = 2 (D16). FWS pump (D17, pure-quadratic system by construction): W ∝ V_fws_frac³ with η = η_max, worst deviation 2.2e-16 relative over V_fws_frac = 0.4…1.2; s_fws = V_fws_frac/1.2 spans 1/3…1 (inside C7) | `test_pump.py`, `TestPump.m`, `test_fws_pump.py`, `TestFwsPump.m`; figure `reports/figures/pump_vs_system.png` |
+| V9 | Solver-tolerance independence: every tolerance tightened 100× (solver, leakage, hydraulics, dry cooler); \|Δx\| ≤ 1e-6·scale_x, scale = P_total for powers, T in K for temperatures, \|x\| otherwise (owner, D20 item 15) | PASS: worst scaled change 8.9e-8 (Re_max) over 18 cases (golden, the free/partial boundary T_amb 24.97 °C, 16 Sobol points; 9 free, 8 partial, 1 chiller), same mode in every case. MATLAB: worst 2.0e-7 (s_fan) over 18 cases (golden, boundary, 16 MATLAB Sobol points; 12 free, 4 partial, 2 chiller), plain W_chiller change 2.6e-5 as in Python. Plain relative changes are reported below for information | `test_solve_rack.py::test_v9_tolerance_independence`, `TestSolveRack.m/v9ToleranceIndependence`; helpers `dcct.physics.compare` / `+dcct/{output_scale,scaled_errors,relative_changes}.m` (reused by V6, Day 6) |
 | V10 | Plate curve vs published | REPORT, see below | `reports/figures/plate_R_vs_flow.png` |
 | V13 | Leakage: root found in bracket and κ < 1 at the root (D14) | PASS on the Day 3 grid (κ ≤ 0.34, \|h(T_j)\| ≤ 1e-8 K); runaway decided in closed form, threshold exact | `test_leakage.py`, `TestLeakage.m`; full dataset check in Week 2 (D11) |
 
-V3, V5, V7, V9, V11, V12 and V14 are not implemented yet.
+V7, V11, V12 and V14 are not implemented yet.
+
+V9 per output (maximum over the 18 cases; tolerances unchanged, `solver.tol_K` = 1e-6 K). The plain relative change is information only, kept so a regression is visible:
+
+| Output | Scaled (criterion) | Plain relative | Note |
+|---|---|---|---|
+| T_j_max, T_tcs_sup, T_tcs_ret, T_fws_ret | 8.2e-9 | ≤ 9.6e-8 | |
+| T_coil_out_C | 3.0e-8 | 2.2e-6 | coil outlet near 3.75 °C: small °C denominator (diagnostic) |
+| V_tcs_lpm, dp_tcs_kPa | ≤ 5.8e-9 | ≤ 5.8e-9 | |
+| V_fws_lpm, s_fws, W_pump_fws_W | 0 | 0 | closed form, no tolerance |
+| s_fan | 7.2e-8 | 7.2e-8 | |
+| P_IT_W, P_total_W, pPUE_cool | ≤ 1.1e-8 | ≤ 1.1e-8 | |
+| W_pump_tcs_W | 3.7e-11 | 2.2e-9 | |
+| W_fan_W | 1.1e-9 | 2.2e-7 | |
+| W_chiller_W | 8.7e-9 | **9.1e-6 at golden (16.0699 → 16.0701 W), 2.6e-5 at T_amb 24.97 °C (5.6969 → 5.6970 W)** | Q_trim is a small difference of two ~120 kW quantities, so its relative sensitivity is unbounded as Q_trim → 0; the absolute change is 1.5e-4 W, about 1.2e-9 of P_total |
+| P_cool_W | 8.7e-9 | 7.9e-8 | |
+| Re_max | 8.9e-8 | 8.9e-8 | worst scaled value |
+| kappa_max | 3.1e-8 | 3.1e-8 | |
 
 Day 4 hand-checkable flow splits (topology 1: four 1-plate GPU branches against one 2-plate CPU branch, 13 L/min per tray), exact to 1e-9 relative in both languages:
 - **Linear plates** (K_plate = 0): x = V/4.5, y = x/2.

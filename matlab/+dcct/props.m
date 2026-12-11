@@ -7,12 +7,13 @@ function p = props(fluid, T_C)
 %     T_C    bulk temperature [degC]; must lie inside the table range (0-80 degC)
 %
 %   Output struct p:
-%     rho [kg/m^3], cp [J/(kg K)], k [W/(m K)], mu [Pa s]
+%     rho [kg/m^3], cp [J/(kg K)], k [W/(m K)], mu [Pa s], and cp_cal [J/(kg K)], the cp used
+%     in caloric terms (here the point value; the enthalpy secant in dcct.props_mean, D20)
 %
 %   Errors: dcct:props:outOfRange (never extrapolates), dcct:props:noTable.
 %   MATLAB and Python read the same CSV, so both see identical properties.
 %   Python twin: dcct.physics.props.props.
-    table = load_table(fluid);
+    table = property_table(fluid);
     T_grid_C = table(:, 1);
     if ~(T_C >= T_grid_C(1) && T_C <= T_grid_C(end))
         error('dcct:props:outOfRange', ...
@@ -24,20 +25,5 @@ function p = props(fluid, T_C)
     for i = 1:numel(names)
         p.(names{i}) = interp1(T_grid_C, table(:, i + 1), T_C, 'linear');
     end
-end
-
-function table = load_table(fluid)
-    persistent cache
-    if isempty(cache)
-        cache = containers.Map();
-    end
-    if ~isKey(cache, fluid)
-        repo_root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-        file = fullfile(repo_root, 'data', 'properties', [fluid '.csv']);
-        if ~isfile(file)
-            error('dcct:props:noTable', 'props: no property table %s', file);
-        end
-        cache(fluid) = readmatrix(file, 'NumHeaderLines', 1);
-    end
-    table = cache(fluid);
+    p.cp_cal = p.cp;
 end

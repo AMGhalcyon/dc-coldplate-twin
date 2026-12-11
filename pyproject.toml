@@ -48,7 +48,8 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra"
+addopts = "-ra -m 'not slow'"
+markers = ["slow: long sweeps (V5 at ~1000 Sobol points); run with -m slow"]
 
 [tool.ruff]
 line-length = 100

@@ -114,7 +114,7 @@ def test_hot_full_speed_does_not_trip_turbulence_guard(cfg, sized, gpus_in_serie
     # D15 tight bracket: at 80 °C a wide [0, run-out] bracket sends > 3000 Re through the CPU
     # branch at trial points; the plate-free upper end keeps trial flows laminar.
     hot = props("pg25", 80.0)
-    fluids = {"tcs": hot, "gpu": [hot, hot], "cpu": [hot, hot]}
+    fluids = {"sup": hot, "tcs": hot, "gpu": [hot, hot], "cpu": [hot, hot]}
     c = copy.deepcopy(cfg)
     c["gpus_in_series"] = gpus_in_series
     op = pump_operating_point(1.0, sized, c, fluids)

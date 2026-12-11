@@ -45,24 +45,25 @@ classdef TestBranchThermal < matlab.unittest.TestCase
         end
 
         function branchEnergyBalance(tc)
-            m_dot_cp = tc.p.rho * tc.V_2LPM * tc.p.cp;
+            % Enthalpy balance (D20): sum(Q) = m_dot*(h(T_out) - h(T_in)), to round-off.
+            m_dot_kgs = tc.p.rho * tc.V_2LPM;
             for kind = {'gpu', 'cpu'}
                 out = dcct.branch_thermal(30, tc.V_2LPM, 2, kind{1}, 0.7, tc.cfg, tc.fl);
-                tc.verifyEqual(out.Q_branch_W, m_dot_cp * (out.T_out_branch_C - 30), ...
-                    'RelTol', 1e-12);
+                tc.verifyEqual(out.Q_branch_W, m_dot_kgs * (dcct.enthalpy('pg25', ...
+                    out.T_out_branch_C) - dcct.enthalpy('pg25', 30)), 'RelTol', 1e-12);
             end
         end
 
         function seriesPlatesConserveMassWithMixedFluids(tc)
             % Per-position properties differ (Day 5 lagged update): m_dot = rho_1*V is the same at
-            % every plate, so each plate's rise is Q_k/(m_dot c_p,k) with its own c_p (D15).
+            % every plate (D15), and each plate's enthalpy rise is Q_k/m_dot (D20).
             fluids = [dcct.props('pg25', 30.0), dcct.props('pg25', 60.0)];
             m_dot_kgs = fluids(1).rho * tc.V_2LPM;
             for kind = {'gpu', 'cpu'}
                 out = dcct.branch_thermal(30, tc.V_2LPM, 2, kind{1}, 0.7, tc.cfg, fluids);
                 for k = 1:2
-                    rise_C = out.T_out_C(k) - out.T_in_C(k);
-                    tc.verifyEqual(out.Q_W(k), m_dot_kgs * fluids(k).cp * rise_C, 'RelTol', 1e-12);
+                    dh = dcct.enthalpy('pg25', out.T_out_C(k)) - dcct.enthalpy('pg25', out.T_in_C(k));
+                    tc.verifyEqual(out.Q_W(k), m_dot_kgs * dh, 'RelTol', 1e-12);
                 end
             end
         end
@@ -77,8 +78,11 @@ classdef TestBranchThermal < matlab.unittest.TestCase
 
         function cpuBranchCaloricRise(tc)
             out = dcct.branch_thermal(30, tc.V_2LPM, 2, 'cpu', 0.5, tc.cfg, tc.fl);
-            dT = 2 * 0.5 * tc.cfg.cpu_power_W / (tc.p.rho * tc.V_2LPM * tc.p.cp);
-            tc.verifyEqual(out.T_out_branch_C - 30, dT, 'RelTol', 1e-12);
+            % The rise follows the table's cp at the actual 30-32 degC, not the fixture's cp at
+            % 40 degC (D20); in solve_rack the lagged fluids sit at the plate's own temperatures.
+            dh = 2 * 0.5 * tc.cfg.cpu_power_W / (tc.p.rho * tc.V_2LPM);
+            tc.verifyEqual(dcct.enthalpy('pg25', out.T_out_branch_C) - dcct.enthalpy('pg25', 30), ...
+                dh, 'RelTol', 1e-12);
             tc.verifyTrue(all(isnan([out.T_j_C, out.kappa])));
         end
 

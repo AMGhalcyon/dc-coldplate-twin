@@ -73,5 +73,28 @@ Config keys refer to `config/reference_rack.json`. Sobol columns are filled in W
 | Electricity price | `electricity_price_usd_per_kWh` | 0.08 | $/kWh | ASSUMED | user-editable | — | — | — |
 | Room temperature | `room.T_room_C` | 24 | °C | ASSUMED | | — | — | — |
 | Room RH | `room.RH_room_min`, `room.RH_room_max` | 0.20–0.70 | – | ASSUMED | | — | — | — |
+| FWS fluid | `fws_fluid` | water | – | ASSUMED | SPEC §4/§5.1 (FWS = water); enthalpy and density of the FWS stream (decisions.md D20) | — | — | — |
+| CDU UA flow exponent | `cdu.UA_flow_exponent` | 0.7 | – | ASSUMED | SPEC §5.5 (plate HX, both sides turbulent, equal resistance split at design) | 0.6–0.8 | — | — |
+| CDU Prandtl exponent | `cdu.Pr_exponent` | 1/3 (0.3333333333333333) | – | ASSUMED | Nu ∝ Re^0.7·Pr^(1/3), h = Nu·k/D (owner, decisions.md D21): each side's film resistance ∝ μ^(0.7−1/3)·c_p^(−1/3)·k^(−2/3), relative to the properties at the design-point stream means (TCS 39.99 °C, FWS 37.77 °C, derived in `size_cdu`, no key) | 0.3–0.4 | — | — |
+| CDU fouling factor (default) | `cdu.phi_UA` | 1.0 | – | ASSUMED | SPEC §5.5 (1 = clean); overridden per run by the `phi_UA` input (SPEC §9 range 0.7–1) | 0.7–1 | — | — |
+| CDU sizing property temperatures | `cdu.T_props_tcs_C`, `cdu.T_props_fws_C` | 40, 30 | °C | ASSUMED | point properties for `size_cdu` and `size_drycooler`, as Appendix A (PG25 at 40 °C, water at 30 °C; reproduce its C_r 0.8653 and 0.867) (decisions.md D20) | — | — | — |
+| Balanced-HX threshold | `cdu.Cr_equal_tol` | 1e-9 | – | ASSUMED | SPEC §5.5: \|1 − C_r\| below it uses ε = NTU/(1 + NTU) (V3 continuity) | — | — | — |
+| Dry-cooler UA fan exponent | `drycooler.UA_fan_exponent` | 0.6 | – | ASSUMED | SPEC §5.6 (air-side dominated) | — | — | — |
+| Dry-cooler fan power exponent | `drycooler.fan_power_exponent` | 3 | – | ASSUMED | SPEC §5.6 fan affinity law | — | — | — |
+| Dry-cooler sizing NTU bracket | `drycooler.NTU_max` | 50 | – | ASSUMED | upper end of the bracketed inverse ε(NTU) in `size_drycooler`; design NTU is 1.78 | — | — | — |
+| Dry-cooler root tolerances | `drycooler.tol_dimless`, `drycooler.tol_K` | 1e-12, 1e-10 | –, K | ASSUMED | absolute Brent tolerances for NTU, s_fan, bypass share (dimensionless) and the partial-mode outlet (K) | — | — | — |
+| Dry-cooler iteration cap | `drycooler.max_iter` | 100 | – | ASSUMED | safety cap; raises when exceeded | — | — | — |
+| Loop under-relaxation | `solver.omega` | 0.7 | – | ASSUMED | SPEC §6; applied to T_tcs_sup; golden converges in 16 iterations, Sobol worst 56 | — | — | — |
+| Loop tolerance | `solver.tol_K` | 1e-6 | K | ASSUMED | SPEC §6: max change of every lagged temperature. Loop/plant energy residual at golden 0.0072 W (6e-8 of Q). V9 passes with it unchanged under the scaled criterion (decisions.md D20 item 15) | — | — | — |
+| Loop iteration cap | `solver.max_iter` | 200 | – | ASSUMED | SPEC §6; `ConvergenceError` with the residual history | — | — | — |
+| Chiller minimum lift | `chiller.min_lift_K` | 3 | K | ASSUMED | SPEC §5.6 guard; clipped and flagged only when the chiller runs | — | — | — |
+| C1 junction margin | `constraints.T_j_margin_K` | 0 | K | ASSUMED | 0 by design (owner, decisions.md D20 item 12): labels use physics truth; the risk margin z·σ̂ lives only in the optimizer (SPEC §11.1) | — | — | — |
+| C2 dew-point margin | `constraints.dew_margin_K` | 2 | K | ASSUMED | SPEC §5.8 | — | — | — |
+| Magnus constants | `constraints.magnus_a`, `constraints.magnus_b_C` | 17.62, 243.12 | –, °C | ASSUMED | SPEC §5.8 C2; reproduce Appendix A's 12.93 °C at 24 °C / 50 % | — | — | — |
+| C4 return limit | `constraints.T_tcs_ret_max_C` | 65 | °C | ASSUMED | SPEC §5.8 material limit | — | — | — |
+| C5 manifold | `constraints.manifold_ID_m`, `constraints.v_manifold_max_ms` | 0.050, 2.0 | m, m/s | ASSUMED | SPEC §5.8; checked at the return manifold (worst case, D15) | — | — | — |
+| C7 speed ranges | `constraints.s_tcs_range`, `s_fws_range`, `s_fan_range` | [0.3, 1], [0.3, 1], [0.1, 1] | – | ASSUMED | SPEC §5.8; s_tcs outside its range raises in `solve_rack` (D20); s_fan = 0 (fans off) is not a violation | — | — | — |
+| C3 W-class (default and limits) | `constraints.w_class`, `constraints.w_class_limits_C` | W32; W17 17, W27 27, W32 32, W40 40, W45 45 | °C | LITERATURE | ASHRAE TC 9.9 5th-edition class names carry the maximum facility water supply temperature (SPEC §5.8). Checked by web search against secondary sources only (Upsite Technologies blog; ACHR News), not indexed by OpenAlex or alphaXiv; the ASHRAE text itself was not read. W32 default is an assumption | — | — | — |
+| Golden rack inputs | `golden_rack_inputs` | u 1, T_amb 25 °C, RH 0.5, T_fws_set 32 °C, s_tcs 0.76, V_fws_frac 1, R_tim 0.03 K·cm²/W, phi_UA 1, 1 GPU in series | – | ASSUMED | Appendix A design point; s_tcs 0.76 gives 179.5 L/min ≈ the 180 L/min CDU design flow (`scripts/golden_rack.py`) | — | — | — |
 
 Rule (SPEC §7): never tune a parameter to make a test pass without logging the change here with justification and the owner's approval.

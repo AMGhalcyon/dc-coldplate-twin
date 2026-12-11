@@ -91,9 +91,10 @@ def branch_network(V_tray_m3s: float, cfg: dict, fluids: dict) -> dict:
         V_tray_m3s: tray flow [m³/s], >= 0.
         cfg: full config (``gpus_per_tray``, ``gpus_in_series``, ``cpus_per_tray``, ``plate``,
             ``hydraulics``: ``tol_m3s`` [m³/s] absolute, ``max_iter`` [-]).
-        fluids: ``gpu``, ``cpu``: lists of ``props()`` dicts, one per series position. Branch
-            flows are volume flows at the branch's first position; series plates carry one mass
-            flow, so plate k sees V·ρ_1/ρ_k.
+        fluids: ``sup``: ``props()`` dict at the tray inlet (= TCS supply); ``gpu``, ``cpu``:
+            lists of ``props()`` dicts, one per series position. Branch flows are volume flows
+            at the tray-inlet density ρ_sup, so n_br·x + y = V_tray conserves mass; plate k sees
+            V·ρ_sup/ρ_k (D15 open item, owner's ρ_in form; D20).
 
     Returns:
         dict with ``V_gpu_branch_m3s``, ``V_cpu_branch_m3s`` [m³/s], ``n_gpu_branches`` [-],
@@ -115,11 +116,12 @@ def branch_network(V_tray_m3s: float, cfg: dict, fluids: dict) -> dict:
     n_br = n_gpu // n_ser
     plate, hyd = cfg["plate"], cfg["hydraulics"]
 
+    rho_sup = fluids["sup"]["rho"]
+
     def dp_series(V_m3s: float, fluid_list: list, n: int) -> float:
-        # One mass flow through the series plates: V_k = V·(ρ_1/ρ_k) (D15). Ratio first: ρ/ρ is
-        # exactly 1, so equal properties give V_k == V bit for bit.
-        rho_1 = fluid_list[0]["rho"]
-        return sum(plate_dp(plate, f, V_m3s * (rho_1 / f["rho"]), hyd) for f in fluid_list[:n])
+        # V is measured at ρ_sup, so plate k sees V_k = V·(ρ_sup/ρ_k) (D15, D20). Ratio first:
+        # ρ/ρ is exactly 1, so equal properties give V_k == V bit for bit.
+        return sum(plate_dp(plate, f, V_m3s * (rho_sup / f["rho"]), hyd) for f in fluid_list[:n])
 
     def g(x: float) -> float:
         y = max(V_tray_m3s - n_br * x, 0.0)  # max: rounding at the x = V_tray/n_br endpoint
@@ -146,13 +148,15 @@ def rack_components_dp(V_tcs_m3s: float, cfg: dict, fluids: dict) -> dict:
     """Δp of the fixed loop components (everything except the plates), SPEC §5.4 table.
 
     Manifolds, CDU HX (TCS side) and filter carry V_tcs; tray piping/QDs carry V_tcs/n_trays.
-    Viscosity and density ratios use ``fluids["tcs"]`` against ``hydraulics.tcs_fluid`` at
-    ``T_mu_ref_C``, where the Δp_ref values hold (D19).
+    V_tcs is measured at the supply density; each component sees V_tcs·ρ_sup/ρ_tcs at its own
+    properties (one mass flow, D20). Viscosity and density ratios use ``fluids["tcs"]`` against
+    ``hydraulics.tcs_fluid`` at ``T_mu_ref_C``, where the Δp_ref values hold (D19).
 
     Args:
-        V_tcs_m3s: TCS loop flow [m³/s], >= 0.
+        V_tcs_m3s: TCS loop flow at the supply density [m³/s], >= 0.
         cfg: full config (``n_trays``, ``hydraulics``).
-        fluids: ``tcs``: ``props()`` dict for the loop fluid.
+        fluids: ``sup``: ``props()`` dict at the TCS supply; ``tcs``: the lumped components'
+            fluid (loop mean temperature in ``solve_rack``).
 
     Returns:
         dict with ``dp_manifolds_Pa``, ``dp_cdu_hx_Pa``, ``dp_filter_Pa``, ``dp_tray_piping_Pa``
@@ -164,11 +168,13 @@ def rack_components_dp(V_tcs_m3s: float, cfg: dict, fluids: dict) -> dict:
     hyd = cfg["hydraulics"]
     tcs, ref = fluids["tcs"], props(hyd["tcs_fluid"], hyd["T_mu_ref_C"])
     f = (tcs["mu"], ref["mu"], tcs["rho"], ref["rho"])
-    V_tray_m3s = V_tcs_m3s / cfg["n_trays"]
+    # One mass flow (D20). Ratio first: equal properties give V_m3s == V_tcs_m3s bit for bit.
+    V_m3s = V_tcs_m3s * (fluids["sup"]["rho"] / tcs["rho"])
+    V_tray_m3s = V_m3s / cfg["n_trays"]
     out = {
-        "dp_manifolds_Pa": component_dp(V_tcs_m3s, hyd["manifolds"], *f),
-        "dp_cdu_hx_Pa": component_dp(V_tcs_m3s, hyd["cdu_hx_tcs"], *f),
-        "dp_filter_Pa": component_dp(V_tcs_m3s, hyd["filter"], *f),
+        "dp_manifolds_Pa": component_dp(V_m3s, hyd["manifolds"], *f),
+        "dp_cdu_hx_Pa": component_dp(V_m3s, hyd["cdu_hx_tcs"], *f),
+        "dp_filter_Pa": component_dp(V_m3s, hyd["filter"], *f),
         "dp_tray_piping_Pa": component_dp(V_tray_m3s, hyd["tray_piping"], *f),
     }
     out["dp_components_Pa"] = sum(out.values())
@@ -181,7 +187,8 @@ def system_dp(V_tcs_m3s: float, cfg: dict, fluids: dict) -> dict:
     Args:
         V_tcs_m3s: TCS loop flow [m³/s], >= 0.
         cfg: full config.
-        fluids: ``tcs`` (loop) and ``gpu``/``cpu`` (per series position) ``props()`` dicts.
+        fluids: ``sup`` (TCS supply = tray inlet; V_tcs is measured at its density), ``tcs``
+            (lumped components) and ``gpu``/``cpu`` (per series position) ``props()`` dicts.
 
     Returns:
         ``rack_components_dp`` fields plus ``dp_branch_Pa``, ``dp_total_Pa`` [Pa],

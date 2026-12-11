@@ -32,7 +32,7 @@ INK, INK_2, GRID = "#191919", "#666666", "#e7e7e7"
 def main() -> None:
     cfg = load_config()
     p = props(cfg["hydraulics"]["tcs_fluid"], cfg["pump"]["T_size_C"])
-    fluids = {"tcs": p, "gpu": [p, p], "cpu": [p, p]}
+    fluids = {"sup": p, "tcs": p, "gpu": [p, p], "cpu": [p, p]}
     pp = size_pump(cfg, fluids)
 
     fig, ax = plt.subplots(figsize=(8, 5.5), dpi=150)

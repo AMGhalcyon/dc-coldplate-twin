@@ -5,7 +5,8 @@ function out = system_dp(V_tcs_m3s, cfg, fluids)
 %   Inputs:
 %     V_tcs_m3s  TCS loop flow [m^3/s], >= 0
 %     cfg        full config
-%     fluids     tcs (loop) and gpu/cpu (per series position) dcct.props structs
+%     fluids     sup (TCS supply = tray inlet; V_tcs is measured at its density), tcs (lumped
+%                components) and gpu/cpu (per series position) dcct.props structs
 %
 %   Output: dcct.rack_components_dp fields plus dp_branch_Pa, dp_total_Pa [Pa], V_tray_m3s,
 %     V_gpu_branch_m3s, V_cpu_branch_m3s [m^3/s], n_gpu_branches, split_iterations [-].

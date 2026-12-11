@@ -39,8 +39,8 @@ def coldplate(plate: dict, fluid: dict, V_plate_m3s: float) -> dict:
         plate: ``cfg["plate"]`` with ``W_m, L_m, w_c_m, w_f_m, H_c_m`` [m], ``k_s_WmK``
             [W/(m·K)], ``nu_model`` ("hausen" | "fully_developed"), ``K_plate`` [-],
             ``d_port_m`` [m], ``Re_laminar_max``, ``Re_turbulent_min`` [-].
-        fluid: ``props()`` output: ``rho`` [kg/m³], ``cp`` [J/(kg·K)], ``k`` [W/(m·K)],
-            ``mu`` [Pa·s].
+        fluid: ``props()``/``props_mean()`` output: ``rho`` [kg/m³], ``cp`` [J/(kg·K)] (Pr),
+            ``cp_cal`` [J/(kg·K)] (R_cal, D20), ``k`` [W/(m·K)], ``mu`` [Pa·s].
         V_plate_m3s: volumetric flow through this plate [m³/s], > 0.
 
     Returns:
@@ -122,7 +122,8 @@ def _heat_transfer(plate: dict, fluid: dict, V_plate_m3s: float, s: dict) -> dic
         "A_eff_m2": A_eff_m2,
         "m_dot_kgs": m_dot_kgs,
         "R_conv_KW": 1 / (h_Wm2K * A_eff_m2),
-        "R_cal_KW": 1 / (m_dot_kgs * fluid["cp"]),
+        # Caloric term: cp_cal is the enthalpy secant over the plate (D20); = cp from props().
+        "R_cal_KW": 1 / (m_dot_kgs * fluid["cp_cal"]),
     }
 
 

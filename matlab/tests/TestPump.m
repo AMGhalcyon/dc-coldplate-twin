@@ -20,6 +20,7 @@ classdef TestPump < matlab.unittest.TestCase
                 fileparts(fileparts(mfilename('fullpath')))));
             tc.cfg = dcct.load_config();
             p = dcct.props('pg25', 40.0);
+            tc.fluids.sup = p;
             tc.fluids.tcs = p;
             tc.fluids.gpu = [p, p];
             tc.fluids.cpu = [p, p];
@@ -103,7 +104,7 @@ classdef TestPump < matlab.unittest.TestCase
             % D15 tight bracket: at 80 degC a wide [0, run-out] bracket sends Re > 3000 through
             % the CPU branch at trial points; the plate-free upper end keeps trial flows laminar.
             hot = dcct.props('pg25', 80.0);
-            fl = struct('tcs', hot, 'gpu', [hot, hot], 'cpu', [hot, hot]);
+            fl = struct('sup', hot, 'tcs', hot, 'gpu', [hot, hot], 'cpu', [hot, hot]);
             for n_ser = [1, 2]
                 c = tc.cfg;
                 c.gpus_in_series = n_ser;

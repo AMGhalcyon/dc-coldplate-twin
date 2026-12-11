@@ -1,6 +1,6 @@
 # Physics derivations
 
-> **E1–E6: reviewed by owner, 2026-12-06.** **E7–E10: reviewed by owner, 2026-12-07.** **§5.3 leakage: reviewed by owner, 2026-12-08.** All values numerically checked against SPEC Appendix A (CoolProp properties at 40.0 °C).
+> **E1–E6: reviewed by owner, 2026-12-06.** **E7–E10: reviewed by owner, 2026-12-07.** **§5.3 leakage: reviewed by owner, 2026-12-08.** **Day 5 (§5.1 addendum, §5.5–§5.8, §6, hand energy balance): drafted by Claude Code at owner request, owner-approved 2026-12-11.** All values numerically checked against SPEC Appendix A (CoolProp properties at 40.0 °C).
 
 Equation numbering follows SPEC §5.2. Full references: README "Sources"; properties from CoolProp (Bell et al. 2014). Golden case (Appendix A): one GPU plate, Q = 1400 W, T_in = 35 °C, V = 2.0 L/min, W = L = 60 mm, w_c = 0.30 mm, w_f = 0.20 mm, H_c = 3.0 mm, t_b = 2.0 mm, k_s = 390 W/m·K, Hausen Nu model. PG25 properties fixed at 40.0 °C: ρ = 1009.91 kg/m³, c_p = 3968.65 J/kg·K, k = 0.48584 W/m·K, μ = 1.35301 mPa·s. Fixing them is for this test only; 40 °C is consistent with the mean bulk temperature 35 + 10.48/2 ≈ 40.2 °C. In the model, properties are evaluated at each component's mean bulk temperature (SPEC §6).
 
@@ -457,6 +457,157 @@ $$a_0s^2-a_2\dot V^2=c\,\dot V^2\ \Rightarrow\ s_{fws}=\dot V\sqrt{\frac{a_2+c}{
 - **The same problem exists at loop level.** At design heat V̇_tcs changes by 0.35–0.65 % between supply and return (25–60 °C supply, 246 down to 180 L/min). If one function forms ṁ from ρ(T_sup) and another from ρ(T_mean), V5 at 10⁻⁶ fails for the same reason.
   - ṁ_tcs is the primary loop variable.
   - V̇_tcs is reported at T_tcs_sup, the pump's location (the CDU pump discharges into the supply manifold, SPEC §4), and that V̇ is used for the pump curve and the lumped components.
+- **Implemented on Day 5 (decisions.md D20 item 5)** with the simpler equivalent: `fluids["sup"]` = props at T_tcs,sup; x and y are measured at ρ_sup; plate k gets V·ρ_sup/ρ_k; `rack_components_dp` converts V·ρ_sup/ρ_tcs; the tray return is mixed by enthalpy (§6).
+
+### §5.1 addendum — Enthalpy and the caloric c_p (D20)
+
+> Drafted by Claude Code at owner request (2026-12-11). Equations and numbers independently cross-checked; owner-approved. Owner decision 2026-12-10 (decisions.md D20 item 1). Implemented in `enthalpy`, `enthalpy_inv`, `cp_mean`, `props_mean` (MATLAB `+dcct/*.m`, Python `dcct.physics.props`). Every number below was recomputed from the code.
+
+**What it means:** every component adds or removes heat, and its outlet temperature must be consistent with that heat to round-off, or the loop energy balance (V5) cannot close at 1e-6. With c_p evaluated at each component's own mean temperature, the plates and the CDU disagreed by up to 2.5e-5 relative. Working in enthalpy fixes this: heat changes h, and temperature is read back from h.
+
+**Every symbol + unit:** T temperature [°C]; T_i, c_i the property-table nodes (0.5 °C apart) [°C], [J/(kg·K)]; s_i = (c_{i+1} − c_i)/ΔT slope of c_p in interval i [J/(kg·K²)]; h specific enthalpy, h(0 °C) = 0 [J/kg]; H_i = h(T_i) [J/kg]; Q heat [W]; ṁ mass flow [kg/s]; c̄p secant c_p [J/(kg·K)].
+
+**Equations:** the tables interpolate c_p linearly (SPEC §5.1), so h is its exact integral, quadratic in each interval:
+$$h(T)=H_i+c_i\,d+\tfrac12 s_i\,d^2,\quad d=T-T_i,\qquad H_{i+1}=H_i+\tfrac12(c_i+c_{i+1})\,\Delta T,\ H_0=0$$
+Inverse, with e = h − H_i (the cancellation-free root of ½s_i d² + c_i d − e = 0, valid for s_i of either sign):
+$$T=T_i+\frac{2e}{c_i+\sqrt{c_i^2+2s_ie}}$$
+Interval: the last i with T_i ≤ T (or H_i ≤ h), capped at the last interval so the table's top node is inside; h is strictly increasing because c_p > 0. Secant:
+$$\bar c_p(T_a,T_b)=\frac{h(T_b)-h(T_a)}{T_b-T_a}\quad(\bar c_p=c_p(T_a)\text{ if }T_a=T_b)$$
+
+**How it is used:**
+- Every outlet: T_out = h⁻¹(h(T_in) ± Q/ṁ) (plates, tray mix, Q_other, CDU both sides, TCS and FWS pump heat, dry cooler, trim).
+- c̄p only in caloric terms: R_cal = 1/(ṁ c̄p) (E6/E9, field `cp_cal`) and the ε-NTU capacity rates C = ṁ c̄p. ρ, k, μ and Pr stay at the component's mean temperature (`props_mean`).
+- Out of table (0–80 °C) on any pass: `PropertyRangeError(ValueError)` / `dcct:props:outOfRange`; never clamped or extrapolated.
+
+**Size of the effect:** PG25 is nearly linear here: over the golden CDU span 35.010 → 45.019 °C, c̄p = 3968.672 against c_p(40.0145 °C) = 3968.684 J/(kg·K) (3e-6). Water is curved (c_p has a minimum near 35 °C): over 32 → 43.570 °C, c̄p = 4179.160 against c_p(37.785 °C) = 4179.021 (3.3e-5). That is the size of the mismatch the secant removes.
+
+**Tests:** round trip h⁻¹(h(T)) = T; agreement with a fine numerical integral; monotonicity; table-edge errors; per-plate rises sum to the CDU duty to round-off for a 20 K rise at 30–60 °C.
+
+### §5.5 — CDU liquid-to-liquid heat exchanger (counterflow, ε-NTU)
+
+> Drafted by Claude Code at owner request (2026-12-11). Equations and numbers independently cross-checked; owner-approved. Implemented in `eps_counterflow`, `size_cdu`, `cdu_hx`. Every number below was recomputed from the code.
+
+**What it means:** the CDU passes the rack's heat from the TCS (PG25) to the facility water. How much it passes depends on the flows on both sides and on the temperature difference between the hot inlet (rack return) and the cold inlet (facility supply). ε-NTU gives the duty directly from those two inlets, without iterating on outlets.
+
+**Every symbol + unit:** C = ṁ c̄p capacity rate [W/K]; C_min, C_max; C_r = C_min/C_max [–]; UA overall conductance [W/K]; NTU = UA/C_min [–]; ε effectiveness [–]; ṁ_h,ref, ṁ_c,ref design mass flows [kg/s]; n flow exponent [–]; φ_UA fouling factor [–]; f_h, f_c film factors [–]; n_Pr = 1/3 Prandtl exponent [–]; μ [Pa·s], c_p [J/(kg·K)], k [W/(m·K)] at the stream mean, subscript ref at the design-point stream mean.
+
+**Equations (SPEC §5.5):**
+$$\varepsilon=\frac{1-e^{-NTU(1-C_r)}}{1-C_r\,e^{-NTU(1-C_r)}}\quad\Big(\varepsilon=\tfrac{NTU}{1+NTU}\ \text{if}\ |1-C_r|<10^{-9}\Big),\qquad \dot Q=\varepsilon\,C_{min}\,(T_{tcs,ret}-T_{fws,sup})$$
+$$\frac{1}{UA}=\frac{1}{2\,UA_{ref}}\left[\left(\frac{\dot m_{h,ref}}{\dot m_h}\right)^{n}f_h+\left(\frac{\dot m_{c,ref}}{\dot m_c}\right)^{n}f_c\right]\frac{1}{\phi_{UA}},\qquad n=0.7$$
+$$f=\left(\frac{\mu}{\mu_{ref}}\right)^{n-n_{Pr}}\left(\frac{c_p}{c_{p,ref}}\right)^{-n_{Pr}}\left(\frac{k}{k_{ref}}\right)^{n_{Pr}-1},\qquad n_{Pr}=\tfrac13\quad(\text{owner, D21})$$
+Outlets: h_tcs,out = h(T_tcs,ret) − Q/ṁ_tcs and h_fws,out = h(T_fws,sup) + Q/ṁ_fws, so both sides balance Q to round-off. The capacity rates use the c̄p of each stream over its span, lagged from the previous loop pass (§6).
+
+**Sizing (`size_cdu`, Appendix A):** 120 kW; TCS 180 L/min of PG25 at 40 °C, ṁ = 3.0297 kg/s, C_tcs = 12,024 W/K; FWS 150 L/min of water at 30 °C, ṁ = 2.4892 kg/s, C_fws = 10,404 W/K; C_r = 0.8653. T_fws,sup = 32 °C, approach 3 K, so T_tcs,sup = 35 °C and T_tcs,ret = 35 + 120,000/12,024 = 44.980 °C. ε = 120,000/(10,404 × 12.980) = 0.8886; inverting the counterflow formula, NTU = ln[(1 − εC_r)/(1 − ε)]/(1 − C_r) = 5.4169; UA_ref = 56,357 W/K (Appendix A 56.4 kW/K); T_fws,ret = 43.534 °C.
+
+**Golden rack (off-design):** ṁ_tcs = 3.0282 kg/s (ρ at 35.04 °C), ṁ_fws = 2.4877 kg/s (ρ at 32 °C): film factors f_tcs 0.99975, f_fws 0.99985 (stream means 40.01 / 37.78 °C), UA = 56,346 W/K, ε = 0.88873, Q = 120,286 W, T_tcs,out = 35.010 °C, T_fws,ret = 43.570 °C.
+
+**Assumptions:**
+- Both sides turbulent with n = 0.7 and an equal resistance split at design (SPEC §5.5); wall resistance is not split out.
+- **Film properties (owner, decisions.md D21):** from Nu ∝ Re^0.7·Pr^(1/3) and h = Nu·k/D, each side's film resistance scales as μ^(0.7−1/3)·c_p^(−1/3)·k^(−2/3) relative to the properties at the design-point stream means (TCS 39.99 °C, FWS 37.77 °C). f = 1 exactly at the design point, so the sizing and Appendix A are unchanged. At design flows and duty: UA −16.0 % at 25/20 °C stream means (approach 3.33 K) and +12.8 % at 55/50 °C (2.82 K), against 2.94 / 3.05 K without the correction.
+- φ_UA ∈ (0, 1] is a uniform derating (fouling or degradation), SPEC §9 range 0.7–1.
+- Sizing uses fixed property temperatures (PG25 40 °C, water 30 °C), like Appendix A (D20 item 8).
+
+**Validation:** V3 (C_r → 0 gives 1 − e^(−NTU); the C_r = 1 branch is continuous, rel. < 1e-5 at NTU 0.1, 1, 5.417, 20); Appendix A sizing within 0.1 %. D21: film factor exactly 1 at the reference means (UA = UA_ref bit for bit); design-point approach 3.0 K within 0.1 %.
+
+### §5.6 — Heat rejection: FWS pump heat, dry cooler, bypass and chiller trim
+
+> Drafted by Claude Code at owner request (2026-12-11). Equations and numbers independently cross-checked; owner-approved. Owner decisions 2026-12-10 (D20 items 2, 4). Implemented in `eps_crossflow_unmixed`, `size_drycooler`, `drycooler`, `dispatch_fws`, `chiller`. Every number below was recomputed from the code.
+
+**What it means:** the facility water leaves the CDU warm, picks up the FWS pump's heat, and must come back to the CDU at exactly T_fws_set. The dry cooler rejects heat to outdoor air using fans; it can only cool the water towards the air temperature. When the air is cool, the fans slow down; when it is so cold that even the slowest fan overcools, a bypass sends part of the water around the coil and mixes it back to the setpoint. When the air is too warm, the fans run flat out and a chiller removes the rest. When the air is warmer than the water, the dry cooler is useless and the chiller takes everything.
+
+**Every symbol + unit:** s_fan fan speed fraction [–]; C_air air capacity rate [W/K]; C_w water capacity rate [W/K]; UA_dc [W/K]; W_fan fan power [W]; b share of the FWS flow through the coil [–]; T_dc,in water into the dry cooler [°C]; T_coil coil outlet before mixing [°C]; Q_need load [W]; Q_dc dry-cooler duty [W]; Q_trim chiller duty [W]; COP [–]; η_II second-law efficiency [–]; T_evap, T_cond [K]; ΔT_e, ΔT_c approach temperatures [K].
+
+**FWS pump heat (owner, D20 item 4):** h(T_dc,in) = h(T_fws,ret) + W_pump,fws·η_mot/ṁ_fws. Golden: 721.15 W × 0.80 = 576.9 W, +0.055 K, T_dc,in = 43.625 °C.
+
+**Dry cooler (SPEC §5.6, cross-flow, both fluids unmixed, Incropera):**
+$$\varepsilon=1-\exp\!\left[\frac{NTU^{0.22}}{C_r}\left(e^{-C_rNTU^{0.78}}-1\right)\right],\qquad UA=UA_{rated}\,s^{0.6},\quad C_{air}=C_{air,rated}\,s,\quad W_{fan}=W_{fan,rated}\,s^3$$
+$$\dot Q_{dc}=\varepsilon\,C_{min}\,(T_{dc,in}-T_{amb})$$
+Evaluated with expm1 so C_r → 0 gives exactly 1 − e^(−NTU).
+
+**Sizing (`size_drycooler`, Appendix A):** at s_fan = 1: Q = 120 kW, air 25 °C in with a 10 K rise, so C_air = 12,000 W/K; water 150 L/min at 30 °C properties, C_w = 10,404 W/K (Appendix A prints 10.41 kW/K, a rounding slip; 10,404 is what reproduces its C_r 0.867); water out 32 °C, in 43.534 °C. ε = 120,000/(10,404 × 18.534) = 0.6223, C_r = 0.8670; NTU from a bracketed root on [0, 50] = 1.7818; UA_rated = 18,537 W/K (Appendix A 18.5 kW/K); W_fan,rated = 2.5 % × 120 kW = 3000 W.
+
+**Dispatch (`dispatch_fws`; owner, D20 item 2).** Load Q_need = ṁ_fws·[h(T_dc,in) − h(T_fws,set)]; C_w = ṁ_fws·c̄p(T_set, T_dc,in). Examples at ṁ = 2.488 kg/s, 40 → 30 °C (Q_need = 103,977 W):
+
+| Mode | Condition | Solve | Example |
+|---|---|---|---|
+| `chiller` | T_amb ≥ T_dc,in, or Q_dc(s = 1) < Q_need and fans off is cheaper: W_chiller(Q_need) < W_fan(1) + W_chiller(Q_trim) (D22) | fans off, W_fan = 0; Q_trim = Q_need | T_amb 40 °C: trim 103,977 W; T_amb 39.5 °C: chiller-only is cheaper (D22) |
+| `partial` | Q_dc(s = 1) < Q_need and full fan + trim is no dearer than the chiller alone (D22) | s_fan = 1; T_dc,out ∈ [T_set, T_dc,in] with ṁ[h(T_in) − h(T_out)] = Q_dc(1, c̄p over [T_out, T_in]); Q_trim = ṁ[h(T_out) − h(T_set)] | T_amb 32 °C: T_out 35.019 °C, Q_dc 51,785 W, trim 52,191 W |
+| `free` | Q_dc(0.1) < Q_need ≤ Q_dc(1) | s_fan ∈ [0.1, 1] with Q_dc(s) = Q_need | T_amb 15 °C: s_fan 0.4691, W_fan 309.6 W |
+| `free` + bypass | Q_dc(0.1) ≥ Q_need | s_fan = 0.1; b ∈ (0, 1] with Q_dc(0.1, b·C_w) = Q_need; T_coil = T_in − Q_need/(b·C_w); mixing returns T_set | 31 → 30 °C, T_amb 5 °C: b = 0.0389, T_coil 5.27 °C, W_fan 3.0 W |
+
+- **Brackets are guaranteed.** Q_dc rises with s (UA and C_air both rise) and with b (more water, more duty). Free: the branch tests give opposite signs at 0.1 and 1. Bypass: −Q_need < 0 at b = 0, ≥ 0 at b = 1. Partial: at T_out = T_set the residual is Q_need − Q_dc(1) > 0 (the branch test, with the same c̄p), at T_out = T_in it is −Q_dc < 0 because T_in > T_amb.
+- **Coil freezing (flag, not error).** `coil_freeze_risk` is set when T_coil ≤ 0 °C. Example: 30.5 → 30 °C at −10 °C air: b = 0.0123 and the coil water leaves at the air temperature, −10.0 °C. The secant c̄p over [T_set, T_in] stays inside the table even when T_coil does not. Freezing is not modelled; real units use glycol or drain down (README limitation).
+- All energy totals use h; T_coil and b are diagnostics only.
+- **Partial or chiller-only (owner, D22).** Both options share T_set and T_amb, hence the COP, so P_cool is continuous at the switch, which sits where W_fan,rated = Q_dc(1)/COP. Golden rack (T_set 32 °C, u = 1): partial → chiller at T_amb 40.689 °C instead of at T_dc,in ≈ 43.63 °C, P_cool 20,315.9 W on both sides (the old step was ≈ 3 kW). s_fan is not optimised in `free` or inside `partial`, because the Carnot-fraction COP is optimistic at low lift. So at very low load, where the partial window vanishes, a downward step remains at the free → chiller edge: −1,339.6 W at u = 0, T_amb 30.96 °C.
+
+**Chiller (SPEC §5.6, Carnot fraction):**
+$$COP=\eta_{II}\frac{T_{evap}}{\max(T_{cond}-T_{evap},\,3\,\text{K})},\quad T_{evap}=T_{fws,set}-\Delta T_e,\ T_{cond}=T_{amb}+\Delta T_c\ [\text{K}],\qquad W_{chiller}=\frac{\dot Q_{trim}}{COP}$$
+η_II = 0.5, ΔT_e = 5 K, ΔT_c = 10 K. The 3 K minimum lift is clipped and flagged (`lift_clipped`) only when the chiller runs.
+- Appendix A: 18 °C / 35 °C: lift 32 K, COP = 0.5 × 286.15/32 = 4.4711; 19 °C: COP 4.6315, so power falls 3.46 % per +1 K setpoint (the industry rule of thumb is 2–3 %/K; V12 discussion).
+- Clip example: 30 °C setpoint, 0 °C air: raw lift −15 K, clipped to 3 K, COP 49.69, flagged.
+
+**Golden rack:** the dry cooler is sized for exactly 120 kW, but its load is 120,286 + 577 = 120,863 W, so it runs `partial`: s_fan = 1, W_fan 3000 W, Q_dc = 120,562 W, T_dc,out 32.029 °C, Q_trim = 301.5 W; lift 8 K, COP = 0.5 × 300.15/8 = 18.759, W_chiller = 16.07 W (D20 item 13).
+
+### §5.7 — Totals, pump heat and metrics
+
+> Drafted by Claude Code at owner request (2026-12-11). Equations and numbers independently cross-checked; owner-approved. Owner decision on FWS pump heat 2026-12-10 (D20 item 4).
+
+**Equations (SPEC §5.7):**
+$$P_{IT}=N_{tray}\Big(\sum P_{gpu}+\sum P_{cpu}\Big)+Q_{other},\qquad P_{cool}=W_{pump,tcs}+W_{pump,fws}+W_{fan}+W_{chiller}$$
+$$P_{total}=P_{IT}+P_{cool},\qquad pPUE_{cool}=\frac{P_{IT}+P_{cool}}{P_{IT}}$$
+
+**Where heat enters (D20 items 4, 7):**
+- The GPU and CPU plates add their heat along each branch; the tray return is the enthalpy (mass-weighted) mix of the branches.
+- Q_other (8.4 kW, constant, not scaled by u; SPEC §4) is added to the rack return.
+- TCS pump heat W_pump,tcs·η_mot enters at the pump, after the CDU: h(T_tcs,sup) = h(T_cdu,out) + W·η_mot/ṁ_tcs. W·η_mot is the shaft power, all of which ends up in the fluid.
+- FWS pump heat W_pump,fws·η_mot enters between the CDU outlet and the dry cooler (§5.6).
+- All IT heat is liquid-captured (SPEC §5.7).
+
+**Balances (V5, |residual| < 1e-6·Q):**
+$$\text{TCS loop: }P_{IT}+W_{pump,tcs}\eta_{mot}=\dot Q_{cdu},\qquad \text{plant: }P_{IT}+W_{pump,tcs}\eta_{mot}+W_{pump,fws}\eta_{mot}=\dot Q_{dc}+\dot Q_{trim}$$
+
+**Golden rack:** P_gpu = 1190 + 210·e^(0.012 × (84.298 − 85)) = 1398.2 W; P_IT = 18 × (4 × 1398.2 + 2 × 300) + 8400 = 119,873 W. TCS pump heat 516.4 × 0.80 = 413.1 W, so 120,286 W reaches the CDU. P_cool = 516.4 + 721.2 + 3000 + 16.1 = 4253.6 W; P_total = 124,127 W; pPUE_cool = 1.0355. The fans are 71 % of P_cool.
+
+### §5.8 — Constraints (feasibility flags)
+
+> Drafted by Claude Code at owner request (2026-12-11). Equations and numbers independently cross-checked; owner-approved. Implemented in `dew_point`, `constraints`. Every flag is true when the constraint is **violated**.
+
+| ID | Violated when | Golden rack |
+|---|---|---|
+| C1 | T_j_max > T_j_lim − margin (90 °C, margin 0 by design (D20 item 12): feasibility labels use physics truth; the risk margin z·σ̂ lives only in the optimizer (§11.1)) | 84.30 °C, 5.70 K inside |
+| C2 | T_tcs_sup < T_dew(24 °C room, RH) + 2 K | 35.04 vs 14.93 °C |
+| C3 | T_fws_set > the W-class limit (`w_class` input, default W32) | 32 vs 32 °C: at the limit, not violated (strict >) |
+| C4 | T_tcs_ret > 65 °C | 45.02 °C |
+| C5 | return-manifold velocity ṁ_tcs/(ρ(T_ret)·πD²/4) > 2.0 m/s, D = 50 mm | 1.531 m/s |
+| C6 | any plate not laminar | Re_max 136 |
+| C7 | s_tcs ∉ [0.3, 1], s_fws ∉ [0.3, 1], or fans running with s_fan ∉ [0.1, 1] | 0.76, 0.833, 1.0 |
+
+- **Dew point (Magnus, SPEC §5.8):** γ = ln(RH) + aT/(b + T), T_dew = bγ/(a − γ), a = 17.62, b = 243.12 °C. 24 °C, 50 % → 12.933 °C (Appendix A 12.93 °C).
+- **C5 uses the return manifold**, the worst case: the same ṁ at the lowest density (D15).
+- **C7:** s_tcs outside [0.3, 1] raises in `solve_rack` instead (the hydraulics are not verified there, D15/D20 item 10), so from `solve_rack` C7 can only trip on s_fws. s_fan = 0 (fans off, chiller mode) is not a violation.
+- **W-classes:** ASHRAE 5th-edition names carry the maximum facility supply temperature, W17/W27/W32/W40/W45 (checked against secondary sources only, README Sources).
+- **Batch rows that fail (D20 items 3, 11):** runaway → C1 = 1; out of property range → C4 = 1; both infeasible, other flags NaN. Not converged → all flags NaN.
+
+### §6 — Loop solver (fixed point)
+
+> Drafted by Claude Code at owner request (2026-12-11). Equations and numbers independently cross-checked; owner-approved. Implemented in `solve_rack` (D20 items 5–8).
+
+**Unknowns (lagged state):** T_tcs,sup, T_tcs,ret, T_cdu,out, T_fws,ret and the outlet of every series plate (n_s GPU, 2 CPU): 7 temperatures for one GPU in series. Every property in a pass is evaluated from the previous pass's state: ρ_sup at T_sup (mass flow), loop-mean props for the lumped components, props_mean per plate, the CDU c̄p of both streams.
+
+**One pass (SPEC §6 steps 2–6):**
+1. Pump operating point at s_tcs with the lagged properties → V̇_tcs (at ρ_sup), ṁ_tcs = ρ_sup·V̇_tcs, branch flows x, y (measured at ρ_sup; plate k gets V·ρ_sup/ρ_k).
+2. `branch_thermal` along each branch from T_sup (GPU with E1–E9 and leakage, CPU caloric only).
+3. Tray mix by enthalpy, + Q_other → T_tcs,ret.
+4. CDU at (T_tcs,ret, T_fws,set) → T_cdu,out, T_fws,ret.
+5. TCS pump heat → new T_tcs,sup.
+
+**Update and stop:** T_sup ← T_sup + ω(T_sup,new − T_sup) with ω = 0.7; the other temperatures are taken as computed. Converged when every lagged temperature moves less than 1e-6 K in one pass; after 200 passes, `ConvergenceError` with the residual history. The start is T_fws,set + 3 K everywhere. The FWS side is evaluated once after convergence, because the bypass holds T_fws,sup = T_fws,set, so nothing on that side feeds back.
+
+**Behaviour:** golden: first change 11.45 K, then a steady contraction of 0.457 per pass, 16 passes, about 40 ms. Sobol over the §9 ranges: worst 56 passes; about 60 ms per call in Python (SPEC §10 assumed about 10 ms).
+
+**Why 0.457:** one pass maps a change δ in T_sup to a change g·δ in the new T_sup. The CDU passes on 1 − ε·C_min/C_tcs = 1 − 0.8887 × 10,396/12,018 = 0.231 of it; leakage adds Σ dP_gpu/dT_in / C_tcs = 197 W/K / 12,018 W/K = 0.016, so g ≈ 0.235. Relaxed, the contraction is 1 − ω(1 − g) = 1 − 0.7 × 0.765 = 0.465 (measured 0.469 before D21). The CDU film factors (D21) add a small negative path: a warmer return thins both streams and raises UA, so the measured contraction is 0.457. Under-relaxation therefore slows this loop: measured passes at golden are 10 at ω = 1 (contraction 0.207), 13 at 0.85, 16 at 0.7, 20 at 0.5. ω stays at the SPEC §6 value 0.7.
+
+**What the tolerance leaves behind:** the last pass's CDU duty and the heat in differ by about C_tcs × (last T_sup change) ≤ 12,018 W/K × 1e-6 K = 0.012 W: 0.0072 W at golden (6e-8 of Q), inside V5. V9 (100× tighter tolerances) moves every output by < 1e-6 of its scale (P_total for powers, kelvin for temperatures, its own value otherwise; D20 item 15).
 
 ## Golden-case hand-calculation check (Appendix A)
 All values below were recomputed from E1–E10 with CoolProp properties at 40.0 °C and match Appendix A.
@@ -490,3 +641,31 @@ All values below were recomputed from E1–E10 with CoolProp properties at 40.0 
 | Δp ports [kPa] | 2.1055 | — (not in Appendix A; K_plate, d_port assumed) |
 
 Traps: Fanning vs Darcy friction differ by a factor of 4 (E10 uses Fanning, hence the "4×"); L/min → m³/s means dividing by 60 000.
+
+### Day 5: full-rack energy balance by hand (golden rack)
+
+> SPEC §16 Day 5 owner check, performed by Claude Code at owner request (2026-12-11); key rows independently re-derived; owner-approved. Like the Day 3 check it uses no project code: the property CSVs (linear interpolation by hand), the config, and the solved state that `scripts/golden_rack.py` prints as givens (T_sup 35.044, T_ret 45.019, T_cdu,out 35.010, T_fws,ret 43.570, T_dc,in 43.626 °C, T_j 84.298 °C, V̇_tcs 179.45 L/min, W_pump,tcs 516.40 W, W_pump,fws 721.15 W). c_p is taken at each stream's mean temperature, as on paper. The table carries full precision; the last bullet gives the 5-significant-figure version. Script: scratchpad `hand_day5.py` (not in the repo).
+
+| Step | By hand | Model |
+|---|---|---|
+| P_gpu = 1190 + 210·e^(0.012 × (84.298 − 85)) | 1398.2 W | 1398.2 W |
+| P_IT = 18 × (4 × 1398.2 + 600) + 8400 | 119,873 W | 119,873 W |
+| TCS pump heat 516.40 × 0.80 | 413.1 W | 413.1 W |
+| Heat into the TCS | 120,286 W | 120,286 W |
+| ṁ_tcs = ρ(35.044) × 179.45/60,000 | 3.0282 kg/s | 3.0282 kg/s |
+| ΔT across the CDU = 120,286/(3.0282 × 3968.7) | 10.008 K | 10.009 K |
+| UA = 2 × 56,357/[(3.0297/3.0282)^0.7 + (2.4892/2.4877)^0.7] | 56,335 W/K | 56,346 W/K (D21) |
+| ε (C_r = 10,396/12,018 = 0.8651, NTU 5.4188) | 0.88871 | 0.88873 (D21) |
+| Q_cdu = ε × 10,396 × (45.019 − 32) | 120,283 W | 120,286 W |
+| T_fws,ret = 32 + 120,283/10,396 | 43.570 °C | 43.570 °C |
+| FWS pump heat 721.15 × 0.80 | 576.9 W | 576.9 W |
+| Plant load = 120,286 + 577 | 120,863 W | 120,863 W |
+| Q_dc at s_fan = 1 (UA 18,537, C_r 0.8663, ε 0.62263) | 120,564 W | 120,562 W |
+| Q_trim = load − Q_dc | 297 W | 301.5 W |
+| COP = 0.5 × 300.15/8 | 18.759 | 18.759 |
+| W_chiller | 15.8 W | 16.07 W |
+
+- **After D21 (owner, 2026-12-11)** the model's UA includes the film factors f_tcs 0.99975 and f_fws 0.99985 at the golden stream means (40.01 / 37.78 °C). So the Model column reads 56,346 W/K and ε 0.88873 (+0.02 % and +3e-5 against the hand rows, which predate D21). The solved temperatures move by < 1e-4 K, and every other row and both balances are unchanged at the precision shown.
+- **Both balances close:** TCS 119,873 + 413 = 120,286 W in, 120,286 W through the CDU; plant 120,286 + 577 = 120,863 W in, 120,562 + 301 = 120,863 W out.
+- **Worst deviation 0.002 %** (Q_cdu, −2.6 W; Q_dc +2.1 W). It is the mean-temperature c_p used by hand against the model's enthalpy secant (§5.1 addendum, 3.3e-5 for water over this span), plus 5-digit givens.
+- **The trim inherits those few watts** (297 vs 301.5 W, −4.9 W = 0.004 % of the load): it is the difference of two ~120 kW numbers, the same conditioning that V9 measures (D20 item 15). With every intermediate rounded to 5 significant figures, as on paper, the 120 kW quantities carry ±5 W and the trim comes out 290 W; the balances still close to the last digit.
