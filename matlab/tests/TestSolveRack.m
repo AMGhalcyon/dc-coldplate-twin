@@ -21,13 +21,30 @@ classdef TestSolveRack < matlab.unittest.TestCase
 
     methods
         function verifyV5(tc, o)
-            r = struct2array(o.energy_residuals_W);
+            r = cell2mat(struct2cell(o.energy_residuals_W));  % base MATLAB (CI has no toolboxes)
             tc.verifyLessThan(max(r), 1e-6 * o.P_IT_W);
         end
 
         function cases = sobolCases(tc)
-            % 16 points over the SPEC §9 ranges (MATLAB's own Sobol net, not scipy's).
-            x = net(sobolset(9, 'Skip', 1), 16);
+            % 16 points over the SPEC §9 ranges: net(sobolset(9, 'Skip', 1), 16), stored as
+            % constants (exact dyadic fractions) because CI runs base MATLAB without the
+            % Statistics and Machine Learning Toolbox.
+            x = [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5
+                0.25, 0.75, 0.25, 0.75, 0.25, 0.75, 0.25, 0.75, 0.75
+                0.75, 0.25, 0.75, 0.25, 0.75, 0.25, 0.75, 0.25, 0.25
+                0.125, 0.625, 0.875, 0.875, 0.625, 0.125, 0.375, 0.375, 0.875
+                0.625, 0.125, 0.375, 0.375, 0.125, 0.625, 0.875, 0.875, 0.375
+                0.375, 0.375, 0.625, 0.125, 0.875, 0.875, 0.125, 0.625, 0.125
+                0.875, 0.875, 0.125, 0.625, 0.375, 0.375, 0.625, 0.125, 0.625
+                0.0625, 0.9375, 0.6875, 0.3125, 0.1875, 0.0625, 0.4375, 0.5625, 0.8125
+                0.5625, 0.4375, 0.1875, 0.8125, 0.6875, 0.5625, 0.9375, 0.0625, 0.3125
+                0.3125, 0.1875, 0.9375, 0.5625, 0.4375, 0.8125, 0.1875, 0.3125, 0.0625
+                0.8125, 0.6875, 0.4375, 0.0625, 0.9375, 0.3125, 0.6875, 0.8125, 0.5625
+                0.1875, 0.3125, 0.3125, 0.6875, 0.5625, 0.1875, 0.0625, 0.9375, 0.1875
+                0.6875, 0.8125, 0.8125, 0.1875, 0.0625, 0.6875, 0.5625, 0.4375, 0.6875
+                0.4375, 0.5625, 0.0625, 0.4375, 0.8125, 0.9375, 0.3125, 0.1875, 0.9375
+                0.9375, 0.0625, 0.5625, 0.9375, 0.3125, 0.4375, 0.8125, 0.6875, 0.4375
+                0.03125, 0.53125, 0.40625, 0.21875, 0.46875, 0.28125, 0.96875, 0.28125, 0.09375];
             lo = [0.1, -10, 0.2, 15, 0.3, 0.4, 0.01, 0.7];
             hi = [1.0, 45, 0.7, 45, 1.0, 1.2, 0.10, 1.0];
             names = {'u', 'T_amb', 'RH_room', 'T_fws_set', 's_tcs', 'V_fws_frac', ...
@@ -206,7 +223,7 @@ classdef TestSolveRack < matlab.unittest.TestCase
                 end
                 b = dcct.solve_rack(cases{i}, tight);
                 tc.verifyEqual(a.mode, b.mode);
-                e = struct2array(dcct.scaled_errors(a, b, names));
+                e = cell2mat(struct2cell(dcct.scaled_errors(a, b, names)));
                 tc.verifyLessThanOrEqual(max(e), 1e-6, sprintf('case %d', i));
                 checked = checked + 1;
             end
