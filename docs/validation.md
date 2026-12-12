@@ -14,9 +14,11 @@ Status per check. This is filled in as checks are implemented; the final version
 | V8 | Affinity laws: pump power ∝ s³ for a pure-quadratic system | PASS: worst deviation 2.2e-16 relative (1 ulp, tol_m3s 1e-15) over s = 0.3…1.0 (criterion 0.5 %), quadratic plate mode + CDU HX n = 2 (D16). FWS pump (D17, pure-quadratic system by construction): W ∝ V_fws_frac³ with η = η_max, worst deviation 2.2e-16 relative over V_fws_frac = 0.4…1.2; s_fws = V_fws_frac/1.2 spans 1/3…1 (inside C7) | `test_pump.py`, `TestPump.m`, `test_fws_pump.py`, `TestFwsPump.m`; figure `reports/figures/pump_vs_system.png` |
 | V9 | Solver-tolerance independence: every tolerance tightened 100× (solver, leakage, hydraulics, dry cooler); \|Δx\| ≤ 1e-6·scale_x, scale = P_total for powers, T in K for temperatures, \|x\| otherwise (owner, D20 item 15) | PASS: worst scaled change 8.9e-8 (Re_max) over 18 cases (golden, the free/partial boundary T_amb 24.97 °C, 16 Sobol points; 9 free, 8 partial, 1 chiller), same mode in every case. MATLAB: worst 2.0e-7 (s_fan) over 18 cases (golden, boundary, 16 MATLAB Sobol points; 12 free, 4 partial, 2 chiller), plain W_chiller change 2.6e-5 as in Python. Plain relative changes are reported below for information | `test_solve_rack.py::test_v9_tolerance_independence`, `TestSolveRack.m/v9ToleranceIndependence`; helpers `dcct.physics.compare` / `+dcct/{output_scale,scaled_errors,relative_changes}.m` (reused by V6, Day 6) |
 | V10 | Plate curve vs published | REPORT, see below | `reports/figures/plate_R_vs_flow.png` |
+| V11 | Plate resistance vs ~0.02 °C/W (within a factor 1.5) | REPORT: 0.58–1.26× across all definitions at the golden flow; only exact source-average spreading without the caloric term is below the band. Source not read, definition unknown | `reports/figures/plate_R_design_v11.png`, `scripts/plot_v11_plate_total.py`, `test_spreading_exact.py` |
+| V12 | Chiller power sensitivity vs the 2–3 %/K rule of thumb | REPORT: 2.69 %/K at conventional chilled water (7 °C / 35 °C), inside the rule; 3.47 %/K at 18 °C / 35 °C, above it, mainly because the lift is smaller. See below | `reports/figures/chiller_sensitivity_v12.png`, `scripts/plot_v12_chiller_sensitivity.py`, `test_chiller.py::test_setpoint_sensitivity_is_inverse_evap_temperature_plus_inverse_lift` |
 | V13 | Leakage: root found in bracket and κ < 1 at the root (D14) | PASS on the Day 3 grid (κ ≤ 0.34, \|h(T_j)\| ≤ 1e-8 K); runaway decided in closed form, threshold exact | `test_leakage.py`, `TestLeakage.m`; full dataset check in Week 2 (D11) |
 
-V11, V12 and V14 are not implemented yet.
+V14 (stretch) is not implemented yet.
 
 ## V7 — Monotonicity (D23)
 
@@ -114,4 +116,92 @@ MSI's implied flow-independent part is 0.007–0.012 K/W at 1.5 L/min, depending
 - **Magnitude:** our plate is 1.6–2.2× MSI's figures under our inlet-referenced definition (PG25), and 1.3–1.6× under the mean-referenced one. Our model is conservative (D12 Lee bias, peak rather than average plate temperature), in the expected direction. The inlet reference itself is a definition difference, not a bias.
 - **Slope:** not comparable. MSI's three points are not consistent with any single caloric reference, so the earlier "slope matches" conclusion is withdrawn.
 - **Source quality:** vendor data in a sponsored article with undisclosed definitions. Do not use it to calibrate R_cal or any other parameter.
-- **V11, preliminary (SPEC: within a factor 1.5 of ~0.02 °C/W):** our inlet-referenced R_plate is 1.06× at 3 L/min and 1.34× at 1.5 L/min (pass), but 3.4× at 0.3 L/min (fail; the caloric term dominates at low flow). Mean-referenced: 0.94 / 1.09 / 2.1×. The formal V11 check comes with the rack model at design flow.
+- **V11:** the formal check at the golden rack flow is in the V11 section below. The sweep above shows why the flow matters: inlet-referenced R_plate is 3.4× the ~0.02 °C/W reference at 0.3 L/min, which is outside any design flow.
+
+## V11 — Plate resistance at design flow (report)
+
+**Figure:** `reports/figures/plate_R_design_v11.png` (`scripts/plot_v11_plate_total.py`), PG25 at the golden loop mean (40.03 °C).
+
+**Reference: ~0.02 °C/W.** Uptime Intelligence Update 433 (Bizo, 12 Nov 2025), subscription only; not read. The ~0.02 °C/W value is as given in SPEC §8; its definition (which resistances, flow, coolant reference) is unknown.
+
+**Definitions.** Because the reference's definition is unknown, every definition is shown, at the golden GPU-plate flow only: 2.18 L/min (s_tcs 0.76). Band: a factor 1.5 either side of 0.02, i.e. 0.0133–0.0300 K/W.
+- **Base plate → coolant:** R_base + R_conv (E7, E6), without R_TIM and R_jc, with the caloric term excluded or at the mean fluid (R_cal/2). R_base is Lee (E7, centre; the model), the exact series at the source centre, or the exact series averaged over the source (D12 oracle).
+- **The model's own:** Lee, lid → coolant (E9 without R_jc), inlet- or mean-referenced, without or with TIM.
+
+| Definition | R [K/W] | Ratio to 0.02 |
+|---|---|---|
+| Lee (centre), no caloric term | 0.0165 | 0.82× |
+| exact, centre, no caloric term | 0.0137 | 0.69× |
+| exact, source average, no caloric term | **0.0117** | **0.58×** |
+| Lee (centre), + R_cal/2 | 0.0199 | 1.00× |
+| exact, centre, + R_cal/2 | 0.0172 | 0.86× |
+| exact, source average, + R_cal/2 | 0.0151 | 0.76× |
+| model: inlet (R_plate) | 0.0234 | 1.17× |
+| model: inlet, + TIM | 0.0252 | 1.26× |
+| model: mean (same as Lee + R_cal/2) | 0.0199 | 1.00× |
+| model: mean, + TIM | 0.0218 | 1.09× |
+
+The bold row is below the band.
+
+**Verdict.** At the golden flow (2.18 L/min), the plate is 0.58–1.26× of 0.02 K/W across all definitions tried (the model's own, inlet-referenced with Lee spreading: 1.17×), and within the factor-1.5 band in all but one. If the reference means base plate → coolant, conduction + convection, no TIM (caloric term excluded or mean-referenced), it is 0.58–1.00×: at or below 0.02 K/W, and below the band only with exact source-average spreading and no caloric term (0.58×). The reference's definition and contact area are unknown, so this is a magnitude check only.
+
+**Accuracy of Lee's closed forms** (Yovanovich, Culham & Teertstra (1998), *IEEE Trans. CPMT-A* 21(1), 168–176, doi:10.1109/95.679046, eqs. 27–30 and p. 173). Lee et al. report their closed forms to be within ±10 % of exact results, without saying where the largest errors occur (Yovanovich et al. 1998, p. 173). At the golden plate (ε 0.667, τ 0.059, Bi 5.1) the centre formula (E7) is +36.5 % on the spreading term (+30.7 % on R_base) against the exact series, while Lee's area-average formula (eq. 27) is −4.2 % (−3.3 % on R_base). E7 stays as it is (D12).
+
+**Discussion (draft for owner review).**
+- **The result depends on the definition.** At the golden flow, the spreading measure moves R_base + R_conv by 0.0048 K/W (Lee 0.0165, source average 0.0117), the caloric term adds 0.0034 K/W (mean) or 0.0069 K/W (inlet), and TIM adds about 0.002 K/W.
+- **Which definition is the right comparison is open,** because the reference's is unknown.
+- **Without the caloric term, the resistance is nearly flow-independent,** because the laminar h barely changes with flow (`plate_R_vs_flow.png`, V10). Flow matters mainly through R_cal.
+- **The Lee bias (D12) is visible here:** Lee is 0.0028 K/W above the exact centre value. The model stays conservative for T_j.
+
+## V12 — Chiller sensitivity to the FWS setpoint (report)
+
+**Figure:** `reports/figures/chiller_sensitivity_v12.png` (`scripts/plot_v12_chiller_sensitivity.py`).
+
+**Reference: 2–3 %/K (SPEC §5.6 "industry rule of thumb").** Data Center Dynamics (D. Swinhoe, "Hot water, cold water", 31 Jul 2024, <https://www.datacenterdynamics.com/en/analysis/hot-water-cold-water/>, read in full by the owner) quotes Johnson Controls: "for every 1°C (1.8°F) increase in the temperature of chilled water, there is approximately 2-3 percent savings in power consumption for a typical chiller". Chiller type and lift are not stated. The same passage puts legacy chilled-water setpoints at 6–7 °C and optimized ones at 10 °C or higher, which suggests the rule refers to conventional setpoints (an inference from placement; the article does not say so).
+
+**Other published figures,** converted from °F (× 1.8):
+
+| Source | As published | Per kelvin |
+|---|---|---|
+| LBNL-58635 (Xu, 2005), centrifugal chillers | efficiency +1–2 % per degree | 1.8–3.6 %/K |
+| DOE fact sheet (2011), text (its footnote 3: BetterBricks) | "in some cases", about 2 % energy per 1 °F of reset | about 3.6 %/K |
+| DOE table (citing LBNL 2003), chilled-water reset, fixed-speed drives | 0.5–0.75 % (kW/ton) per °F | 0.9–1.35 %/K |
+| DOE table (citing LBNL 2003), chilled-water reset, variable-speed drives | 2.0–3.0 % (kW/ton) per °F | 3.6–5.4 %/K |
+
+- **LBNL's unit is inferred.** The sentence says "one degree" with no unit; °F follows from its example that 55 °F water is 15–30 % more efficient than 40 °F water. It states an efficiency gain, which equals a power cut to first order.
+- **DOE table source:** DOE Hospital Energy Alliance, Chillers Fact Sheet (Aug 2011), citing LBNL, 'Chiller Controls-related Energy Saving Opportunities' (Jan 2003); the LBNL 2003 report itself was not read.
+
+**Definition.** The fall in chiller power per +1 K of T_fws_set at fixed trim duty and fixed T_amb, by a central difference of `chiller()` (±0.5 K). Because W ∝ T_cond/T_evap − 1, the closed form is −d ln W/dT_set = 1/T_evap + 1/lift (η_II cancels), tested at three points (`test_chiller.py`, rel. 1e-4). Points where the 3 K lift clip touches the difference are omitted from the figure.
+
+**Result.**
+
+| Case (T_fws_set / T_amb) | ΔT_c | Lift | Sensitivity |
+|---|---|---|---|
+| Conventional chilled water, 7 °C / 35 °C | 10 K | 43 K | **2.69 %/K** |
+| Appendix A, 18 °C / 35 °C | 10 K | 32 K | **3.47 %/K** |
+| 18 °C / 35 °C | 15 K | 37 K | 3.05 %/K |
+| 18 °C / 35 °C | 20 K | 42 K | 2.73 %/K |
+| Golden setpoint, 32 °C / 45 °C | 10 K | 28 K | 3.90 %/K |
+
+In this model 2–3 %/K corresponds to a lift of about 38–61 K.
+
+**Discussion (draft for owner review).**
+- **Lift explains most of the difference.** At conventional chilled-water conditions the model is inside the rule (2.69 %/K). At 18 °C / 35 °C it is above it, mainly because a warmer setpoint leaves a smaller lift, and the sensitivity is 1/T_evap (about 0.35 %/K) plus 1/lift.
+- **The size of the excess depends on ΔT_c, which is ASSUMED (10 K).** With 15 K the 18 °C / 35 °C value is 3.05 %/K, and with 20 K it is 2.73 %/K, inside the rule.
+- **Against the other figures:** 3.47 %/K is above the Johnson Controls 2–3 %/K but inside LBNL's 1.8–3.6 %/K. It lies between DOE's fixed-speed and variable-speed ranges, just below the variable-speed one.
+- **Constant η_II is a secondary contributor, not verified.** If a real compressor's efficiency falls at small lift, its power drops less per kelvin there than in this model.
+- **Fixed duty only.** In `solve_rack` the trim duty also depends on T_fws_set, so the plant-level P_cool sensitivity differs; it was not computed here.
+- **Consequence for later weeks.** Only if the rule describes the same quantity at the same lift does the model overstate the saving from raising T_fws_set at 18 °C / 35 °C, by 16–74 % (3.47 against 3 and 2 %/K). The surrogate and optimizer inherit the model's sensitivity either way.
+
+## Reference values
+
+Comparison targets for the report checks. They are not model inputs (D24).
+
+| Value | Source | Status | Used in |
+|---|---|---|---|
+| 0.031 / 0.017 / 0.012 °C/W at 0.3 / 1.5 / 3 L/min | MSI via StorageReview (14 Sep 2026), sponsored | read; definitions undisclosed | V10 |
+| ~0.02 °C/W | Uptime Intelligence Update 433 (12 Nov 2025), as given in SPEC §8 | subscription only, **not read**; definition unknown | V11 |
+| 2–3 %/K | Johnson Controls via Data Center Dynamics (31 Jul 2024) | read in full by the owner | V12 |
+| 1–2 % per °F (1.8–3.6 %/K) | LBNL-58635 (Xu, 2005) | read in full by the owner; °F inferred | V12 context |
+| ~2 % per °F (text) | DOE Chillers Fact Sheet (Aug 2011) | read | V12 context |
+| 0.5–0.75 % (fixed-speed), 2.0–3.0 % (variable-speed) per °F | same fact sheet, table citing LBNL (Jan 2003) | fact sheet read; LBNL 2003 not read | V12 context |

@@ -2,23 +2,51 @@
 
 Physics-based digital twin + ML surrogate + risk-aware optimizer for direct-to-chip liquid cooling of an AI rack.
 
-**Status: Week 1, Day 4.** Single cold plate (E1–E10), the GPU leakage coupling (closed-form runaway test + bracketed Brent solve), the TCS hydraulics (component Δp, tray flow split with series plates, pump sizing, affinity-law operating point), and the FWS pump (closed-form speed, D17) are implemented in MATLAB and Python. The full README (hero figure, key numbers, validation table) is written in Week 4.
+**Status: Week 1 checks met in both languages: V1–V9 and V13 (V7 restated for pump speed, D23); V10–V12 reported. Week 1 signed off by owner (2026-12-12).** The physics core is implemented in MATLAB (`matlab/+dcct`, the reference) and Python (`src/dcct/physics`, its twin, matching to 1e-8): cold plate (E1–E10), GPU leakage coupling, TCS hydraulics and pump, CDU, dry cooler, chiller and the closed-loop rack solver `solve_rack`. This is README v0; the full README (hero figure, key numbers) is written in Week 4.
 
 ## Quick start
 ```bash
 conda activate dcct
 pip install -e ".[dev]"
 python scripts/make_property_tables.py
-pytest
+pytest                             # default suite; slow tests are deselected
+pytest -m slow                     # slow tests (V5 1024-point sweep, V7 300 examples); run separately from coverage
 ruff check .
 python scripts/v6_cross_check.py   # V6 MATLAB-vs-Python check: needs the MATLAB Engine, ~15 min
 ```
 
 See `SPEC.md` (local only) for the project specification and `docs/` for decisions, assumptions and physics derivations.
 
+## Figures
+- `reports/figures/plate_R_vs_flow.png`: plate resistances vs flow, with the vendor points (V10; `scripts/plot_plate_R_vs_flow.py`)
+- `reports/figures/plate_R_design_v11.png`: plate resistance at the golden flow (base plate to coolant with three spreading measures, and the model's own definitions) vs the ~0.02 °C/W reference band (V11; `scripts/plot_v11_plate_total.py`)
+- `reports/figures/chiller_sensitivity_v12.png`: chiller power fall per kelvin of setpoint vs outdoor air, with the 2–3 %/K band (V12; `scripts/plot_v12_chiller_sensitivity.py`)
+- `reports/figures/pump_vs_system.png`: pump and system curves (V8; `scripts/plot_pump_system_curves.py`)
+- `reports/figures/energy_flow_design.png`: golden rack heat balance and electrical cooling power (`scripts/golden_rack.py`)
+
+## Validation status (SPEC §8)
+Detail, evidence and caveats are in `docs/validation.md`.
+
+| ID | Check | Status |
+|---|---|---|
+| V1 | Shah–London limits | PASS |
+| V2 | Spreading limits | PASS |
+| V3 | ε-NTU limits | PASS |
+| V4 | Golden case | PASS (0.1 %) |
+| V5 | Energy closure | PASS |
+| V6 | MATLAB vs Python | PASS: 1031 cases, worst scaled error 3.0e-12; CI job 3 by manual dispatch |
+| V7 | Monotonicity | PASS, restated for pump speed (D23) |
+| V8 | Affinity laws | PASS |
+| V9 | Solver-tolerance independence | PASS |
+| V10 | Plate curve vs published | REPORT: magnitude 1.3–2.2× the vendor figures; slope not comparable |
+| V11 | Plate resistance vs ~0.02 °C/W | REPORT: 0.58–1.26× across all definitions at the golden flow, one below the factor-1.5 band; source not read, definition unknown |
+| V12 | Chiller sensitivity vs 2–3 %/K | REPORT: 2.69 %/K at 7 °C / 35 °C (inside the rule), 3.47 %/K at 18 °C / 35 °C (above it: smaller lift) |
+| V13 | Leakage coupling | PASS |
+| V14 | FE/FV base-plate check (stretch) | not implemented |
+
 ## Limitations
 - **Junction temperature and GPU power are conservative: two biases stack, and leakage feedback amplifies them.** Leakage (§5.3) is evaluated at the peak junction temperature, which already includes two upward biases:
-  - **Lee spreading (E7).** Lee et al.'s closed form for the centre spreading resistance is 31 % above the exact axisymmetric series at the golden case (R_base 0.011795 vs 0.009024 K/W). It stays at or above the exact value over ε = 0.3–0.9 and base thickness 1–4 mm (`tests/test_spreading_exact.py`).
+  - **Lee spreading (E7).** Lee et al.'s closed form for the centre spreading resistance is 31 % above the exact axisymmetric series at the golden case (R_base 0.011795 vs 0.009024 K/W). It stays at or above the exact value over ε = 0.3–0.9 and base thickness 1–4 mm (`tests/test_spreading_exact.py`). Lee et al. report their closed forms to be within ±10 % of exact results, without saying where the largest errors occur (Yovanovich et al. 1998, p. 173). At the golden plate (ε 0.667, τ 0.059, Bi 5.1) the centre formula (E7) is +36.5 % on the spreading term (+30.7 % on R_base) against the exact series, while Lee's area-average formula (eq. 27) is −4.2 % (−3.3 % on R_base). (Yovanovich, Culham & Teertstra (1998), *IEEE Trans. CPMT-A* 21(1), 168–176, doi:10.1109/95.679046, eqs. 27–30 and p. 173.)
   - **Co-located hot spot (E9).** The spreading peak and the coolant outlet temperature are added as if they were at the same point.
 
   Because leakage grows with that peak temperature, both biases also raise P_gpu, which raises T_j a little further. At the golden case (T_in 35 °C, u = 1), relative to an exact-spreading, mid-length-coolant estimate:
@@ -33,6 +61,8 @@ See `SPEC.md` (local only) for the project specification and `docs/` for decisio
 
   Plate-size and base-thickness sweeps are biased toward small plates and thin bases. A finite-element check is deferred to V14 (stretch S5). See `docs/decisions.md` D12 and `docs/physics.md` §5.3.
 - **Plate-curve comparison (V10) uses vendor data.** The reference points (0.031 / 0.017 / 0.012 °C/W at 0.3 / 1.5 / 3 L/min) are MSI's, from a sponsored StorageReview article with undisclosed reference definitions. They are a plausibility check, not a calibration (`docs/validation.md`).
+- **The plate-resistance check (V11) is magnitude-only.** At the golden flow the plate is 0.58–1.26× of ~0.02 °C/W, depending on the definition. The source was not read, so its definition and contact area are unknown (`docs/validation.md`).
+- **Chiller savings from a warmer setpoint depend on an assumed condenser approach.** The model gives 3.47 %/K at 18 °C / 35 °C, above the 2–3 %/K rule of thumb, mainly because the lift is small there. With ΔT_c = 20 K instead of the assumed 10 K it would be 2.73 %/K (V12, `docs/validation.md`).
 - **Pump power is optimistic at low speed and low load.**
   - Pump efficiency follows the affinity laws (η depends on V̇/s only), so there is no low-speed efficiency loss. Sârbu & Borza's correction would add about 1.5 % W at s = 0.76 and 7.4 % at s = 0.3.
   - η_mot = 0.80 is a rated-load value held constant. The drive alone drops to 0.92 at 50 % load (0.77 combined); motor part-load is not in the sources, so the real value is lower still.
@@ -48,7 +78,7 @@ See `SPEC.md` (local only) for the project specification and `docs/` for decisio
 - Lee, P.-S., Garimella, S.V. (2006). Thermally developing flow and heat transfer in rectangular microchannels of different aspect ratios. *Int. J. Heat Mass Transfer* 49(17–18), 3060–3067. doi:10.1016/j.ijheatmasstransfer.2006.02.011. Upgrade option for E4.
 - Lee, S., Song, S., Au, V., Moran, K.P. (1995). Constriction/spreading resistance model for electronics packaging. *Proc. ASME/JSME Thermal Engineering Joint Conference*, Maui, Vol. 4, 199–206. Spreading resistance (E7).
 - Song, S., Lee, S., Au, V. (1994). Closed-form equation for thermal constriction/spreading resistances with variable resistance boundary condition. *Proc. IEPS Conference*, Atlanta, 111–121. Exact axisymmetric series (test oracle).
-- Yovanovich, M.M., Culham, J.R., Teertstra, P. (1998). Analytical modeling of spreading resistance in flux tubes, half spaces, and compound disks. *IEEE Trans. CPMT-A* 21(1), 168–176. doi:10.1109/95.679046. Exact axisymmetric series (test oracle).
+- Yovanovich, M.M., Culham, J.R., Teertstra, P. (1998). Analytical modeling of spreading resistance in flux tubes, half spaces, and compound disks. *IEEE Trans. CPMT-A* 21(1), 168–176. doi:10.1109/95.679046. Exact axisymmetric series (test oracle): Eqs. (12), (14) and (17) with κ = 1 give the source-area average; Eqs. (27)–(30) restate Lee's average and centroid formulas (E7), with the ±10 % claim on p. 173; eq. (43) gives the isoflux half-space average. Read in full by the owner.
 - Zapater, M., Ayala, J.L., Moya, J.M., Vaidyanathan, K., Gross, K., Coskun, A.K. (2013). Leakage and temperature aware server control for improving energy efficiency in data centers. *Proc. DATE 2013*, 266–269. doi:10.7873/DATE.2013.067. Exponential leakage form, adapted (§5.3).
 - Bell, I.H., Wronski, J., Quoilin, S., Lemort, V. (2014). Pure and pseudo-pure fluid thermophysical property evaluation and the open-source thermophysical property library CoolProp. *Ind. Eng. Chem. Res.* 53(6), 2498–2508. doi:10.1021/ie4033999. Fluid property tables.
 - Open Compute Project (2023). *OCP OAI System Liquid Cooling Guidelines*, 3 Mar 2023 update, §1.3 (1.25–2.0 L/min/kW, PG25 basis). <https://www.opencompute.org/documents/oai-system-liquid-cooling-guidelines-in-ocp-template-mar-3-2023-update-pdf>. Design flow ratio.
@@ -59,3 +89,8 @@ See `SPEC.md` (local only) for the project specification and `docs/` for decisio
 - Hydraulic Institute. ANSI/HI 9.6.3, *Rotodynamic Pumps – Guideline for Operating Regions*. The 70–120 % of BEP preferred operating region is taken from secondary web pages found by search: Wilo ("the Hydraulic Institute typically defines the POR as the flow rates between 70 to 120 percent of the BEP flow rate"); Pumps & Systems, "Pump Selection: Understanding Manufacturer Family Performance Charts, Part 1" (Feb 2026); WaterWorld (see decisions.md D18 Sources). Title and the 70–120 % statement checked 2026-12-08 in search excerpts; full articles and the standard not read.
 - Pumps & Systems. Article at <https://www.pumpsandsystems.com/defining-optimal-centrifugal-pump-selection-operation> (title not shown on the fetched page): "target selections at around 85% of BEP". Basis for the V_BEP plausible range 1.0–1.25 × V_sp (assumptions.md). Found by web search; not indexed by OpenAlex or alphaXiv. Used only as a plausibility check for V_BEP (D18 item 5). Not indexed by OpenAlex or alphaXiv.
 - Beeler, B. (14 Sep 2026) — "MSI XpertStation WS300 thermals: why a 1300 W GB300 does not throttle on a desk", *StorageReview*, <https://www.storagereview.com/review/msi-xpertstation-ws300-thermals-why-a-1300w-gb300-does-not-throttle-on-a-desk>. Data from MSI; article sponsored by MSI. Used for the V10 plate-curve comparison.
+- Bizo, D. (12 Nov 2025). "Integrated cold plates will help realize free cooling" (V11). Uptime Intelligence Update 433 (Bizo, 12 Nov 2025), subscription only; not read. The ~0.02 °C/W value is as given in SPEC §8; its definition (which resistances, flow, coolant reference) is unknown.
+- Swinhoe, D. (31 Jul 2024). "Hot water, cold water", *Data Center Dynamics*, <https://www.datacenterdynamics.com/en/analysis/hot-water-cold-water/>. Johnson Controls' estimate of 2–3 % chiller power per 1 °C (V12). Read in full by the owner. Found by web search.
+- Xu, T. (15 June 2005). *Best Practices for Energy Efficient Cleanrooms: Control of Chilled Water System*, LBNL-58635, Lawrence Berkeley National Laboratory, doi:10.2172/895795, <https://escholarship.org/uc/item/38k8w752>. Centrifugal chillers gain 1–2 % efficiency per degree of chilled-water supply temperature (V12). Read in full by the owner; "one degree" has no stated unit, °F inferred from its 40 vs 55 °F example, and it states an efficiency gain (≈ a power cut to first order). Author and year match OpenAlex (W1490803912).
+- U.S. Department of Energy, Hospital Energy Alliance (Aug 2011). "Hospitals Benefit by Improving Inefficient Chiller Systems" (Chillers Fact Sheet), <https://www1.eere.energy.gov/buildings/publications/pdfs/alliances/hea_chillers.fs.pdf>. Chilled-water reset savings per °F (V12). The table is cited as: DOE Hospital Energy Alliance, Chillers Fact Sheet (Aug 2011), citing LBNL, 'Chiller Controls-related Energy Saving Opportunities' (Jan 2003); the LBNL 2003 report itself was not read. Fact sheet read. Found by web search; not indexed by OpenAlex.
+- Van Geet, O., Sickinger, D. (revised July 2024). *Best Practices Guide for Energy-Efficient Data Center Design*, NREL for the U.S. DOE Federal Energy Management Program, <https://www.energy.gov/sites/default/files/2024-07/best-practice-guide-data-center-design.pdf>. Read (text extracted); §5.3.2 recommends a chilled-water supply of 55 °F or higher but gives no %/K figure (V12). Found by web search; OpenAlex and alphaXiv searches did not return it.
