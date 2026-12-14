@@ -9,12 +9,16 @@ from dcct.physics.config import REPO_ROOT
 MATLAB_PATHS = (REPO_ROOT / "matlab", REPO_ROOT / "matlab" / "scripts")
 
 
-def run_matlab(function: str, *args: str) -> None:
-    """Start MATLAB, call ``function(*args)`` with no outputs, and always quit.
+def run_matlab(function: str, *args: str, nargout: int = 0):
+    """Start MATLAB, call ``function(*args)``, and always quit.
 
     Args:
         function: MATLAB function on ``MATLAB_PATHS`` [-].
         args: its string arguments [-].
+        nargout: number of MATLAB outputs to return [-].
+
+    Returns:
+        What the engine returns: None for ``nargout`` = 0, the value for 1.
 
     Raises:
         RuntimeError: ``matlab.engine`` cannot be imported. MATLAB errors propagate.
@@ -27,6 +31,6 @@ def run_matlab(function: str, *args: str) -> None:
     eng = matlab.engine.start_matlab()
     try:
         eng.addpath(*map(str, MATLAB_PATHS), nargout=0)
-        getattr(eng, function)(*args, nargout=0)
+        return getattr(eng, function)(*args, nargout=nargout)
     finally:
         eng.quit()

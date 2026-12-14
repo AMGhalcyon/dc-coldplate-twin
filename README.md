@@ -2,7 +2,7 @@
 
 Physics-based digital twin + ML surrogate + risk-aware optimizer for direct-to-chip liquid cooling of an AI rack.
 
-**Status: Week 1 checks met in both languages: V1–V9 and V13 (V7 restated for pump speed, D23); V10–V12 reported. Week 1 signed off by owner (2026-12-12).** The physics core is implemented in MATLAB (`matlab/+dcct`, the reference) and Python (`src/dcct/physics`, its twin, matching to 1e-8): cold plate (E1–E10), GPU leakage coupling, TCS hydraulics and pump, CDU, dry cooler, chiller and the closed-loop rack solver `solve_rack`. This is README v0; the full README (hero figure, key numbers) is written in Week 4.
+**Status: Week 1 checks met in both languages: V1–V9 and V13 (V7 restated for pump speed, D23); V10–V12 reported. Week 1 signed off by owner (2026-12-12).** The physics core is implemented in MATLAB (`matlab/+dcct`, the reference) and Python (`src/dcct/physics`, its twin, matching to 1e-8): cold plate (E1–E10), GPU leakage coupling, TCS hydraulics and pump, CDU, dry cooler, chiller and the closed-loop rack solver `solve_rack`. Week 2: the dataset generator is in place (D25); it writes `data/generated/` (not committed). This is README v0; the full README (hero figure, key numbers) is written in Week 4.
 
 ## Quick start
 ```bash
@@ -13,6 +13,7 @@ pytest                             # default suite; slow tests are deselected
 pytest -m slow                     # slow tests (V5 1024-point sweep, V7 300 examples); run separately from coverage
 ruff check .
 python scripts/v6_cross_check.py   # V6 MATLAB-vs-Python check: needs the MATLAB Engine, ~15 min
+python scripts/generate_dataset.py --version 1   # 32 768-row dataset: MATLAB Engine, 8 processes, ~1.3 h (--backend python without MATLAB)
 ```
 
 See `SPEC.md` (local only) for the project specification and `docs/` for decisions, assumptions and physics derivations.

@@ -64,7 +64,7 @@ jobs:
         with:
           command: >-
             addpath('matlab', 'matlab/scripts');
-            v6_matlab_batch('build/v6/inputs.parquet', 'build/v6/matlab.parquet')
+            v6_matlab_batch('build/v6/inputs.parquet', 'build/v6/matlab.parquet');
       - run: python scripts/v6_cross_check.py compare
       - uses: actions/upload-artifact@v4
         if: always()

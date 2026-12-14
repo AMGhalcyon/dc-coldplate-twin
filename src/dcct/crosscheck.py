@@ -9,8 +9,8 @@ import math
 
 import numpy as np
 import pandas as pd
-from scipy.stats import qmc
 
+from dcct.data.sampling import sobol_inputs
 from dcct.physics.compare import relative_changes, scaled_errors
 from dcct.physics.solve_rack import BATCH_COLUMNS, FLAGS, REQUIRED_INPUTS
 
@@ -48,12 +48,7 @@ def v6_inputs(cfg: dict, bounds: dict) -> pd.DataFrame:
         DataFrame: one row per case with the ``solve_rack`` inputs, all float64 [units as in
         ``solve_rack``].
     """
-    continuous = REQUIRED_INPUTS[:-1]  # the last input is the categorical gpus_in_series
-    x = qmc.Sobol(d=len(REQUIRED_INPUTS), scramble=True, seed=V6_SEED).random_base2(V6_LOG2_N)
-    sample = pd.DataFrame({k: bounds[k]["min"] + x[:, i] * (bounds[k]["max"] - bounds[k]["min"])
-                           for i, k in enumerate(continuous)})
-    first, second = bounds["gpus_in_series"]["values"]
-    sample["gpus_in_series"] = np.where(x[:, -1] < 0.5, first, second)
+    sample = sobol_inputs(bounds, V6_LOG2_N, V6_SEED)
     edges = pd.DataFrame([cfg["golden_rack_inputs"] | case for case in EDGE_CASES])
     return pd.concat([sample, edges[list(REQUIRED_INPUTS)]], ignore_index=True).astype(float)
 

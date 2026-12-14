@@ -399,3 +399,27 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
 - **Source status:** Uptime Intelligence Update 433 (Bizo, 12 Nov 2025), subscription only; not read. The ~0.02 °C/W value is as given in SPEC §8; its definition (which resistances, flow, coolant reference) is unknown. 2–3 %/K (Johnson Controls via Data Center Dynamics) and LBNL-58635: read in full by the owner. DOE Chillers Fact Sheet: read; its table is cited as DOE Hospital Energy Alliance, Chillers Fact Sheet (Aug 2011), citing LBNL, 'Chiller Controls-related Energy Saving Opportunities' (Jan 2003); the LBNL 2003 report itself was not read. Full list: "Reference values" in `docs/validation.md`.
 - **Constants:** CLAUDE.md rule 2 covers model constants; comparison targets stay in report scripts so the config SHA-256 in dataset metadata changes only when the model changes.
 - **Not changed:** no equation, model code, config or MATLAB file (V6 unaffected). Tests added: the V12 closed form (`test_chiller.py`), and the half-space limit and golden values of the source average (`test_spreading_exact.py`).
+
+## D25 — Day 8: operating dataset generation
+- **Date:** 2026-12-14 (owner approved the plan; text drafted by Claude)
+- **Backend:** MATLAB generates the official dataset (SPEC §9), 8 processes, 1024-row chunks. `--backend python` is the fallback, chosen explicitly, never switched automatically; the sidecar records which ran.
+- **No physics change.** MATLAB is slow mainly in the nested pump / flow-split root finding; changing it would mean re-running V6. Parallel processes are enough.
+- **Sample:** one scrambled Sobol draw, N = 2^15, seed 20261214. Not V5/V6's seed, so V6's points are not the dataset's first rows. `v6_inputs` now calls the same sampler; its points are unchanged.
+- **Failed and infeasible rows are kept.** `check_dataset` refuses a file whose inputs differ from the sample, whose solved rows have κ >= 1 (V13), that stores `C3` or `feasible`, or whose `feasible_ex_C3` disagrees with C1, C2, C4–C7.
+- **The stored dataset does not depend on the W-class** (owner review, 2026-12-14). `C3` and `feasible` are not stored; `feasible_ex_C3` is (1 if none of C1, C2, C4–C7 is violated, 0 if any is, NaN if unknown; 0 for runaway and out_of_property_range rows). `dcct.data.io.feasible_for(df, w_class, cfg)` adds the class limit, and all later code (EDA, surrogate, annual, optimizer) must use it, never a stored class-dependent flag.
+  - **Why:** C3 is a function of an input and a lookup. A stored W32 flag would label about 22 % of the dataset (feasible rows with 32 < T_fws_set ≤ 40 °C) infeasible for W40 work, and a classifier trained on it would mostly learn the C3 threshold instead of C1: in the 8192-row trial, 70 % of the W32-infeasible rows fail C3 only.
+  - **Optimizer:** C3 is a box bound on the decision variable T_fws_set, not a surrogate target.
+  - **SPEC §9 deviation:** `C3` and `feasible` are not stored; `feasible_ex_C3` is added. `solve_rack`, the batch API and MATLAB are unchanged (V6 unaffected).
+  - **Sidecar:** `feasible_ex_C3_share` and `feasible_share_by_class` (W32, W40), as shares of all rows.
+- **Column names** are the batch API's (`P_IT_W`, not SPEC's `P_IT`), plus `kappa_max`, `T_coil_out_C`, `s_fws` and others.
+- **Provenance:** git commit, `git_dirty`, SHA-256 (CRLF read as LF) of both config files and both property tables, package versions. The full run happens after the code is committed: the generator refuses to write to `data/generated/` while `git_dirty` is true (trial runs use `--out-dir`). An existing version is never overwritten.
+- **Measured timing** (this laptop, Core Ultra 7 155H, AC power; one clean run, no sleep):
+
+  | Run | Rows | Solve time | Per solve |
+  |---|---|---|---|
+  | MATLAB, 1 process | 1024 | 566 s | 552 ms |
+  | Python, 1 process | 1024 | 50 s | 49 ms |
+  | MATLAB, 8 processes | 8192 | 1172 s wall | 143 ms per row overall (1123 ms inside each process) |
+
+  Full 32 768-row MATLAB run: about 1.3 h (estimate, from the 8-process rate). An earlier attempt was about twice as slow (a leftover profiling process was running; cause not isolated), so treat the times as this machine's, not as a benchmark.
+- **Trial results:** MATLAB and Python on the same 1024 rows of the new seed: 0 failures, worst scaled error 3.0e-12. 8-process and 1-process rows identical. 8192 rows: 8190 ok, 2 out_of_property_range, max κ 0.181. Feasible shares: without C3 86.0 %, W32 53.2 %, W40 74.8 % (first 1024 rows: 86.8 / 53.3 / 75.2 %).
