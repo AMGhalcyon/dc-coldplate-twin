@@ -420,6 +420,12 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
   | MATLAB, 1 process | 1024 | 566 s | 552 ms |
   | Python, 1 process | 1024 | 50 s | 49 ms |
   | MATLAB, 8 processes | 8192 | 1172 s wall | 143 ms per row overall (1123 ms inside each process) |
+  | MATLAB, 8 processes (official v1) | 32 768 | 4707 s wall (1.31 h) | 144 ms per row overall (1129 ms inside each process) |
 
-  Full 32 768-row MATLAB run: about 1.3 h (estimate, from the 8-process rate). An earlier attempt was about twice as slow (a leftover profiling process was running; cause not isolated), so treat the times as this machine's, not as a benchmark.
+  An earlier attempt at the first three runs was about twice as slow (a leftover profiling process was running; cause not isolated), so treat the times as this machine's, not as a benchmark.
 - **Trial results:** MATLAB and Python on the same 1024 rows of the new seed: 0 failures, worst scaled error 3.0e-12. 8-process and 1-process rows identical. 8192 rows: 8190 ok, 2 out_of_property_range, max κ 0.181. Feasible shares: without C3 86.0 %, W32 53.2 %, W40 74.8 % (first 1024 rows: 86.8 / 53.3 / 75.2 %).
+- **Official dataset v1** (`data/generated/operating_v1.parquet`, 2026-12-14, commit `9ae3948`, clean tree, nothing changed during the run):
+  - 32 768 rows: 32 754 ok, 14 out_of_property_range (kept). Modes: free 21 782, chiller 6102, partial 4870.
+  - V13: κ < 1 on all 32 754 solved rows, max 0.184.
+  - Feasible shares of all rows: without C3 85.9 %, W32 53.1 %, W40 74.7 %.
+  - Python re-solve of 1024 random rows and of the 14 failed rows: 0 failures against MATLAB, worst scaled error 3.0e-12 (tolerance 1e-8). The stored file equals the raw MATLAB output exactly.

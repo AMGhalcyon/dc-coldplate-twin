@@ -16,7 +16,7 @@ Status per check. This is filled in as checks are implemented; the final version
 | V10 | Plate curve vs published | REPORT, see below | `reports/figures/plate_R_vs_flow.png` |
 | V11 | Plate resistance vs ~0.02 °C/W (within a factor 1.5) | REPORT: 0.58–1.26× across all definitions at the golden flow; only exact source-average spreading without the caloric term is below the band. Source not read, definition unknown | `reports/figures/plate_R_design_v11.png`, `scripts/plot_v11_plate_total.py`, `test_spreading_exact.py` |
 | V12 | Chiller power sensitivity vs the 2–3 %/K rule of thumb | REPORT: 2.69 %/K at conventional chilled water (7 °C / 35 °C), inside the rule; 3.47 %/K at 18 °C / 35 °C, above it, mainly because the lift is smaller. See below | `reports/figures/chiller_sensitivity_v12.png`, `scripts/plot_v12_chiller_sensitivity.py`, `test_chiller.py::test_setpoint_sensitivity_is_inverse_evap_temperature_plus_inverse_lift` |
-| V13 | Leakage: root found in bracket and κ < 1 at the root (D14) | PASS on the Day 3 grid (κ ≤ 0.34, \|h(T_j)\| ≤ 1e-8 K); runaway decided in closed form, threshold exact | `test_leakage.py`, `TestLeakage.m`; 8192-row trial: 8190 solved rows, max κ 0.181 (D25); the full 32 768-row dataset check follows generation |
+| V13 | Leakage: root found in bracket and κ < 1 at the root (D14) | PASS on the Day 3 grid (κ ≤ 0.34, \|h(T_j)\| ≤ 1e-8 K) and on the full dataset v1 (κ < 1, max 0.184, on all 32 754 solved rows of 32 768, D25); runaway decided in closed form, threshold exact | `test_leakage.py`, `TestLeakage.m`; `check_dataset` in `dcct/data/generate.py` (runs before every dataset is saved) |
 
 V14 (stretch) is not implemented yet.
 
