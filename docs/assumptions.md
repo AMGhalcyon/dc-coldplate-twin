@@ -1,7 +1,7 @@
 # Assumption register
 
 Seeded from SPEC §7. Status: **VERIFIED** (source), **LITERATURE** (range), **ASSUMED**.
-Config keys refer to `config/reference_rack.json`. Sobol columns are filled in Week 2.
+Config keys refer to `config/reference_rack.json`. Sobol columns are total-order indices for the eight parameters in `config/sensitivity.json` (ranges = "Plausible range", uniform and independent, u = 0.6), written as **chiller / free / W40 warm-water** points (18 °C supply at 35 °C ambient / 30 at 15 / 38 at 35). "—" = not varied. An index is a share of the output's variance over these ranges, not a sensitivity per unit; method, standard deviations and uncertainty in decisions.md D27, values in `reports/sobol_indices.csv`.
 
 | Parameter | Config key | Value | Unit | Status | Source / note | Plausible range | Sobol S_T (T_j_max) | Sobol S_T (P_total) |
 |---|---|---|---|---|---|---|---|---|
@@ -26,16 +26,16 @@ Config keys refer to `config/reference_rack.json`. Sobol columns are filled in W
 | Base thickness t_b | `plate.t_b_m` | 2.0e-3 | m | ASSUMED | skived-fin typical | — | — | — |
 | A_src (lid footprint) | `plate.A_src_W_m`, `plate.A_src_L_m` | 0.040 × 0.040 | m | ASSUMED | | — | — | — |
 | k_s (copper) | `plate.k_s_WmK` | 390 | W/m·K | VERIFIED | copper | — | — | — |
-| R_jc | `plate.R_jc_KW` | 0.010 | K/W | ASSUMED | | — | — | — |
-| R''_TIM | `plate.R_tim_Kcm2W` | 0.03 | K·cm²/W | LITERATURE | range 0.01–0.10 (liquid metal → paste) | 0.01–0.10 | — | — |
+| R_jc | `plate.R_jc_KW` | 0.010 | K/W | ASSUMED | Range (D27): Lin et al. (SPIL), IMAPS 2025, doi 10.4071/001c.147482 measure Θ_JC = 0.008–0.010 K/W (alloy TIM1) and 0.026–0.050 (graphite TIM1) on a 24.9 × 24.9 mm die at 100 W; scaling by area to the 40 × 40 mm `plate.A_src` footprint (our assumption) gives ≈ 0.003–0.004 and ≈ 0.010–0.019. Range ends ASSUMED | 0.005–0.020 | 0.82 / 0.84 / 0.84 | 0.06 / 0.28 / 0.29 |
+| R''_TIM | `plate.R_tim_Kcm2W` | 0.03 | K·cm²/W | LITERATURE | range 0.01–0.10 (liquid metal → paste) | 0.01–0.10 | 0.12 / 0.12 / 0.12 | 0.01 / 0.04 / 0.04 |
 | Nu correlation | `plate.nu_model` | hausen | – | ASSUMED | SPEC §5.2 E4; Hausen (1943) is a circular-tube, constant-wall-temperature form used as an approximation (physics.md E4) | {hausen, fully_developed} | — | — |
 | Plate port/plenum loss coefficient | `plate.K_plate` | 3.0 | – | ASSUMED | SPEC §5.2 E10 default; lumps inlet/outlet plenums and ports | — | — | — |
-| Plate port inner diameter | `plate.d_port_m` | 0.006 | m | ASSUMED | SPEC §5.2 E10 default. Most sensitive plate-hydraulics assumption: Δp_ports ∝ K_plate·d_port⁻⁴ (golden case: 5 mm → 4.4 kPa, 6 mm → 2.1 kPa, 8 mm → 0.67 kPa; channels 3.6 kPa). Ports are 8–55 % of plate Δp over 0.3–3 L/min and 25–55 °C; ≈4 % of loop Δp at design. Candidate for the Week 2 Sobol list (owner decision) | 5–8 mm | — | — |
+| Plate port inner diameter | `plate.d_port_m` | 0.006 | m | ASSUMED | SPEC §5.2 E10 default. Most sensitive plate-hydraulics assumption: Δp_ports ∝ K_plate·d_port⁻⁴ (golden case: 5 mm → 4.4 kPa, 6 mm → 2.1 kPa, 8 mm → 0.67 kPa; channels 3.6 kPa). Ports are 8–55 % of plate Δp over 0.3–3 L/min and 25–55 °C; ≈4 % of loop Δp at design. Not in the Sobol study (D27; one-at-a-time effect given there) | 5–8 mm | — | — |
 | Laminar regime upper bound | `plate.Re_laminar_max` | 2000 | – | LITERATURE | SPEC §5.2 regime guard; 2000–3000 flagged "transitional" | — | — | — |
 | Turbulent regime lower bound | `plate.Re_turbulent_min` | 3000 | – | LITERATURE | SPEC §5.2 regime guard; above it `coldplate` raises (decisions.md D8) | — | — | — |
-| f_leak | `leakage.f_leak` | 0.15 | – | ASSUMED | sensitivity-tested | — | — | — |
-| β | `leakage.beta_perK` | 0.012 | 1/K | ASSUMED | sensitivity-tested; Zapater et al. (2013) server fit has k₃ = 0.0475 /°C (with an additive constant), so 0.012 is not from that source | — | — | — |
-| T_ref | `leakage.T_ref_C` | 85 | °C | ASSUMED | sensitivity-tested | — | — | — |
+| f_leak | `leakage.f_leak` | 0.15 | – | ASSUMED | Range from the owner (D27). For scale, the NVIDIA K20 fit of Price et al. (arXiv 1407.8116) makes the temperature-dependent part of power ≈ 0.10 at 85 °C (our calculation from their fit) | 0.05–0.20 | 0.01 / 0.01 / 0.02 | 0.07 / 0.20 / 0.40 |
+| β | `leakage.beta_perK` | 0.012 | 1/K | ASSUMED | sensitivity-tested; Zapater et al. (2013) server fit has k₃ = 0.0475 /°C (with an additive constant), so 0.012 is not from that source. **The default sits at the low end of the range** (D27): measured values are ≈ 0.03 (Price et al. K20 fit: 0.031 /K at 85 °C, our calculation; De Vogeleer et al., arXiv 1404.3381, 28 nm ARM: 0.030). β is the slope of leakage through the anchor at T_ref = 85 °C. Below T_ref a larger β gives less leakage, so the default 0.012 overstates P_total for cool chips (conservative for energy); above T_ref and for the runaway margin it is non-conservative. Default kept (owner, 2026-12-15) | 0.01–0.03 | 0.04 / 0.02 / 0.01 | 0.39 / 0.58 / 0.15 |
+| T_ref | `leakage.T_ref_C` | 85 | °C | ASSUMED | Kept out of the Sobol study (owner, D27): for the leakage term a shift Δ of T_ref equals rescaling f_leak by e^(−βΔ), so the two are not separately identifiable. From the default f_leak 0.15 the range covers T_ref shifts of about −10 to +37 K at β = 0.03. Not exact, because f_leak also scales dynamic power via (1 − f_leak): the P_total indices are valid for T_ref = 85 °C | — | — | — |
 | Leakage solver tolerance | `leakage.tol_K` | 1e-9 | K | ASSUMED | Owner (D14). Absolute root tolerance of Brent (brentq `xtol`; fzero TolX scaled to it). Was 1e-6 (SPEC §5.3); tightened 100× in the V9 study | — | — | — |
 | Leakage solver iteration cap | `leakage.max_iter` | 100 | – | ASSUMED | Owner (D14). Safety cap only; Brent converges on a valid bracket, so exceeding it means misconfiguration and `leakage` raises. Worst case seen 64 brentq iterations (1e-13 K from runaway; 27 at 1e-6 K). Was 50 (SPEC §5.3) | — | — | — |
 | TCS fluid (viscosity reference) | `hydraulics.tcs_fluid` | pg25 | – | ASSUMED | SPEC §4 (TCS = PG25); used for μ_ref and ρ_ref in the component power law (decisions.md D19) | — | — | — |
@@ -49,7 +49,7 @@ Config keys refer to `config/reference_rack.json`. Sobol columns are filled in W
 | Plate Δp reference flow (quadratic mode) | `hydraulics.plate_dp_V_ref_lpm` | 2.0 | L/min | ASSUMED | Appendix A plate flow; used only in quadratic mode | — | — | — |
 | Hydraulic solver tolerance | `hydraulics.tol_m3s` | 1e-15 | m³/s | ASSUMED | absolute Brent tolerance for the tray split and the operating point; guaranteed ≤ 6.9e-10 relative on the smallest branch flow over s ∈ [0.3, 1], T 0–80 °C (CPU, 5.77e-6 m³/s), tightened from 1e-14 after review B (decisions.md D15) | — | — | — |
 | Hydraulic solver iteration cap | `hydraulics.max_iter` | 100 | – | ASSUMED | safety cap; seen ≤ 8 iterations | — | — | — |
-| Pump peak efficiency | `pump.eta_max` | 0.65 | – | ASSUMED | SPEC §5.4 | — | — | — |
+| Pump peak efficiency | `pump.eta_max` | 0.65 | – | ASSUMED | SPEC §5.4; used by both pumps. Range (D27): the Regulation (EU) No 547/2012 minimum-efficiency formula (MEI 0.4, end-suction, 2900 rpm) gives 61.5 % at the TCS sizing point and 51.2 % at the FWS one (our calculation); range ends ASSUMED | 0.50–0.70 | 0.00 / 0.00 / 0.00 | 0.00 / 0.01 / 0.00 |
 | Pump efficiency floor | `pump.eta_min` | 0.2 | – | ASSUMED | SPEC §5.4 clip | — | — | — |
 | Motor + VFD efficiency | `pump.eta_motor_vfd` | 0.80 | – | LITERATURE | Sourced (rated load): η_motor × η_VFD = 0.841 × 0.95 = 0.799. Motor: IE3 4-pole 50 Hz minimum at 1.1 kW, sinusoidal supply, IEC 60034-30-1:2014, read in Table 1 of ABB note 9AKK107319 (the standard itself not read). The 1.1 kW rating is a modelling choice: sizing-point shaft power is 0.95 kW (TCS) and 1.0 kW (FWS) (D18). Drive: typical PWM VFD at 100 % load, DOE Motor Systems Tip Sheet #11 (2012) Table 1, 5 hp row (the smallest listed); efficiency falls with drive size in that table, so 0.95 is an upper estimate for a drive matched to 1.1 kW. Owner, 2026-12-08 (D18); replaces SPEC §5.4's 0.90. Held constant, so part-load losses are not modelled. Only the drive has part-load data: the drive alone drops to 0.92 at 50 % load (0.77 combined, s ≈ 0.8) and 0.80 at 12.5 % (0.67 combined, s ≈ 0.5); motor part-load is not in the sources, so the real value is lower still | ≤ 0.67–0.80 (s 0.5–1; drive-only part load, upper bound) | — | — |
 | Pump shut-off ratio | `pump.shutoff_ratio` | 1.3 | – of sizing-point Δp | ASSUMED | SPEC §5.4 sizing rule | — | — | — |
@@ -64,12 +64,12 @@ Config keys refer to `config/reference_rack.json`. Sobol columns are filled in W
 | FWS pump speed bounds (C7) | (SPEC §5.8, no key) | s_fws ∈ [0.3, 1] | – | ASSUMED | owner, 2026-12-08 (decisions.md D17); same range as s_tcs. Over SPEC §9's V_fws_frac 0.4–1.2, s_fws = V_fws_frac/1.2 spans 1/3–1. Flag implemented on Day 5 | — | — | — |
 | CPU cold plate | (= `plate`, no key) | GPU plate geometry | – | ASSUMED | owner, 2026-12-08 (decisions.md D15) | — | — | — |
 | CPU branch layout | (`cpus_per_tray` in series) | 2 plates in series, 1 branch per tray | – | ASSUMED | owner, 2026-12-08 (decisions.md D15); SPEC §4 says only "CPU plates form their own parallel branch" | — | — | — |
-| T_j_lim | `T_j_lim_C` | 90 | °C | ASSUMED | design limit | — | — | — |
-| CDU approach @design | `cdu_approach_K` | 3.0 | K | ASSUMED | typical 2–5 K | 2–5 | — | — |
-| Chiller η_II | `chiller.eta_II` | 0.5 | – | ASSUMED | | — | — | — |
+| T_j_lim | `T_j_lim_C` | 90 | °C | ASSUMED | design limit. At the W40 study point (u = 0.6) the worst corner of the D27 ranges reaches 92.0 °C, but C1 is violated in 0 of the 10 240 samples (sampled maximum 89.1 °C) | — | — | — |
+| CDU approach @design | `cdu_approach_K` | 3.0 | K | ASSUMED | typical 2–5 K | 2–5 | 0.03 / 0.02 / 0.02 | 0.00 / 0.01 / 0.01 |
+| Chiller η_II | `chiller.eta_II` | 0.5 | – | ASSUMED | Range (D27), ends ASSUMED. For scale: ASHRAE 90.1 Table 6.8.1-3, air-cooled chillers, Path A full-load EER ≥ 10.1 (as reproduced in WAC 51-11C-403323 Table C403.3.2(3)), at the AHRI 550/590 rating point of 44 °F (6.7 °C) leaving chilled water and 95 °F (35 °C) entering air (AHRI 550/590-2015 (I-P), Table 3, read via a third-party copy). COP = 10.1/3.412 = 2.96; with ΔT_e 5 K and ΔT_c 10 K the Carnot COP is 6.34, so η_II = 0.467. EER is total package power including condenser fans (§C4.1.5.1, same copy), as W_chiller is | 0.40–0.60 | 0.00 / 0.00 / 0.00 | 0.52 / 0.00 / 0.00 |
 | Chiller ΔT_e | `chiller.dT_evap_K` | 5 | K | ASSUMED | | — | — | — |
 | Chiller ΔT_c | `chiller.dT_cond_K` | 10 | K | ASSUMED | | — | — | — |
-| Dry cooler fan power | `dry_cooler_fan_power_frac` | 0.025 | – of rated heat | ASSUMED | 2.5 % | — | — | — |
+| Dry cooler fan power | `dry_cooler_fan_power_frac` | 0.025 | – of rated heat | ASSUMED | 2.5 %. Range 0.015–0.040 (D27): ASSUMED, chosen around the SPEC default 2.5 % (not symmetric: midpoint 2.75 %). For scale, one vendor datasheet: Kelvion LF-PD203T4H-080Y06D, 6 fans × 1708 W for 515.87 kW = 1.99 % | 0.015–0.040 | 0.00 / 0.00 / 0.00 | 0.00 / 0.00 / 0.19 |
 | Electricity price | `electricity_price_usd_per_kWh` | 0.08 | $/kWh | ASSUMED | user-editable | — | — | — |
 | Room temperature | `room.T_room_C` | 24 | °C | ASSUMED | | — | — | — |
 | Room RH | `room.RH_room_min`, `room.RH_room_max` | 0.20–0.70 | – | ASSUMED | | — | — | — |

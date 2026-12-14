@@ -1,0 +1,23 @@
+{
+  "_comment": "Global sensitivity study (SPEC 9; decisions.md D27). Ranges, sources and status: docs/assumptions.md. Uniform and independent. 'key' is a dotted path in reference_rack.json, 'input' a solve_rack input. Separate from reference_rack.json so the dataset's config hashes do not change.",
+  "n_base": 1024,
+  "seed": 20261215,
+  "outputs": ["T_j_max", "P_total_W", "P_cool_W"],
+  "parameters": [
+    {"name": "R_jc_KW", "key": "plate.R_jc_KW", "min": 0.005, "max": 0.02},
+    {"name": "R_tim_Kcm2W", "input": "R_tim_Kcm2W", "min": 0.01, "max": 0.1},
+    {"name": "f_leak", "key": "leakage.f_leak", "min": 0.05, "max": 0.2},
+    {"name": "beta_perK", "key": "leakage.beta_perK", "min": 0.01, "max": 0.03},
+    {"name": "eta_II", "key": "chiller.eta_II", "min": 0.4, "max": 0.6},
+    {"name": "cdu_approach_K", "key": "cdu_approach_K", "min": 2.0, "max": 5.0},
+    {"name": "eta_max", "key": "pump.eta_max", "min": 0.5, "max": 0.7},
+    {"name": "dry_cooler_fan_power_frac", "key": "dry_cooler_fan_power_frac", "min": 0.015, "max": 0.04}
+  ],
+  "u": 0.6,
+  "_points_comment": "One cooling mode each (SPEC 12 policies); other inputs from golden_rack_inputs.",
+  "points": {
+    "legacy": {"T_fws_set": 18.0, "T_amb": 35.0},
+    "W32": {"T_fws_set": 30.0, "T_amb": 15.0},
+    "W40": {"T_fws_set": 38.0, "T_amb": 35.0}
+  }
+}

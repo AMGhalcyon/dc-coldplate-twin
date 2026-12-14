@@ -16,7 +16,7 @@ Short ADR-style log of design choices (SPEC §15 rule 10). Newest last.
 
 ## D3 — Optional dependency groups in pyproject.toml
 - **Date:** 2026-12-06
-- **Decision:** all libraries listed in SPEC §14 are declared, but split into `dependencies` (numpy, scipy, pandas, pyarrow, CoolProp, matplotlib), `[ml]` (scikit-learn, xgboost, torch, optuna, SALib, shap), `[app]` (plotly, streamlit, pymoo) and `[dev]` (pytest, pytest-cov, hypothesis, ruff).
+- **Decision:** all libraries listed in SPEC §14 are declared, but split into `dependencies` (numpy, scipy, pandas, pyarrow, CoolProp, matplotlib), `[ml]` (scikit-learn, xgboost, torch, optuna, SALib, shap), `[app]` (plotly, streamlit, pymoo) and `[dev]` (pytest, pytest-cov, hypothesis, ruff). Since D27, SALib is in `dependencies`.
 - **Why:** torch and friends are large and not needed before Week 3; keeps Day 1 install and CI fast.
 - **Consequence:** `pip install -e ".[dev,ml,app]"` installs everything. No library outside the SPEC §14 list was added (pytest-cov is the one dev-tool addition, for the 80 % coverage target).
 
@@ -447,3 +447,33 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
   - **T_j_max does not depend on T_amb** (40 re-solves, largest change 1.5e-10 K): the FWS supply is held at its setpoint in every mode.
 - **For Week 3** (facts, no model choice yet): the T_amb ≥ 35 °C split barely tests T_j_max (u > 0.9 does); `W_chiller_W` is zero on 66.5 % of solved rows and its positive values start at 0.57 W; 2.3 % of solved rows lie within ±1 K of the C1 limit; C6 and C7 need no classifier.
 - **For Day 11:** T_amb is sampled to 45 °C; check the Phoenix weather against it.
+
+## D27 — Day 10: global sensitivity (Sobol) and the register ranking
+- **Date:** 2026-12-15 (owner approved the plan, set the ranges and reviewed the results; text drafted by Claude)
+- **Method (SPEC §9):** SALib Saltelli sampling, N_base = 1024, total and first order only, so 10 240 samples per operating point and 30 720 solves; seed 20261215; the same sample at every point; the eight parameters uniform and independent. Everything is in `config/sensitivity.json`, a separate file so the dataset's config hashes do not change. Python solver (V6: matches MATLAB to 1e-8). A sample without a solution stops the study; none occurred. SALib moved from `[ml]` to the core dependencies, so CI runs the tests.
+- **Operating points**, all at u = 0.6 (inside the §12 inference profile) with the other inputs from `golden_rack_inputs`, one per cooling mode: chiller ("legacy") 18 °C facility water at 35 °C ambient; free cooling (W32) 30 °C at 15 °C; W40 warm water 38 °C at 35 °C. The W40 point is not purely partial: 95 of 10 240 samples (0.9 %) run chiller-only, because D22 takes the cheaper mode. Cooling power is continuous across that switch, so the indices stay valid.
+- **Outputs:** T_j_max and P_total (register columns), plus P_cool, because P_total is mostly IT power and would hide the cooling parameters.
+- **Ranges** (sources and status in `docs/assumptions.md`): R_jc, η_II, η_max and fan power as proposed by Claude and accepted by the owner; f_leak 0.05–0.20 and β 0.01–0.03 set by the owner.
+  - **Fan power 0.015–0.040: ASSUMED,** chosen around the SPEC default 2.5 % (not symmetric: midpoint 2.75 %). One vendor datasheet, for scale: Kelvion, 1.99 % of rated heat.
+  - **η_II:** ASHRAE 90.1 Table 6.8.1-3, air-cooled chillers, Path A full-load EER ≥ 10.1 (as reproduced in Washington State WAC 51-11C-403323, Table C403.3.2(3)), at the AHRI 550/590 rating point of 44 °F (6.7 °C) leaving chilled water and 95 °F (35 °C) entering air (AHRI 550/590-2015 (I-P), Table 3, read via a third-party copy). COP = 10.1/3.412 = 2.96; with ΔT_e 5 K and ΔT_c 10 K the Carnot COP is 6.34, so η_II = 0.467. EER is total chiller package power including condenser fans (§C4.1.5.1, same copy), consistent with W_chiller being the whole package.
+- **Runaway-free at the worst corner** (`tests/test_sensitivity.py`, not left to sampling): f_leak 0.20, β 0.03, R_jc 0.020, R''_TIM 0.10, approach 5 K, η_max 0.50 solves at all three points with κ = 0.212 / 0.341 / 0.514 and T_j = 62.2 / 78.2 / 92.0 °C. None of the 64 corners has a larger κ. The W40 corner is above T_j_lim = 90 °C (the sampled maximum there is 89.1 °C) and about 6 K of coolant inlet temperature from runaway. At higher load the ranges do run away (W32 at u = 0.9 from β ≈ 0.026), so these indices do not carry over to high load.
+  - **C1 (T_j_max > 90 °C, margin 0) in the samples:** violated in 0 of 10 240 (0 %) at the W40 point, and at the other two. The W40 point is kept. The 92.0 °C corner shows the ranges do contain violations; the sample does not reach them.
+  - T_j itself is **not** monotone in β: leakage is anchored at T_ref = 85 °C, so below 85 °C a higher β means less leakage (highest T_j at β = 0.01 for the first two points). The runaway margin is monotone while κ_ref = β·R·f_leak·TDP < 1 (here ≤ 0.42), which is why the test asserts on κ.
+- **Results** (total-order S_T as chiller / free / W40; figure `reports/figures/sobol_total_order.png`, all values with 95 % intervals in `reports/sobol_indices.csv`):
+
+  | Output | Standard deviation | Leading parameters |
+  |---|---|---|
+  | T_j_max | 4.3 / 4.5 / 4.7 K | R_jc 0.82 / 0.84 / 0.84, R''_TIM 0.12 at all three; nothing else above 0.04 |
+  | P_total | 2.8 / 1.5 / 2.0 kW | chiller: η_II 0.52, β 0.39. free: β 0.58, R_jc 0.28, f_leak 0.20. W40: f_leak 0.40, R_jc 0.29, fan power 0.19, β 0.15 |
+  | P_cool | 2.05 / 0.14 / 0.88 kW | chiller: η_II 0.97. free: η_max 0.91, fan power 0.09. W40: fan power 0.96 |
+
+  - An index is a share of the variance, so read it with the standard deviation: η_max explains 91 % of P_cool in free cooling, but that is a spread of 0.14 kW.
+  - T_j_max is almost additive (ΣS1 ≥ 0.99). P_total has interactions (ΣS_T up to 1.12 in free cooling, where S_T − S1 is largest for f_leak, 0.11, and β, 0.08); which pairs interact was not computed.
+  - Pump η_max and CDU approach do not matter for T_j_max or P_total (S_T ≤ 0.03).
+  - **Convergence:** S_T from the first 512 base points differs by at most 0.008; the largest 95 % half-width is 0.067, on indices of 0.58 and more. A rerun with the same seed gives a byte-identical CSV.
+- **β default 0.012: low end of the range (measured ≈ 0.03), kept** (owner, after the indices). β is the slope of leakage through the anchor at T_ref = 85 °C. Below T_ref a larger β gives less leakage, so the default 0.012 overstates P_total for cool chips (conservative for energy); above T_ref and for the runaway margin it is non-conservative. At the three study points β = 0.03 would give P_total 6.2 / 4.3 / 3.4 kW and T_j 2.6 / 2.2 / 1.7 K below the default. The indices say β matters for P_total (0.39 / 0.58 / 0.15) and hardly for T_j_max (≤ 0.04). No default changed, so no result before D27 moves.
+- **Left out of the study,** checked one at a time at the same three points:
+  - `plate.d_port_m` 5–8 mm moves T_j by at most 0.15 K and P_total by at most 50 W.
+  - `leakage.T_ref_C` 75–95 °C moves T_j by 1.3 / 1.5 / 1.7 K and P_total by 3.1 / 3.0 / 3.5 kW, comparable to f_leak over its range (1.2 / 2.7 / 4.1 kW). It stays out: for the leakage term a shift Δ of T_ref equals rescaling f_leak by e^(−βΔ), so the two are not separately identifiable. From the default f_leak 0.15 the range covers T_ref shifts of about −10 to +37 K at β = 0.03. The equivalence is not exact, because f_leak also scales dynamic power via (1 − f_leak), so **the P_total indices are valid for T_ref = 85 °C**.
+- **Not done:** the `03_sensitivity` notebook listed in SPEC §14 (the script and figure cover §9); second-order indices.
+- **Source limits:** AHRI 550/590 was read in its 2015 edition, via a third-party copy; the current 2023 edition was not read. ASHRAE 90.1 itself was not read.

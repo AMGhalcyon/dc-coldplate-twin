@@ -18,16 +18,16 @@ dependencies = [
     "pyarrow",
     "CoolProp",
     "matplotlib",
+    "SALib",
 ]
 
 [project.optional-dependencies]
-# Week 2 (sensitivity) and Week 3 (surrogate, UQ).
+# Week 3 (surrogate, UQ).
 ml = [
     "scikit-learn",
     "xgboost",
     "torch",
     "optuna",
-    "SALib",
     "shap",
 ]
 # Week 4 (optimization stretch S1, app).
