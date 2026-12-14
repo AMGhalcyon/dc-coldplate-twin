@@ -2,7 +2,7 @@
 
 Physics-based digital twin + ML surrogate + risk-aware optimizer for direct-to-chip liquid cooling of an AI rack.
 
-**Status: Week 1 checks met in both languages: V1–V9 and V13 (V7 restated for pump speed, D23); V10–V12 reported. Week 1 signed off by owner (2026-12-12).** The physics core is implemented in MATLAB (`matlab/+dcct`, the reference) and Python (`src/dcct/physics`, its twin, matching to 1e-8): cold plate (E1–E10), GPU leakage coupling, TCS hydraulics and pump, CDU, dry cooler, chiller and the closed-loop rack solver `solve_rack`. Week 2: the 32 768-row operating dataset v1 is generated and checked (D25); it lives in `data/generated/` (not committed). This is README v0; the full README (hero figure, key numbers) is written in Week 4.
+**Status: Week 1 checks met in both languages: V1–V9 and V13 (V7 restated for pump speed, D23); V10–V12 reported. Week 1 signed off by owner (2026-12-12).** The physics core is implemented in MATLAB (`matlab/+dcct`, the reference) and Python (`src/dcct/physics`, its twin, matching to 1e-8): cold plate (E1–E10), GPU leakage coupling, TCS hydraulics and pump, CDU, dry cooler, chiller and the closed-loop rack solver `solve_rack`. Week 2: the 32 768-row operating dataset v1 is generated and checked (D25); it lives in `data/generated/` (not committed) and is explored in `notebooks/02_eda.ipynb` (D26). This is README v0; the full README (hero figure, key numbers) is written in Week 4.
 
 ## Quick start
 ```bash
@@ -14,6 +14,8 @@ pytest -m slow                     # slow tests (V5 1024-point sweep, V7 300 exa
 ruff check .
 python scripts/v6_cross_check.py   # V6 MATLAB-vs-Python check: needs the MATLAB Engine, ~15 min
 python scripts/generate_dataset.py --version 1   # 32 768-row dataset: MATLAB Engine, 8 processes, ~1.3 h (--backend python without MATLAB)
+pip install -e ".[dev,notebook]"   # only needed to run notebooks/
+PYTHONUTF8=1 jupyter execute --inplace notebooks/02_eda.ipynb   # needs the dataset; in cmd: set PYTHONUTF8=1 first
 ```
 
 See `SPEC.md` (local only) for the project specification and `docs/` for decisions, assumptions and physics derivations.
@@ -24,6 +26,8 @@ See `SPEC.md` (local only) for the project specification and `docs/` for decisio
 - `reports/figures/chiller_sensitivity_v12.png`: chiller power fall per kelvin of setpoint vs outdoor air, with the 2–3 %/K band (V12; `scripts/plot_v12_chiller_sensitivity.py`)
 - `reports/figures/pump_vs_system.png`: pump and system curves (V8; `scripts/plot_pump_system_curves.py`)
 - `reports/figures/energy_flow_design.png`: golden rack heat balance and electrical cooling power (`scripts/golden_rack.py`)
+- Dataset EDA, written by [`notebooks/02_eda.ipynb`](notebooks/02_eda.ipynb) (SPEC §9):
+  [input coverage](reports/figures/eda_coverage.png), [feasibility at W32 and W40](reports/figures/eda_feasibility.png), [cooling modes](reports/figures/eda_modes.png), [junction temperature](reports/figures/eda_junction_temperature.png), [cooling power](reports/figures/eda_cooling_power.png)
 
 ## Validation status (SPEC §8)
 Detail, evidence and caveats are in `docs/validation.md`.

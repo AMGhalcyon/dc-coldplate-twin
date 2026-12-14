@@ -42,6 +42,11 @@ dev = [
     "hypothesis",
     "ruff",
 ]
+# Running notebooks/ locally (decisions.md D26). Not in dev: CI does not execute them.
+notebook = [
+    "ipykernel",
+    "nbclient",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]

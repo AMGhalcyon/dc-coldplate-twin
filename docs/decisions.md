@@ -429,3 +429,21 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
   - V13: κ < 1 on all 32 754 solved rows, max 0.184.
   - Feasible shares of all rows: without C3 85.9 %, W32 53.1 %, W40 74.7 %.
   - Python re-solve of 1024 random rows and of the 14 failed rows: 0 failures against MATLAB, worst scaled error 3.0e-12 (tolerance 1e-8). The stored file equals the raw MATLAB output exactly.
+
+## D26 — Day 9: EDA notebook
+- **Date:** 2026-12-14 (owner approved the plan and chose the tooling; text drafted by Claude)
+- **Tooling:** new `[notebook]` extra, `ipykernel` and `nbclient`. It is not part of `dev`, so CI installs are unchanged and CI does not execute notebooks (the dataset is not in the repo).
+- **`notebooks/02_eda.ipynb` is committed with its outputs** (owner), so they are readable on GitHub. Conditions:
+  - Outputs come from the official dataset. The first cell prints the file, version, git commit, `git_dirty` and the config and property hashes, and stops if the tree was dirty or a hash no longer matches.
+  - Static matplotlib only (GitHub does not render interactive outputs), and under 2 MB.
+  - The key figures are also saved as `reports/figures/eda_*.png`.
+  - Class feasibility comes from `feasible_for`, W32 and W40 side by side.
+  - `tests/test_notebooks.py` checks the committed file: executed once in order, no errors, static outputs, size, provenance, no user paths, no mis-decoded text.
+- **Run with `PYTHONUTF8=1`:** `jupyter execute` (nbclient 0.11.0) opens the notebook with the locale encoding, which on Windows garbles `°C` in both cells and figures.
+- **Findings** (dataset v1; assertions and tables are in the notebook):
+  - Feasible: W32 53.1 %, W40 74.7 % of all rows; 93.8 % and 89.6 % of the rows the class limit allows.
+  - C1 is the main constraint (sole violation on 3493 rows; C2 396, C5 309, C4 14). C6 and C7 are never violated.
+  - All 14 `out_of_property_range` rows have 2 GPUs in series, s_tcs ≤ 0.354, u ≥ 0.847 and T_fws_set ≥ 39.3 °C.
+  - **T_j_max does not depend on T_amb** (40 re-solves, largest change 1.5e-10 K): the FWS supply is held at its setpoint in every mode.
+- **For Week 3** (facts, no model choice yet): the T_amb ≥ 35 °C split barely tests T_j_max (u > 0.9 does); `W_chiller_W` is zero on 66.5 % of solved rows and its positive values start at 0.57 W; 2.3 % of solved rows lie within ±1 K of the C1 limit; C6 and C7 need no classifier.
+- **For Day 11:** T_amb is sampled to 45 °C; check the Phoenix weather against it.
