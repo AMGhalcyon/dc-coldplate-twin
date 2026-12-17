@@ -1,0 +1,26 @@
+{
+  "_comment": "Annual simulation inputs (SPEC 12; decisions.md D28). Separate from reference_rack.json so the dataset's config hashes do not change. Status of every value: docs/assumptions.md. Etc/GMT signs are inverted: Etc/GMT+7 = UTC-7 (local STANDARD time, no DST, so every site has exactly 8760 hourly rows).",
+  "year": 2025,
+  "weather": {
+    "endpoint": "https://archive-api.open-meteo.com/v1/archive",
+    "model": "era5",
+    "hourly": ["temperature_2m", "relative_humidity_2m"],
+    "timeout_s": 60
+  },
+  "sites": {
+    "phoenix": {"label": "Phoenix AZ", "latitude": 33.45, "longitude": -112.07, "timezone": "Etc/GMT+7", "expected_utc_offset_s": -25200},
+    "ashburn": {"label": "Ashburn VA", "latitude": 39.04, "longitude": -77.49, "timezone": "Etc/GMT+5", "expected_utc_offset_s": -18000},
+    "dublin": {"label": "Dublin IE", "latitude": 53.35, "longitude": -6.26, "timezone": "Etc/GMT", "expected_utc_offset_s": 0}
+  },
+  "range_check": {
+    "_comment": "Dataset range of T_amb (config/sampling_bounds.json); hours outside it are surrogate extrapolation in Week 4.",
+    "T_amb_min_C": -10.0,
+    "T_amb_max_C": 45.0,
+    "T_hot_threshold_C": 35.0
+  },
+  "workload": {
+    "seed": 20261218,
+    "training": {"mean": 0.9, "sd": 0.05, "clip": [0.1, 1.0]},
+    "inference": {"u_min": 0.4, "u_max": 0.95, "peak_hour": 15, "noise_sd": 0.03, "clip": [0.4, 0.95]}
+  }
+}
