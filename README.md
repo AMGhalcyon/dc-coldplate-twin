@@ -20,6 +20,8 @@ pip install -e ".[dev,notebook]"   # only needed to run notebooks/
 PYTHONUTF8=1 jupyter execute --inplace notebooks/02_eda.ipynb   # needs the dataset; in cmd: set PYTHONUTF8=1 first
 ```
 
+Designed, specified and validated by the owner (Anish Gangavaram): the equations, the model choices and every design decision are the owner's, recorded in `docs/decisions.md`. Implementation and drafting were done with AI assistance (Claude Code) under the owner's direction, and each result was reviewed and approved by the owner.
+
 See `SPEC.md` (local only) for the project specification and `docs/` for decisions, assumptions and physics derivations.
 
 ## Figures

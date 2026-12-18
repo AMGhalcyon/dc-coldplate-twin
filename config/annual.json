@@ -22,5 +22,31 @@
     "seed": 20261218,
     "training": {"mean": 0.9, "sd": 0.05, "clip": [0.1, 1.0]},
     "inference": {"u_min": 0.4, "u_max": 0.95, "peak_hour": 15, "noise_sd": 0.03, "clip": [0.4, 0.95]}
+  },
+  "policies": {
+    "_comment": "Policies A and B (SPEC 12; decisions.md D29). One fixed TCS pump speed for every policy and hour (owner, 2026-12-18): 0.76 is the golden-rack speed that gives 180 L/min = 1.5 L/min/kW at 40 C. B's set point is the W-class limit plus B_offset_K.",
+    "s_tcs": 0.76,
+    "V_fws_frac": 1.0,
+    "T_fws_set_A_C": 18.0,
+    "B_offset_K": -2.0,
+    "w_classes": ["W32", "W40"]
+  },
+  "bias": {
+    "_comment": "Extra run: T_amb shifted in the solver inputs only (dew point and humidity unchanged), to quantify the ERA5 cold bias against the airport station (D28, owner 2026-12-18).",
+    "site": "phoenix",
+    "dT_amb_K": 0.9
+  },
+  "gate": {
+    "_comment": "One-week trial before the full runs (owner, 2026-12-18). weeks: [weather column, pick] per site, over 168 h windows starting at local midnight. v5_rel is SPEC V5 as in tests/test_solve_rack.py.",
+    "window_h": 168,
+    "weeks": {"phoenix": ["T_amb", "max"], "ashburn": ["T_dew_C", "max"], "dublin": ["T_amb", "min"]},
+    "v5_rel": 1e-6,
+    "power_identity_rel": 1e-14
+  },
+  "spot_check": {
+    "_comment": "MATLAB re-solve of stratified annual hours (site x set point x workload), compared as in D25.",
+    "rows": 1024,
+    "seed": 20261219,
+    "scaled_error_max": 1e-8
   }
 }

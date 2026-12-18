@@ -1,0 +1,151 @@
+"""Annual simulation of policies A and B (SPEC §12; decisions.md D29).
+
+    python scripts/run_annual.py --gate                    # 1-week trial per site, then stop
+    python scripts/run_annual.py --version 1               # full year, Python, 8 processes
+    python scripts/run_annual.py --version 1 --spot-check  # MATLAB re-solve of 1024 hours
+
+The full run writes data/generated/annual_v{N}.parquet and its JSON sidecar, and the tables
+reports/annual_v{N}.{csv,md} and reports/annual_bias_<site>_v{N}.csv. Commit first: it refuses
+data/generated/ with uncommitted changes (trial runs: --out-dir). The tables stay "provisional"
+until --spot-check passes: 1024 hours stratified over site x set point x workload are solved again
+in MATLAB and must agree with the stored results (scaled error, as in D25). A failed hour in any
+run stops the run; nothing is written and no total is formed.
+"""
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+import pandas as pd
+
+from dcct.annual.simulate import (
+    annual_metadata,
+    annual_summary,
+    check_complete,
+    gate_failures,
+    gate_info,
+    gate_plan,
+    gate_weeks,
+    plan_runs,
+    run_gate,
+    solve_all,
+    spot_sample,
+    write_reports,
+)
+from dcct.annual.weather import ANNUAL_CONFIG, load_weather
+from dcct.crosscheck import compare_batches
+from dcct.data.generate import generate
+from dcct.data.io import OFFICIAL_DIR, check_official, provenance
+from dcct.physics.config import REPO_ROOT, load_config
+from dcct.physics.solve_rack import REQUIRED_INPUTS
+
+DEFAULT_WORKERS = 8
+GATE_DIR = REPO_ROOT / "build" / "annual_trial"
+REPORTS_DIR = REPO_ROOT / "reports"
+FAILED_DIR = REPO_ROOT / "build" / "annual"
+
+
+def annual_paths(version: int, out_dir: Path) -> tuple[Path, Path]:
+    """``annual_v{version}.parquet`` and ``.json`` in ``out_dir``."""
+    stem = Path(out_dir) / f"annual_v{version}"
+    return stem.with_suffix(".parquet"), stem.with_suffix(".json")
+
+
+def run_gate_command(cfg: dict, rack_cfg: dict, weather: dict, out_dir: Path) -> int:
+    """One week per site, every set point and workload, solved one row at a time with checks."""
+    plan = plan_runs(weather, cfg, rack_cfg)
+    starts = gate_weeks(weather, cfg)
+    print("gate weeks:", {s: str(t) for s, t in starts.items()})
+    start = time.perf_counter()
+    result = run_gate(gate_plan(plan, starts, cfg), rack_cfg)
+    print(f"{len(result)} solves in {time.perf_counter() - start:.0f} s")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    result.to_csv(out_dir / "annual_gate.csv", index=False)
+    with pd.option_context("display.width", 200, "display.max_columns", 30):
+        print(gate_info(result))
+    failures = gate_failures(result, cfg)
+    print("GATE FAILED:\n  " + "\n  ".join(failures) if failures else "gate passed")
+    return 1 if failures else 0
+
+
+def run_full_command(args: argparse.Namespace, cfg: dict, rack_cfg: dict, weather: dict) -> int:
+    """Solve all runs, refuse any failed hour, write the dataset, sidecar and provisional tables."""
+    out_dir = args.out_dir or OFFICIAL_DIR
+    parquet, sidecar = annual_paths(args.version, out_dir)
+    existing = [str(p) for p in (parquet, sidecar) if p.exists()]
+    if existing:
+        raise FileExistsError(f"annual version {args.version} exists: {existing}; use a new one")
+    started = provenance()
+    check_official(started, out_dir)
+    n_hours = len(next(iter(weather.values())))
+    start = time.perf_counter()
+    hourly, _ = solve_all(plan_runs(weather, cfg, rack_cfg), rack_cfg, args.backend, args.workers)
+    wall_s = time.perf_counter() - start
+    try:
+        check_complete(hourly, n_hours)
+    except RuntimeError:
+        FAILED_DIR.mkdir(parents=True, exist_ok=True)
+        hourly.to_parquet(FAILED_DIR / f"failed_v{args.version}.parquet", index=False)
+        raise
+    meta = annual_metadata(hourly, cfg, started, version=args.version, backend=args.backend,
+                           workers=args.workers, wall_s=wall_s,
+                           gate_starts=gate_weeks(weather, cfg))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    hourly.to_parquet(parquet, index=False)
+    sidecar.write_text(json.dumps(meta, indent=2, allow_nan=False) + "\n")
+    write_reports(hourly, cfg, rack_cfg, args.version, args.reports_dir, provisional=True)
+    print(f"{len(hourly)} hours in {wall_s:.0f} s -> {parquet}")
+    print(annual_summary(hourly, cfg, rack_cfg).to_string())
+    return 0
+
+
+def run_spot_check_command(args: argparse.Namespace, cfg: dict, rack_cfg: dict) -> int:
+    """MATLAB re-solve of stratified hours; the tables lose "provisional" only on a pass."""
+    parquet, sidecar = annual_paths(args.version, args.out_dir or OFFICIAL_DIR)
+    hourly, meta = pd.read_parquet(parquet), json.loads(sidecar.read_text())
+    spec = cfg["spot_check"]
+    sample = spot_sample(hourly, spec["rows"], spec["seed"])
+    chunk_rows = -(-len(sample) // args.workers)  # one chunk per worker, so MATLAB runs in parallel
+    matlab, _ = generate(sample[list(REQUIRED_INPUTS)], "matlab", args.workers, chunk_rows)
+    summary, failures = compare_batches(sample.reset_index(drop=True), matlab)
+    worst = float(summary["max_scaled_error"].max())
+    passed = bool(summary["passed"].all()) and worst <= spec["scaled_error_max"]
+    meta["spot_check"] = {"rows": len(sample), "seed": spec["seed"], "worst_scaled_error": worst,
+                          "tolerance": spec["scaled_error_max"], "passed": passed}
+    meta["provisional"] = not passed
+    sidecar.write_text(json.dumps(meta, indent=2, allow_nan=False) + "\n")
+    write_reports(hourly, cfg, rack_cfg, args.version, args.reports_dir, provisional=not passed)
+    print(summary.to_string())
+    if not passed:
+        print(f"SPOT CHECK FAILED: worst scaled error {worst:.3g} (tolerance "
+              f"{spec['scaled_error_max']:g}); first failures:\n{failures.head(10)}")
+    else:
+        print(f"spot check passed on {len(sample)} hours, worst scaled error {worst:.3g}")
+    return 0 if passed else 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--gate", action="store_true")
+    parser.add_argument("--spot-check", action="store_true")
+    parser.add_argument("--version", type=int)
+    parser.add_argument("--backend", choices=("python", "matlab"), default="python")
+    parser.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
+    parser.add_argument("--out-dir", type=Path)
+    parser.add_argument("--reports-dir", type=Path, default=REPORTS_DIR)
+    args = parser.parse_args(argv)
+    if not args.gate and args.version is None:
+        parser.error("--version is required unless --gate")
+    cfg, rack_cfg = load_config(ANNUAL_CONFIG), load_config()
+    weather = {s: load_weather(s, cfg, rack_cfg) for s in cfg["sites"]}
+    if args.gate:
+        return run_gate_command(cfg, rack_cfg, weather, args.out_dir or GATE_DIR)
+    if args.spot_check:
+        return run_spot_check_command(args, cfg, rack_cfg)
+    return run_full_command(args, cfg, rack_cfg, weather)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
