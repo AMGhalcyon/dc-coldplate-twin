@@ -524,3 +524,50 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
   - **Lag test (temperature):** RMSE is smallest at lag 0 at all three sites (Phoenix 1.65 K against 1.88 / 2.23 K at −1 / +1 h; Ashburn 1.21 against 1.52 / 1.59; Dublin 1.52 against 1.74 / 1.60).
 - **Days 12–13 (owner, 2026-12-18):** besides policies A and B on the 2025 ERA5 year under both humidity scenarios, run Phoenix A and B again with T_amb + 0.9 K (the mean ERA5 cold bias against PHX in the comparison window) and report the change in annual cooling energy, so the cold bias is quantified.
 - **Source limits:** the ISD service documentation was not read (endpoint and station IDs were confirmed only by the names the service returned); ERA5 and ISD papers were checked in OpenAlex but not read; the Open-Meteo citation format comes from a web search result of its licence page, which was not opened (README Sources).
+
+## D29 — Day 12: annual simulation of policies A and B
+- **Date:** 2026-12-18 (owner approved the plan and chose the fixed pump speed, the Python backend with a MATLAB spot check, the one-week gate and five additions) and 2026-12-19 (owner reviewed the first table, ordered the leakage sensitivity and decided on β; drafted with AI assistance)
+- **Scope:** SPEC §12 / P7. The baseline annual table that policy C is compared against in Week 4: policies A (Legacy, T_fws_set 18 °C) and B (Warm-water, W-class limit − 2 K) with `solve_rack` over the 2025 ERA5 year at Phoenix, Ashburn and Dublin, both workloads, both humidity scenarios. Results: `reports/annual_v1.md` and `.csv` (24 rows: policy A is one run and appears under both W-classes; the markdown shows it once, the CSV marks the copy `repeat`), `reports/annual_bias_phoenix_v1.csv`, `reports/annual_leakage_sensitivity_v1.csv`. Hourly data: `data/generated/annual_v1.parquet` (gitignored) with its sidecar. All figures are model estimates under the stated assumptions, not real-world savings.
+- **Design (owner):**
+  - **Fixed pump speed** s_tcs = 0.76 for every policy and hour (the golden-rack speed, 180 L/min at 40 °C). The flow drifts with fluid temperature: V_tcs is 173.4 L/min (A) to 181.0 L/min (B_W40), −3.7 % to +0.6 % around 180, and the table reports its mean, minimum and maximum.
+  - **Three set points are solved:** A 18 °C, B_W32 30 °C, B_W40 38 °C. 18 runs of 8760 h (157 680 solves) plus the Phoenix run with T_amb + 0.9 K (6 runs, 52 560 solves; D28); dew point and humidity are not shifted.
+  - **Humidity without extra solves.** `RH_room` enters only C2, so each hour is solved once with `RH_room_controlled`. C2 (controlled) is the solver's flag; C2 (uncontrolled) is the closed form T_tcs_sup < T_dew + 2 K (a test checks that the closed form reproduces the solver's C2 exactly in the controlled scenario).
+  - **No silent drops.** A failed hour (runaway, out_of_property_range, not_converged) stops the run (`check_complete`); no total is formed. The official run had 0 failed hours in all runs, 8760 h each.
+  - **Constraint hours are reported per run,** C1 to C7, with C2 in both scenarios and C3 for the row's W-class. C1 hours in B_W40 training are a result: SPEC's zero-violation rule applies to policy C only.
+- **Checks:**
+  - **Gate** (before the full runs): one 168 h week per site, all set points and both workloads, solved row by row: every row `ok`, V5 residual below 1e-6·P_IT, κ_max < 1, P_total = P_IT + P_cool to 1e-14. Weeks: Phoenix 2025-08-02 (hottest), Ashburn 2025-07-11 (highest dew point), Dublin 2025-01-03 (coldest). 3024 solves.
+  - **Run:** 210 240 solves in 1474 s (Python, 8 processes) on a clean tree at commit `8d07fda`.
+  - **MATLAB spot check:** 1024 hours stratified over site × set point × workload (seed 20261219): worst scaled error 2.83e-12 against the 1e-8 tolerance of V6 and D25; status, mode and every constraint flag identical. This is a sample, not a re-solve of every hour. The table was marked provisional until it passed.
+- **Annual energy, total E_IT + E_cool [MWh]:**
+
+  | | A | B_W32 | B_W40 |
+  |---|---|---|---|
+  | Phoenix training | 1077 | 1017 | 998.3 |
+  | Phoenix inference | 855.3 | 807.6 | 790.6 |
+  | Ashburn training | 1011 | 979.0 | 981.8 |
+  | Ashburn inference | 800.9 | 773.1 | 776.0 |
+  | Dublin training | 978.1 | 968.5 | 979.5 |
+  | Dublin inference | 770.9 | 764.1 | 774.1 |
+
+- **Findings** (numbers in `reports/annual_v1.md`, computed from the results):
+  - **Leakage (H2).** IT energy is higher at warmer set points and the same at every site: A to B_W32 +16.8 MWh training (+1.8 %), +14.8 inference (+2.0 %); A to B_W40 +29.7 (+3.2 %) and +26.2 (+3.6 %); the step W32 to W40 alone is +12.9 and +11.4 MWh.
+  - **W32 against W40 depends on the climate (H2, interior optimum).** Training, W40 against W32: Dublin +11.1 MWh (+1.1 %), Ashburn +2.8 (+0.3 %), Phoenix −18.6 (−1.8 %). The cooling energy W40 saves is 1.9 / 10.2 / 31.5 MWh (Dublin / Ashburn / Phoenix) against 12.9 MWh of added leakage. At Dublin B_W32 already free-cools 8723 of 8760 h and uses 13.6 MWh of cooling, so there is almost nothing left to save.
+  - **pPUE alone picks the wrong set point** in 4 of 6 cases (both workloads at Dublin and Ashburn). Dublin training: W40 has the better pPUE (1.012 against 1.014) but uses 11.1 MWh more, because the added leakage sits in the IT denominator.
+  - **T_j,max and E_IT do not depend on the site.** The plant holds T_fws_sup at the set point (CDU bypass and chiller trim, D20), so the weather reaches the cooling power but not the chips. The 370 C1 hours of B_W40 training (4.2 %, T_j,max 90.68 °C) are the same at every site: exactly the hours with u ≥ 0.986, a load effect.
+  - **C2 binds only in policy A. Controlled scenario: only at low load. Uncontrolled: at all loads.** Controlled: Ashburn inference 823 h (training 0), Phoenix inference 288 h, Dublin 1 h; mean load in those hours u = 0.49 against 0.68. At low load the CDU approach T_tcs_sup − T_fws_set shrinks (1.6 K at u ≤ 0.5, 3.0 K at u > 0.9), so T_tcs_sup falls toward the dew point + 2 K. Uncontrolled the room dew point is not capped: up to 1579 h (Ashburn inference; Ashburn training 1381 h), spread over all loads. Policy B has none in either scenario, and C3 is 0 in every row.
+  - **Phoenix cold bias (+0.9 K).** Annual cooling energy rises 4.5 to 8.6 %. The saving A − B_W32 changes by only 2 to 3 % in cooling energy (training 77.1 to 79.1 MWh) and 3 % in total energy (60.3 to 62.3 MWh); no ranking of the three set points changes, in either workload.
+- **Leakage sensitivity of the W32 against W40 ranking** (owner review). B_W32 and B_W40, training workload, all three sites, one parameter at a time moved to the bottom and the top of its D27 range (`config/annual_sensitivity.json`), every other parameter at its default. W40 minus W32 in total energy [MWh]; a negative value means W40 uses less:
+
+  | Site | default (β 0.012, f_leak 0.15) | β = 0.01 | β = 0.03 | f_leak = 0.05 | f_leak = 0.20 |
+  |---|---|---|---|---|---|
+  | Dublin | +11.1 (+1.1 %) | +8.8 (+0.9 %) | +33.0 (+3.5 %) | +2.1 (+0.2 %) | +16.0 (+1.7 %) |
+  | Ashburn | +2.8 (+0.3 %) | +0.5 (+0.05 %) | +24.9 (+2.6 %) | **−6.2 (−0.6 %)** | +7.7 (+0.8 %) |
+  | Phoenix | −18.6 (−1.8 %) | −20.9 (−2.1 %) | **+4.1 (+0.4 %)** | −27.6 (−2.7 %) | −13.6 (−1.3 %) |
+
+  - **What moves:** the cooling energy W40 saves hardly changes between variants (Dublin 1.7 to 1.9, Ashburn 9.9 to 10.2, Phoenix 30.6 to 31.7 MWh); the leakage it adds does: +4.0 / +12.9 / +17.9 MWh at f_leak 0.05 / 0.15 / 0.20 (about proportional to f_leak, as expected) and +10.7 / +12.9 / +34.8 MWh at β 0.01 / 0.012 / 0.03.
+  - **Conclusion.** Dublin: B_W32 in every variant (the smallest margin is +2.1 MWh, +0.2 %, at f_leak = 0.05). Phoenix: B_W40 in four variants, B_W32 at β = 0.03. Ashburn: B_W32 in four variants, B_W40 at f_leak = 0.05, and +0.5 MWh at β = 0.01. So the choice between W32 and W40 at Phoenix and Ashburn depends on leakage parameters that are not measured for this GPU class; only Dublin is settled within the range tested.
+  - **C1 at B_W40 grows with leakage:** 273 h at f_leak = 0.05 (T_j,max 90.31 °C), 340 at β = 0.01, 370 at the defaults (90.68 °C), 447 at f_leak = 0.20, 711 at β = 0.03 (91.91 °C). The B_W32 runs have no C1 hour.
+- **β default stays 0.012** (owner, 2026-12-19). It is not changed because (a) the reason to change it appeared together with the Phoenix result, and CLAUDE.md rule 3 forbids tuning after seeing results; (b) neither value is well grounded for a 2025 GPU: 0.012 is ASSUMED, and about 0.03 comes from two older 28 nm parts (Price et al. K20 fit and De Vogeleer et al., as recorded in `docs/assumptions.md` and D27); (c) changing it would invalidate dataset v1, D27, the EDA and these runs. β is reported as the key open uncertainty of the W32-against-W40 choice instead.
+- **Provenance** (as D25): the sidecar records the run's git commit and `git_dirty` (clean), the config and property-table hashes, the SHA-256 of `config/annual.json` (`a0bb56d5…`, identical byte for byte to the committed file) and of each site's weather CSV, the workload seed, the gate weeks, the status counts per run, wall time, backend and workers, and the spot check. The leakage sensitivity has its own entry: commit `9a92e92`, `git_dirty` false, SHA-256 of `config/annual_sensitivity.json`, 1337 s on 8 processes; its inputs are the stored hours of the main run. The sensitivity config is a separate file so that `config/annual.json` keeps the content its run recorded.
+- **Limits:** one weather year (2025), ERA5 (D28 gives the bias against airport stations), a fixed pump speed, steady-state hours with no transients, and one leakage model. The Phoenix bias run shifts temperature only. Costs use one price at every site. The sensitivity moves one leakage parameter at a time and covers the training workload only.
+- **Not changed:** the solver, its tolerances and every default. New constants are in `config/annual.json`, `config/annual_sensitivity.json` and `docs/assumptions.md`.
