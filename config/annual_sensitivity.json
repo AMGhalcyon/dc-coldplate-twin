@@ -1,0 +1,11 @@
+{
+  "_comment": "Leakage sensitivity of the W32-vs-W40 ranking (decisions.md D29; owner review 2026-12-19). Separate from annual.json so that file keeps the content its annual run recorded. The stored baseline hours of these set points are solved again with one leakage parameter at a time moved to the top or the bottom of its range in config/sensitivity.json (D27); every other parameter keeps its default. Status of the values: docs/assumptions.md.",
+  "workload": "training",
+  "setpoints": ["B_W32", "B_W40"],
+  "variants": {
+    "beta_perK=0.01": {"key": "leakage.beta_perK", "value": 0.01},
+    "beta_perK=0.03": {"key": "leakage.beta_perK", "value": 0.03},
+    "f_leak=0.05": {"key": "leakage.f_leak", "value": 0.05},
+    "f_leak=0.20": {"key": "leakage.f_leak", "value": 0.20}
+  }
+}

@@ -3,6 +3,8 @@
     python scripts/run_annual.py --gate                    # 1-week trial per site, then stop
     python scripts/run_annual.py --version 1               # full year, Python, 8 processes
     python scripts/run_annual.py --version 1 --spot-check  # MATLAB re-solve of 1024 hours
+    python scripts/run_annual.py --version 1 --leakage-sensitivity  # W32 vs W40, beta and f_leak
+    python scripts/run_annual.py --version 1 --reports     # rewrite the tables from the dataset
 
 The full run writes data/generated/annual_v{N}.parquet and its JSON sidecar, and the tables
 reports/annual_v{N}.{csv,md} and reports/annual_bias_<site>_v{N}.csv. Commit first: it refuses
@@ -20,7 +22,9 @@ from pathlib import Path
 
 import pandas as pd
 
+from dcct.annual.findings import sensitivity_table
 from dcct.annual.simulate import (
+    SENSITIVITY_CONFIG,
     annual_metadata,
     annual_summary,
     check_complete,
@@ -28,6 +32,7 @@ from dcct.annual.simulate import (
     gate_info,
     gate_plan,
     gate_weeks,
+    leakage_sensitivity,
     plan_runs,
     run_gate,
     solve_all,
@@ -37,7 +42,7 @@ from dcct.annual.simulate import (
 from dcct.annual.weather import ANNUAL_CONFIG, load_weather
 from dcct.crosscheck import compare_batches
 from dcct.data.generate import generate
-from dcct.data.io import OFFICIAL_DIR, check_official, provenance
+from dcct.data.io import OFFICIAL_DIR, check_official, file_sha256, provenance
 from dcct.physics.config import REPO_ROOT, load_config
 from dcct.physics.solve_rack import REQUIRED_INPUTS
 
@@ -51,6 +56,20 @@ def annual_paths(version: int, out_dir: Path) -> tuple[Path, Path]:
     """``annual_v{version}.parquet`` and ``.json`` in ``out_dir``."""
     stem = Path(out_dir) / f"annual_v{version}"
     return stem.with_suffix(".parquet"), stem.with_suffix(".json")
+
+
+def sensitivity_path(version: int, reports_dir: Path) -> Path:
+    """``annual_leakage_sensitivity_v{version}.csv`` in ``reports_dir``."""
+    return Path(reports_dir) / f"annual_leakage_sensitivity_v{version}.csv"
+
+
+def rewrite_reports(args: argparse.Namespace, cfg: dict, rack_cfg: dict, hourly: pd.DataFrame,
+                    provisional: bool) -> None:
+    """Write the tables and findings, with the leakage sensitivity if its CSV exists."""
+    path = sensitivity_path(args.version, args.reports_dir)
+    sens = pd.read_csv(path) if path.exists() else None
+    write_reports(hourly, cfg, rack_cfg, args.version, args.reports_dir, provisional=provisional,
+                  sensitivity=sens)
 
 
 def run_gate_command(cfg: dict, rack_cfg: dict, weather: dict, out_dir: Path) -> int:
@@ -95,7 +114,7 @@ def run_full_command(args: argparse.Namespace, cfg: dict, rack_cfg: dict, weathe
     out_dir.mkdir(parents=True, exist_ok=True)
     hourly.to_parquet(parquet, index=False)
     sidecar.write_text(json.dumps(meta, indent=2, allow_nan=False) + "\n")
-    write_reports(hourly, cfg, rack_cfg, args.version, args.reports_dir, provisional=True)
+    rewrite_reports(args, cfg, rack_cfg, hourly, provisional=True)
     print(f"{len(hourly)} hours in {wall_s:.0f} s -> {parquet}")
     print(annual_summary(hourly, cfg, rack_cfg).to_string())
     return 0
@@ -116,7 +135,7 @@ def run_spot_check_command(args: argparse.Namespace, cfg: dict, rack_cfg: dict) 
                           "tolerance": spec["scaled_error_max"], "passed": passed}
     meta["provisional"] = not passed
     sidecar.write_text(json.dumps(meta, indent=2, allow_nan=False) + "\n")
-    write_reports(hourly, cfg, rack_cfg, args.version, args.reports_dir, provisional=not passed)
+    rewrite_reports(args, cfg, rack_cfg, hourly, provisional=not passed)
     print(summary.to_string())
     if not passed:
         print(f"SPOT CHECK FAILED: worst scaled error {worst:.3g} (tolerance "
@@ -126,10 +145,41 @@ def run_spot_check_command(args: argparse.Namespace, cfg: dict, rack_cfg: dict) 
     return 0 if passed else 1
 
 
+def run_sensitivity_command(args: argparse.Namespace, cfg: dict, rack_cfg: dict) -> int:
+    """Re-solve B_W32 and B_W40 with one leakage parameter changed at a time; refresh the report."""
+    parquet, sidecar = annual_paths(args.version, args.out_dir or OFFICIAL_DIR)
+    hourly, meta = pd.read_parquet(parquet), json.loads(sidecar.read_text())
+    started, start = provenance(), time.perf_counter()
+    spec = load_config(SENSITIVITY_CONFIG)
+    sens = leakage_sensitivity(hourly, spec, rack_cfg, args.workers)
+    path = sensitivity_path(args.version, args.reports_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sens.to_csv(path, index=False)
+    meta["leakage_sensitivity"] = {
+        "csv": path.name, "provenance": started,
+        "sensitivity_config_sha256": file_sha256(SENSITIVITY_CONFIG),
+        "wall_s": round(time.perf_counter() - start), "workers": args.workers}
+    sidecar.write_text(json.dumps(meta, indent=2, allow_nan=False) + "\n")
+    rewrite_reports(args, cfg, rack_cfg, hourly, provisional=meta["provisional"])
+    with pd.option_context("display.width", 200, "display.max_columns", 30):
+        print(sensitivity_table(sens))
+    return 0
+
+
+def run_reports_command(args: argparse.Namespace, cfg: dict, rack_cfg: dict) -> int:
+    """Rewrite the tables and findings from the stored dataset (no solves)."""
+    parquet, sidecar = annual_paths(args.version, args.out_dir or OFFICIAL_DIR)
+    meta = json.loads(sidecar.read_text())
+    rewrite_reports(args, cfg, rack_cfg, pd.read_parquet(parquet), provisional=meta["provisional"])
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--gate", action="store_true")
     parser.add_argument("--spot-check", action="store_true")
+    parser.add_argument("--leakage-sensitivity", action="store_true")
+    parser.add_argument("--reports", action="store_true")
     parser.add_argument("--version", type=int)
     parser.add_argument("--backend", choices=("python", "matlab"), default="python")
     parser.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
@@ -144,6 +194,10 @@ def main(argv: list[str] | None = None) -> int:
         return run_gate_command(cfg, rack_cfg, weather, args.out_dir or GATE_DIR)
     if args.spot_check:
         return run_spot_check_command(args, cfg, rack_cfg)
+    if args.leakage_sensitivity:
+        return run_sensitivity_command(args, cfg, rack_cfg)
+    if args.reports:
+        return run_reports_command(args, cfg, rack_cfg)
     return run_full_command(args, cfg, rack_cfg, weather)
 
 

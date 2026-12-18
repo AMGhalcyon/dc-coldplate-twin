@@ -9,9 +9,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from dcct.annual import simulate
+from dcct.annual.findings import _c1_lines, findings_markdown, sensitivity_table
 from dcct.annual.simulate import (
     PROVISIONAL_NOTE,
     RUN_KEYS,
+    SENSITIVITY_CONFIG,
     annual_metadata,
     annual_summary,
     bias_delta,
@@ -20,7 +23,9 @@ from dcct.annual.simulate import (
     gate_info,
     gate_plan,
     gate_weeks,
+    leakage_sensitivity,
     plan_runs,
+    report_table,
     run_gate,
     set_points,
     solve_all,
@@ -34,6 +39,7 @@ from dcct.physics.solve_rack import FLAGS, REQUIRED_INPUTS
 
 CFG = load_config(ANNUAL_CONFIG)
 RACK = load_config()
+SENS = load_config(SENSITIVITY_CONFIG)
 
 
 def synthetic_weather(T_C, RH, start="2025-01-01") -> pd.DataFrame:
@@ -52,9 +58,20 @@ def hourly_frame(setpoint: str, n: int = 10, **columns) -> pd.DataFrame:
         "time_local": pd.date_range("2025-01-01", periods=n, freq="h"), "status": "ok",
         "T_fws_set": T_set, "P_IT_W": 100_000.0, "P_cool_W": 2_000.0, "mode": "free",
         "T_j_max": 80.0, "pPUE_cool": 1.02, "V_tcs_lpm": 180.0, "s_tcs": 0.76,
+        "u": 0.9, "T_tcs_sup": 20.0, "T_amb": 25.0, "P_total_W": 102_000.0,
         "C1": 0.0, "C2": 0.0, "C2_uncontrolled": 0.0, "C3": 0.0, "C4": 0.0, "C5": 0.0,
         "C6": 0.0, "C7": 0.0})
     return frame.assign(**columns)
+
+
+def three_runs(**policy_a) -> pd.DataFrame:
+    """Policies A, B_W32 and B_W40 of one site with round annual energies [MWh, 10 h each]:
+    IT 1000 / 1100 / 1250 and cooling 500 / 200 / 150, so W40 uses 100 MWh more than W32."""
+    runs = [hourly_frame("A", P_cool_W=50e6, P_IT_W=100e6, **policy_a),
+            hourly_frame("B_W32", P_IT_W=110e6, P_cool_W=20e6),
+            hourly_frame("B_W40", P_IT_W=125e6, P_cool_W=15e6)]
+    return (pd.concat(runs, ignore_index=True)
+            .assign(P_total_W=lambda d: d["P_IT_W"] + d["P_cool_W"]))
 
 
 # --- run table -------------------------------------------------------------------------------
@@ -309,15 +326,17 @@ def test_spot_sample_is_reproducible_and_depends_on_the_seed():
 # --- files, provenance (owner addition 5) -----------------------------------------------------
 
 def test_reports_are_provisional_until_the_spot_check_passes(tmp_path):
-    hourly = pd.concat([hourly_frame("A"), hourly_frame("B_W32"), hourly_frame("B_W40")])
-    biased = hourly_frame("A").assign(biased=True)
+    hourly = three_runs()
+    biased = three_runs().assign(biased=True)
 
     write_reports(pd.concat([hourly, biased]), CFG, RACK, 7, tmp_path, provisional=True)
     assert PROVISIONAL_NOTE in (tmp_path / "annual_v7.md").read_text()
     write_reports(pd.concat([hourly, biased]), CFG, RACK, 7, tmp_path, provisional=False)
 
-    assert PROVISIONAL_NOTE not in (tmp_path / "annual_v7.md").read_text()
-    assert len(pd.read_csv(tmp_path / "annual_v7.csv")) == 4
+    text = (tmp_path / "annual_v7.md").read_text()
+    assert PROVISIONAL_NOTE not in text
+    assert "| a | training | A | — |" in text and "| A | W40 |" not in text
+    assert len(pd.read_csv(tmp_path / "annual_v7.csv")) == 4  # the CSV keeps both A rows
     assert (tmp_path / "annual_bias_phoenix_v7.csv").exists()
 
 
@@ -338,3 +357,181 @@ def test_sidecar_records_provenance_hashes_seed_gate_weeks_and_status_counts(tmp
     assert meta["gate_weeks"] == {"phoenix": "2025-07-01 00:00:00"}
     assert meta["status_counts"] == {"phoenix/training/A/False": {"ok": 10}}
     assert meta["provisional"] is True and meta["spot_check"] is None
+
+
+# --- policy A once, findings, leakage sensitivity (owner review 2026-12-19) ----------------------
+
+def test_repeat_marks_the_copy_of_policy_a_under_the_later_class(table):
+    assert table["repeat"].to_dict() == {("A", "W32"): False, ("A", "W40"): True,
+                                         ("B", "W32"): False, ("B", "W40"): False}
+
+
+def test_report_table_shows_policy_a_once_with_a_dash(table):
+    shown = report_table(table.reset_index())
+
+    assert list(shown["policy"]) == ["A", "B", "B"]
+    assert list(shown["w_class"]) == ["—", "W32", "W40"]
+    assert "repeat" not in shown.columns
+
+
+def test_report_table_refuses_to_collapse_a_policy_a_that_depends_on_the_class(table):
+    full = table.reset_index()
+    full.loc[(full["policy"] == "A") & (full["w_class"] == "W40"), "hours_C3"] = 5
+
+    with pytest.raises(ValueError, match="differs between W-classes"):
+        report_table(full)
+
+
+def findings_of(hourly: pd.DataFrame, sens=None) -> str:
+    return findings_markdown(annual_summary(hourly, CFG, RACK), hourly, sens)
+
+
+def test_findings_give_the_leakage_of_each_step_and_the_net_of_w40_over_w32():
+    text = findings_of(three_runs())
+
+    assert "+100.0 MWh (+10.0 %) from A to B_W32 and +250.0 MWh (+25.0 %) from A to B_W40" in text
+    assert "step W32 to W40 alone is +150.0 MWh, the same at every site" in text
+    assert "a +100.0 MWh (+7.7 %)" in text
+    assert "already free-cools 10 of 10 h and uses 200.0 MWh of cooling" in text
+    assert "saves at most that (50.0 MWh), less than the 150.0 MWh of leakage" in text
+
+
+def test_findings_say_when_pue_and_total_energy_pick_different_set_points():
+    text = findings_of(three_runs())
+
+    assert "pPUE favours W40 (1.120 against 1.182), but W32 uses 100.0 MWh less in total" in text
+    assert "disagree in 1 of 1 cases" in text
+
+
+def test_findings_say_that_tj_and_e_it_are_equal_across_sites_and_c1_follows_the_load():
+    u = np.linspace(0.90, 1.0, 10)
+    exact = hourly_frame("B_W40", u=u, C1=(u >= 0.98).astype(float))
+    loose = hourly_frame("B_W40", u=u, C1=[1.0] + [0.0] * 8 + [1.0])
+
+    assert "2 h at a (20.0 % of the year)" in _c1_lines(exact)[0]
+    assert "exactly the hours with u ≥ 0.989" in _c1_lines(exact)[0]
+    assert "not only a load effect" in _c1_lines(loose)[0]
+    assert _c1_lines(hourly_frame("B_W40")) == []
+    assert "T_j,max 0 K, E_IT 0 MWh" in findings_of(three_runs())
+
+
+def test_findings_put_the_c2_hours_of_policy_a_at_low_load():
+    a = dict(u=[0.4] * 3 + [1.0] * 7, C2=[1.0] * 3 + [0.0] * 7, C2_uncontrolled=[1.0] * 10,
+             T_tcs_sup=[19.0] * 3 + [21.0] * 7)
+
+    text = findings_of(three_runs(**a))
+
+    assert ("C2 binds only in policy A; controlled: only at low load, uncontrolled: at all loads"
+            in text)
+    assert "Controlled humidity, hours:** a: training 3" in text
+    assert "Uncontrolled humidity, hours:** a: training 10." in text
+    assert "span u = 0.40 to 1.00" in text
+    assert "mean load is u = 0.40 (at most 0.40) against 0.82" in text
+    assert "(1.0 K at u ≤ 0.5, 3.0 K at u > 0.9)" in text
+    assert "Policy B has 0 C2 hours (controlled) and 0 (uncontrolled)" in text
+
+
+def biased_runs(**b32) -> pd.DataFrame:
+    shifted = three_runs().assign(biased=True, T_amb=26.0)
+    shifted["P_cool_W"] *= 1.2
+    for column, value in b32.items():
+        shifted.loc[shifted["setpoint"] == "B_W32", column] = value
+    return shifted.assign(P_total_W=lambda d: d["P_IT_W"] + d["P_cool_W"])
+
+
+def test_findings_give_the_change_of_the_savings_under_the_temperature_shift():
+    text = findings_of(pd.concat([three_runs(), biased_runs()], ignore_index=True))
+
+    assert "with T_amb +1.0 K" in text
+    assert "rises by 20.0 to 20.0 %" in text
+    assert "in cooling energy 300.0 → 360.0 MWh (+20.0 %)" in text
+    assert "in total energy 200.0 → 260.0 MWh (+30.0 %)" in text
+    assert "B_W32 < B_W40 < A without and with the shift: unchanged" in text
+
+
+def test_findings_flag_a_changed_order_of_the_set_points():
+    text = findings_of(pd.concat([three_runs(), biased_runs(P_cool_W=400e6)], ignore_index=True))
+
+    assert "CHANGED" in text
+
+
+def sens_rows(**totals) -> pd.DataFrame:
+    """``leakage_sensitivity``-shaped rows of one site: variant -> (B_W32, B_W40) totals [MWh]."""
+    return pd.DataFrame([
+        {"variant": v, "site": "s", "setpoint": sp, "E_IT_MWh": 0.0, "E_cool_MWh": 0.0,
+         "E_total_MWh": e, "T_j_max_C": 80.0, "hours_C1": 0}
+        for v, pair in totals.items() for sp, e in zip(("B_W32", "B_W40"), pair, strict=True)])
+
+
+def test_sensitivity_table_flags_a_changed_winner_and_lists_the_default_first():
+    out = sensitivity_table(sens_rows(v=(100.0, 99.0), default=(100.0, 101.0)))
+
+    assert list(out["variant"]) == ["default", "v"]
+    assert list(out["flips"]) == [False, True]
+    assert list(out["lower_total"]) == ["B_W32", "B_W40"]
+    assert out["diff_MWh"].tolist() == [1.0, -1.0]
+
+
+def test_findings_report_flipping_and_stable_rankings_and_a_missing_sensitivity():
+    hourly = three_runs()
+
+    flipped = findings_of(hourly, sens_rows(default=(100.0, 101.0), v=(100.0, 99.0)))
+    stable = findings_of(hourly, sens_rows(default=(100.0, 101.0), v=(100.0, 102.0)))
+
+    assert "flip against the default: s v (B_W40 lower)" in flipped
+    assert "s: B_W32 lower under default; B_W40 lower under v." in flipped
+    assert "No ranking flips in any variant." in stable
+    assert "Same set point wins in every variant: s." in stable
+    assert "depends on the leakage parameters: s." in flipped
+    assert "Not run" in findings_of(hourly)
+
+
+@pytest.fixture(scope="module")
+def sensitivity(solved):
+    return leakage_sensitivity(solved, SENS, RACK, workers=1)
+
+
+def test_leakage_sensitivity_solves_the_b_set_points_of_the_training_workload_again(
+        sensitivity, solved):
+    base = solved[~solved["biased"] & (solved["workload"] == "training")
+                  & solved["setpoint"].str.startswith("B")]
+
+    default = sensitivity[sensitivity["variant"] == "default"].set_index("setpoint")
+
+    assert set(sensitivity["variant"]) == {"default", *SENS["variants"]}
+    assert len(sensitivity) == 5 * 2  # default and four variants, two set points
+    assert default["E_total_MWh"].sum() == pytest.approx(base["P_total_W"].sum() * 1e-6)
+
+
+def test_the_leakage_fraction_moves_the_it_energy_both_ways_and_beta_changes_it(sensitivity):
+    e_it = sensitivity.pivot(index="setpoint", columns="variant", values="E_IT_MWh")
+
+    assert (e_it["f_leak=0.20"] > e_it["default"]).all()
+    assert (e_it["f_leak=0.05"] < e_it["default"]).all()
+    assert (e_it["beta_perK=0.03"] != e_it["default"]).all()
+    assert (e_it["beta_perK=0.01"] != e_it["default"]).all()
+
+
+def test_leakage_sensitivity_is_the_same_with_more_workers(sensitivity, solved):
+    assert leakage_sensitivity(solved, SENS, RACK, workers=2).equals(sensitivity)
+
+
+def test_leakage_sensitivity_refuses_a_failed_hour(solved, monkeypatch):
+    real = simulate.solve_rack_batch
+
+    def fails_once(chunk, cfg):
+        out = real(chunk, cfg)
+        out.loc[0, "status"] = "runaway"
+        return out
+
+    monkeypatch.setattr(simulate, "solve_rack_batch", fails_once)
+
+    with pytest.raises(RuntimeError, match="failed hours"):
+        leakage_sensitivity(solved, SENS, RACK, workers=1)
+
+
+def test_leakage_sensitivity_names_an_unknown_config_key(solved):
+    spec = {**SENS, "variants": {"x": {"key": "leakage.nope", "value": 1.0}}}
+
+    with pytest.raises(KeyError):
+        leakage_sensitivity(solved, spec, RACK, workers=1)

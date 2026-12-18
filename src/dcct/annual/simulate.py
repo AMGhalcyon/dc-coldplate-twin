@@ -15,21 +15,31 @@ raises and no annual total is formed.
 
 import itertools
 import json
+from concurrent.futures import ProcessPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+from dcct.annual.findings import MWH_PER_WH, findings_markdown, markdown_table
 from dcct.annual.weather import ANNUAL_CONFIG, WEATHER_DIR, csv_path, hour_of_day
 from dcct.annual.workload import PROFILES, workload_profile
-from dcct.data.generate import generate
+from dcct.data.generate import CHUNK_ROWS, generate
 from dcct.data.io import file_sha256, provenance
-from dcct.physics.solve_rack import FAILED_STATUS, FLAGS, REQUIRED_INPUTS, solve_rack
+from dcct.physics.solve_rack import (
+    FAILED_STATUS,
+    FLAGS,
+    REQUIRED_INPUTS,
+    solve_rack,
+    solve_rack_batch,
+)
+from dcct.sensitivity.sobol import apply_parameters
+
+SENSITIVITY_CONFIG = ANNUAL_CONFIG.with_name("annual_sensitivity.json")
 
 RUN_KEYS = ["site", "workload", "setpoint", "biased"]
 STRATA = ["site", "workload", "setpoint"]
-MWH_PER_WH = 1e-6  # one hour per row: MWh = Σ W · 1 h / 1e6
 PROVISIONAL_NOTE = ("**Provisional until the MATLAB spot check passes** "
                     "(`python scripts/run_annual.py --spot-check`).")
 FLAGS_OTHER = tuple(f for f in FLAGS if f not in ("C2", "C3"))  # C2: two scenarios; C3: per class
@@ -201,7 +211,8 @@ def annual_summary(hourly: pd.DataFrame, cfg: dict, rack_cfg: dict) -> pd.DataFr
         rack_cfg: ``reference_rack.json``.
 
     Returns:
-        DataFrame sorted by site, workload, policy, W-class.
+        DataFrame sorted by site, workload, policy, W-class. ``repeat`` is true on the copies of a
+        policy-A row under the later W-classes (same run, same numbers).
 
     Raises:
         ValueError: ``hourly`` has a failed hour (use ``check_complete`` first).
@@ -212,7 +223,8 @@ def annual_summary(hourly: pd.DataFrame, cfg: dict, rack_cfg: dict) -> pd.DataFr
     for key, g in hourly[~hourly["biased"]].groupby(STRATA, sort=False):
         policy, _, w_class = key[2].partition("_")
         classes = cfg["policies"]["w_classes"] if policy == "A" else [w_class]
-        rows += [_summary_row(g, key, w, rack_cfg) for w in classes]
+        rows += [_summary_row(g, key, w, rack_cfg) | {"repeat": i > 0}
+                 for i, w in enumerate(classes)]
     return (pd.DataFrame(rows).sort_values(["site", "workload", "policy", "w_class"])
             .reset_index(drop=True))
 
@@ -234,6 +246,66 @@ def bias_delta(hourly: pd.DataFrame) -> pd.DataFrame:
     out["dE_cool_MWh"] = out["E_cool_biased_MWh"] - out["E_cool_base_MWh"]
     out["dE_cool_pct"] = 100 * out["dE_cool_MWh"] / out["E_cool_base_MWh"]
     return out.reset_index()
+
+
+# --- leakage sensitivity -----------------------------------------------------------------------
+
+def _solve_with_cfg(table: pd.DataFrame, rack_cfg: dict, workers: int) -> pd.DataFrame:
+    """``solve_rack_batch`` on every chunk of ``table`` with ``rack_cfg`` (``generate`` uses the
+    default config only), ``workers`` chunks at a time."""
+    chunks = [table.iloc[i:i + CHUNK_ROWS] for i in range(0, len(table), CHUNK_ROWS)]
+    if workers == 1:
+        return pd.concat([solve_rack_batch(c, rack_cfg) for c in chunks], ignore_index=True)
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        parts = list(pool.map(solve_rack_batch, chunks, itertools.repeat(rack_cfg)))
+    return pd.concat(parts, ignore_index=True)
+
+
+def _site_setpoint_energies(g: pd.DataFrame) -> pd.DataFrame:
+    """Annual energies [MWh], T_j_max [°C] and C1 hours per site × set point of solved hours."""
+    grp = g.groupby(["site", "setpoint"])
+    e = grp[["P_IT_W", "P_cool_W"]].agg(_strict_sum) * MWH_PER_WH
+    return pd.DataFrame({"E_IT_MWh": e["P_IT_W"], "E_cool_MWh": e["P_cool_W"],
+                         "E_total_MWh": e["P_IT_W"] + e["P_cool_W"],
+                         "T_j_max_C": grp["T_j_max"].max(),
+                         "hours_C1": grp["C1"].sum().astype(int)}).reset_index()
+
+
+def leakage_sensitivity(hourly: pd.DataFrame, spec: dict, rack_cfg: dict, workers: int
+                        ) -> pd.DataFrame:
+    """Annual energies of the B set points with one leakage parameter changed at a time.
+
+    The stored baseline hours of ``spec["workload"]`` and ``spec["setpoints"]`` are solved
+    again with each variant's config key set to its value (leakage, E9: ``beta_perK`` β [1/K],
+    ``f_leak`` [-]; every other parameter at its default). Failed hours stop the run.
+
+    Args:
+        hourly: complete ``solve_all`` output [-].
+        spec: ``config/annual_sensitivity.json`` (``workload``, ``setpoints``, ``variants``) [-].
+        rack_cfg: ``reference_rack.json``.
+        workers: chunks solved at the same time [-].
+
+    Returns:
+        DataFrame, one row per variant (``default`` first) × site × set point: ``E_IT_MWh``,
+        ``E_cool_MWh``, ``E_total_MWh`` [MWh], ``T_j_max_C`` [°C], ``hours_C1`` [h].
+
+    Raises:
+        RuntimeError: a variant has a failed hour (``check_complete``).
+        KeyError: a variant names a config key that does not exist.
+    """
+    base = hourly[~hourly["biased"] & (hourly["workload"] == spec["workload"])
+                  & hourly["setpoint"].isin(spec["setpoints"])].reset_index(drop=True)
+    n_hours = int(base.groupby(RUN_KEYS).size().max())
+    runs = {"default": base}
+    for name, variant in spec["variants"].items():
+        one_parameter = {"parameters": [{"key": variant["key"]}]}
+        _, cfg_v = apply_parameters([variant["value"]], {}, one_parameter, rack_cfg)
+        solved = _solve_with_cfg(base[list(REQUIRED_INPUTS)], cfg_v, workers)
+        runs[name] = pd.concat([base[[*RUN_KEYS, "time_local"]], solved], axis=1)
+        check_complete(runs[name], n_hours)
+    return pd.concat([_site_setpoint_energies(g).assign(variant=name) for name, g in runs.items()]
+                     )[["variant", "site", "setpoint", "E_IT_MWh", "E_cool_MWh", "E_total_MWh",
+                        "T_j_max_C", "hours_C1"]].reset_index(drop=True)
 
 
 # --- gate week, spot check ---------------------------------------------------------------------
@@ -351,26 +423,53 @@ def spot_sample(hourly: pd.DataFrame, n: int, seed: int) -> pd.DataFrame:
 
 # --- files -------------------------------------------------------------------------------------
 
-def markdown_table(df: pd.DataFrame) -> str:
-    """GitHub-flavoured table of ``df`` (floats to 4 significant digits)."""
-    def cell(v) -> str:
-        return f"{v:.4g}" if isinstance(v, float) else str(v)
-    lines = ["| " + " | ".join(df.columns) + " |", "|" + "---|" * len(df.columns)]
-    lines += ["| " + " | ".join(cell(v) for v in row) + " |"
-              for row in df.itertuples(index=False)]
-    return "\n".join(lines)
+def report_table(table: pd.DataFrame) -> pd.DataFrame:
+    """``annual_summary`` for the Markdown report: policy A once per site and workload.
+
+    Policy A is one run, so its copies under the later W-classes are dropped and its ``w_class``
+    is shown as "—" (the CSV keeps every copy, marked ``repeat``).
+
+    Raises:
+        ValueError: a copy differs from its first row in anything but ``w_class`` (then A depends
+            on the W-class and must not be collapsed).
+    """
+    key, is_a = ["site", "workload"], table["policy"] == "A"
+    cols = [c for c in table.columns if c not in (*key, "w_class", "repeat")]
+    first = table[is_a & ~table["repeat"]].set_index(key)[cols]
+    copies = table[is_a & table["repeat"]].set_index(key)[cols]
+    if not first.loc[copies.index].equals(copies):
+        raise ValueError("report_table: policy A differs between W-classes; not collapsed")
+    shown = table[~table["repeat"]].drop(columns="repeat").copy()
+    shown.loc[shown["policy"] == "A", "w_class"] = "—"
+    return shown
 
 
 def write_reports(hourly: pd.DataFrame, cfg: dict, rack_cfg: dict, version: int,
-                  reports_dir: Path, *, provisional: bool) -> None:
-    """Annual table (CSV and Markdown) and the bias table; rewritten after the spot check."""
+                  reports_dir: Path, *, provisional: bool,
+                  sensitivity: pd.DataFrame | None = None) -> None:
+    """Annual table (CSV and Markdown), findings and the bias table; rewritten after later steps.
+
+    Args:
+        hourly: complete ``solve_all`` output [-].
+        cfg: ``config/annual.json``.
+        rack_cfg: ``reference_rack.json``.
+        version: annual run version [-].
+        reports_dir: output folder [-].
+        provisional: mark the report until the MATLAB spot check has passed [-].
+        sensitivity: ``leakage_sensitivity`` output, or None if it was not run [-].
+    """
     reports_dir.mkdir(parents=True, exist_ok=True)
     table = annual_summary(hourly, cfg, rack_cfg)
     table.to_csv(reports_dir / f"annual_v{version}.csv", index=False)
     head = (f"# Annual simulation, policies A and B (v{version})\n\n"
             "Model-estimated, under stated assumptions (SPEC §12); not a real-world saving.\n\n")
     note = PROVISIONAL_NOTE + "\n\n" if provisional else ""
-    (reports_dir / f"annual_v{version}.md").write_text(head + note + markdown_table(table) + "\n")
+    legend = ("Policy A (18 °C) is one run and does not depend on the W-class (no C3 hour under "
+              "either), so it is shown once; the CSV keeps one row per class, the copy marked "
+              "`repeat`.\n\n")
+    body = markdown_table(report_table(table)) + "\n\n" + findings_markdown(table, hourly,
+                                                                           sensitivity)
+    (reports_dir / f"annual_v{version}.md").write_text(head + note + legend + body + "\n")
     bias = bias_delta(hourly)
     bias.to_csv(reports_dir / f"annual_bias_{cfg['bias']['site']}_v{version}.csv", index=False)
 
