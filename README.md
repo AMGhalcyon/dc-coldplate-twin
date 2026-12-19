@@ -2,7 +2,7 @@
 
 Physics-based digital twin + ML surrogate + risk-aware optimizer for direct-to-chip liquid cooling of an AI rack.
 
-**Status: Week 1 checks met in both languages: V1–V9 and V13 (V7 restated for pump speed, D23); V10–V12 reported. Week 1 signed off by owner (2026-12-12).** The physics core is implemented in MATLAB (`matlab/+dcct`, the reference) and Python (`src/dcct/physics`, its twin, matching to 1e-8): cold plate (E1–E10), GPU leakage coupling, TCS hydraulics and pump, CDU, dry cooler, chiller and the closed-loop rack solver `solve_rack`. Week 2: the 32 768-row operating dataset v1 is generated and checked (D25); it lives in `data/generated/` (not committed) and is explored in `notebooks/02_eda.ipynb` (D26). The global sensitivity study ranks the eight uncertain parameters at three operating points (D27; ranges and indices in `docs/assumptions.md`). This is README v0; the full README (hero figure, key numbers) is written in Week 4.
+**Status: Week 1 checks met in both languages: V1–V9 and V13 (V7 restated for pump speed, D23); V10–V12 reported. Week 1 signed off by owner (2026-12-12).** The physics core is implemented in MATLAB (`matlab/+dcct`, the reference) and Python (`src/dcct/physics`, its twin, matching to 1e-8): cold plate (E1–E10), GPU leakage coupling, TCS hydraulics and pump, CDU, dry cooler, chiller and the closed-loop rack solver `solve_rack`. Week 2: the 32 768-row operating dataset v1 is generated and checked (D25); it lives in `data/generated/` (not committed) and is explored in `notebooks/02_eda.ipynb` (D26). The global sensitivity study ranks the eight uncertain parameters at three operating points (D27; ranges and indices in `docs/assumptions.md`). Annual energy of policies A and B at three climates is simulated (D29; results below), so Week 2 is ready for the owner's sign-off. This is README v0; the full README (hero figure, key numbers) is written in Week 4.
 
 ## Quick start
 ```bash
@@ -16,6 +16,11 @@ python scripts/v6_cross_check.py   # V6 MATLAB-vs-Python check: needs the MATLAB
 python scripts/generate_dataset.py --version 1   # 32 768-row dataset: MATLAB Engine, 8 processes, ~1.3 h (--backend python without MATLAB)
 python scripts/run_sensitivity.py                # Sobol indices and figure (D27): 30 720 solves, ~10 min on 8 processes, no MATLAB
 python scripts/download_weather.py             # ERA5 weather for the 3 climates (D28): needs network, ~10 s, cached in data/weather/ (gitignored)
+python scripts/run_annual.py --gate              # annual runs (D29): one-week trial per site first
+python scripts/run_annual.py --version 1         # 210 240 solves, ~25 min on 8 processes, no MATLAB; needs a clean git tree
+python scripts/run_annual.py --version 1 --spot-check            # MATLAB re-solve of 1024 hours, needs the MATLAB Engine
+python scripts/run_annual.py --version 1 --leakage-sensitivity   # W32 vs W40 at the ends of the D27 leakage ranges, ~22 min
+python scripts/run_annual.py --version 1 --reports               # rewrite tables and the monthly figure from the stored run
 pip install -e ".[dev,notebook]"   # only needed to run notebooks/
 PYTHONUTF8=1 jupyter execute --inplace notebooks/02_eda.ipynb   # needs the dataset; in cmd: set PYTHONUTF8=1 first
 ```
@@ -32,8 +37,34 @@ See `SPEC.md` (local only) for the project specification and `docs/` for decisio
 - `reports/figures/energy_flow_design.png`: golden rack heat balance and electrical cooling power (`scripts/golden_rack.py`)
 - `reports/figures/sobol_total_order.png`: total-order Sobol indices of T_j_max, P_total and P_cool at three operating points (SPEC §9; `scripts/run_sensitivity.py`; values in `reports/sobol_indices.csv`)
 - `reports/figures/annual_inputs.png`: monthly outdoor temperature and room humidity of the three climates against the dataset range, and one week of the two workload profiles (SPEC §12; `scripts/download_weather.py`)
+- `reports/figures/annual_monthly_energy_v1.png`: monthly cooling energy by part and IT energy added above policy A, per climate and workload, one shared y-axis, with the three bars per month named under January (SPEC §12; D29; `scripts/run_annual.py --reports`; data in `reports/annual_monthly_v1.csv`)
 - Dataset EDA, written by [`notebooks/02_eda.ipynb`](notebooks/02_eda.ipynb) (SPEC §9):
   [input coverage](reports/figures/eda_coverage.png), [feasibility at W32 and W40](reports/figures/eda_feasibility.png), [cooling modes](reports/figures/eda_modes.png), [junction temperature](reports/figures/eda_junction_temperature.png), [cooling power](reports/figures/eda_cooling_power.png)
+
+## Annual results (policies A and B)
+
+One ERA5 year (2025) at three climates, solved hour by hour with the steady-state rack solver (210 240 solves, no failed hour; a MATLAB re-solve of 1024 stratified hours agrees to 2.8e-12 against the 1e-8 tolerance). Policy A holds the facility water at 18 °C; policy B at the W-class limit minus 2 K (B_W32 30 °C, B_W40 38 °C). Pump speed is fixed at s_tcs = 0.76. All values are model-estimated, under stated assumptions (D14, D27, D28, D29), not measurements.
+
+![Monthly energy above policy A's IT](reports/figures/annual_monthly_energy_v1.png)
+
+Total annual energy, IT + cooling [MWh] (`reports/annual_v1.csv`):
+
+| Site | Workload | A | B_W32 | B_W40 |
+|---|---|---|---|---|
+| Phoenix | inference | 855.3 | 807.6 | 790.6 |
+| Phoenix | training | 1077.2 | 1016.9 | 998.3 |
+| Ashburn | inference | 800.9 | 773.1 | 776.0 |
+| Ashburn | training | 1010.8 | 979.0 | 981.8 |
+| Dublin | inference | 770.9 | 764.1 | 774.1 |
+| Dublin | training | 978.1 | 968.5 | 979.5 |
+
+- **H1 holds: warm water removes most chiller hours in Dublin and Ashburn.** Training chiller hours, A to B_W32 to B_W40: Dublin 4283 to 37 to 0, Ashburn 5203 to 1812 to 186 (Phoenix 7771 to 4618 to 2421). Chiller energy falls faster than the hours (Ashburn W32: −65 % hours, −91 % energy).
+- **W32 against W40 depends on the climate.** W40 saves cooling energy but adds IT leakage (+12.9 MWh training against W32). Training, W40 minus W32 in total energy: Dublin +11.1 MWh, Ashburn +2.8 MWh, Phoenix −18.6 MWh. The choice at Phoenix and Ashburn flips within the D27 range of the leakage parameters, which are not measured for this GPU class; only Dublin favours W32 in every variant.
+- **pPUE alone picks the wrong set point** in 4 of 6 site × workload cases: the leakage added by warmer water sits in the IT denominator.
+- **B_W40 breaks the junction limit C1 for 370 h (4.2 %) in training,** in the hours with u ≥ 0.986, at every site; policy B at W32 has none. Policy C (Week 4) must have zero.
+- **A Phoenix cold bias of 0.9 K** in ERA5 raises cooling energy by 4.5 to 8.6 % and changes no ranking of the set points.
+
+Details, the checks and the leakage sensitivity: `reports/annual_v1.md`, `docs/decisions.md` D29. The monthly figure stacks energy above policy A's IT (D29), not the full IT energy.
 
 ## Validation status (SPEC §8)
 Detail, evidence and caveats are in `docs/validation.md`.
@@ -82,7 +113,8 @@ Detail, evidence and caveats are in `docs/validation.md`.
 - **The golden rack needs a small chiller trim.** The dry cooler is sized for exactly 120 kW, but the solved load including pump heat is 120.86 kW, so the design point runs in `partial` mode with a 301 W trim (16 W electrical) (D20).
 - **Fan speed is not traded against the chiller.** Only at full fan does the dispatch compare "full fan plus trim" with "chiller alone" and take the cheaper (D22), which keeps cooling power continuous there. At very low load the partial window vanishes and the switch from free cooling to chiller-only drops P_cool in a step (−1.3 kW at u = 0). The reason is the Carnot-fraction chiller COP, which is optimistic at low lift.
 - **Faster TCS pumping can raise T_j at low load, and the model probably overstates this.** Q_other (8.4 kW) is added to the TCS return with no flow of its own (SPEC §4 lumping), so the loop's heat per unit flow exceeds a GPU's. When the CDU is also water-side limited, T_j_max has a minimum in s_tcs instead of falling all the way (`docs/physics.md` §6, `docs/decisions.md` D23).
-- **Annual weather is one ERA5 year on a 25 km grid, and room humidity is derived, not measured.** Against airport stations (1 Jan–25 Aug 2025; the station data ends there) ERA5 is 0.9 K cooler on average at Phoenix with about 5 % fewer hours above 35 °C, so Phoenix cooling energy is likely slightly optimistic (the bias may partly be the airport's urban heat island; Days 12–13 quantify it with T_amb + 0.9 K); the Dublin cell is 19 km from the airport. Room humidity enters only the dew-point check C2, in two scenarios: uncontrolled (room dew point = outdoor dew point, primary) and controlled (RH capped at 0.70). Only high humidity matters: with the cap C2 can bind only where T_tcs_sup is below 20.2 °C (policy A at low load), and never in policy B. T_amb outside the dataset range (−10 to 45 °C) occurs for 38 h at Phoenix and 32 h at Ashburn: surrogate extrapolation in Week 4 (`docs/decisions.md` D28).
+- **The annual results depend on the leakage parameters and on a fixed pump speed.** β and f_leak are not measured for this GPU class (D27 ranges 0.01–0.03 and 0.05–0.20); moving one to the end of its range flips the W32 against W40 ranking at Phoenix (β = 0.03) and Ashburn (f_leak = 0.05) but not at Dublin (D29). Pump speed is held at s_tcs = 0.76 in every hour and policy, so the table does not include any saving from slowing the pump, and hours are steady state with no transients.
+- **Annual weather is one ERA5 year on a 25 km grid, and room humidity is derived, not measured.** Against airport stations (1 Jan–25 Aug 2025; the station data ends there) ERA5 is 0.9 K cooler on average at Phoenix with about 5 % fewer hours above 35 °C, so Phoenix cooling energy is likely slightly optimistic (the bias may partly be the airport's urban heat island; the T_amb + 0.9 K run raises Phoenix cooling energy by 4.5 to 8.6 % and changes no ranking of the set points, D29); the Dublin cell is 19 km from the airport. Room humidity enters only the dew-point check C2, in two scenarios: uncontrolled (room dew point = outdoor dew point, primary) and controlled (RH capped at 0.70). Only high humidity matters: with the cap C2 can bind only where T_tcs_sup is below 20.2 °C (policy A at low load), and never in policy B. T_amb outside the dataset range (−10 to 45 °C) occurs for 38 h at Phoenix and 32 h at Ashburn: surrogate extrapolation in Week 4 (`docs/decisions.md` D28).
 
 ## Sources
 - Shah, R.K., London, A.L. (1978). *Laminar Flow Forced Convection in Ducts*. Advances in Heat Transfer, Suppl. 1. Academic Press. doi:10.1016/C2013-0-06152-X. Rectangular-duct f·Re, Nu_H1 and Hagenbach factor (E3, E10).

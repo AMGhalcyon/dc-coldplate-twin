@@ -94,3 +94,30 @@ One leakage parameter at a time moved to the top and to the bottom of its range 
 - Rankings that flip against the default: ashburn f_leak=0.05 (B_W40 lower); phoenix beta_perK=0.03 (B_W32 lower).
 - **Lower total energy, by site:** ashburn: B_W32 lower under default, beta_perK=0.01, beta_perK=0.03, f_leak=0.20; B_W40 lower under f_leak=0.05. dublin: B_W32 lower under default, beta_perK=0.01, beta_perK=0.03, f_leak=0.05, f_leak=0.20. phoenix: B_W32 lower under beta_perK=0.03; B_W40 lower under default, beta_perK=0.01, f_leak=0.05, f_leak=0.20.
 - Same set point wins in every variant: dublin. The winner depends on the leakage parameters: ashburn, phoenix.
+
+### 7. Chiller hours and chiller energy (H1)
+
+A chiller hour is any hour not in free-cooling mode (partial or chiller). Phoenix is listed but is not part of H1.
+
+| site | workload | setpoint | chiller_hours | chiller_MWh | chiller_hours_vs_A_pct | chiller_MWh_vs_A_pct |
+|---|---|---|---|---|---|---|
+| ashburn | inference | A | 4882 | 43.21 | 0 | 0 |
+| ashburn | inference | B_W32 | 1469 | 3.898 | -69.91 | -90.98 |
+| ashburn | inference | B_W40 | 175 | 0.1449 | -96.42 | -99.66 |
+| ashburn | training | A | 5203 | 47.6 | 0 | 0 |
+| ashburn | training | B_W32 | 1812 | 4.32 | -65.17 | -90.92 |
+| ashburn | training | B_W40 | 186 | 0.15 | -96.43 | -99.68 |
+| dublin | inference | A | 3479 | 8.825 | 0 | 0 |
+| dublin | inference | B_W32 | 32 | 0.02133 | -99.08 | -99.76 |
+| dublin | inference | B_W40 | 0 | 0 | -100 | -100 |
+| dublin | training | A | 4283 | 10.89 | 0 | 0 |
+| dublin | training | B_W32 | 37 | 0.02186 | -99.14 | -99.8 |
+| dublin | training | B_W40 | 0 | 0 | -100 | -100 |
+| phoenix | inference | A | 7348 | 99.09 | 0 | 0 |
+| phoenix | inference | B_W32 | 4334 | 34.57 | -41.02 | -65.11 |
+| phoenix | inference | B_W40 | 2070 | 8.331 | -71.83 | -91.59 |
+| phoenix | training | A | 7771 | 116.1 | 0 | 0 |
+| phoenix | training | B_W32 | 4618 | 37.34 | -40.57 | -67.83 |
+| phoenix | training | B_W40 | 2421 | 9.11 | -68.85 | -92.15 |
+
+- **H1 as written in SPEC:** "warm-water operation (W32/W40) removes most chiller hours in Dublin and Ashburn". Read as: more than 50 % of policy A's chiller hours removed. It holds in 8 of 8 cases (Dublin and Ashburn, both workloads, B_W32 and B_W40).

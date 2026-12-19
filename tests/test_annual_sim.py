@@ -10,7 +10,8 @@ import pandas as pd
 import pytest
 
 from dcct.annual import simulate
-from dcct.annual.findings import _c1_lines, findings_markdown, sensitivity_table
+from dcct.annual.findings import _c1_lines, chiller_table, findings_markdown, sensitivity_table
+from dcct.annual.report import COMPONENTS, monthly_energy, plot_monthly_energy, write_monthly_csv
 from dcct.annual.simulate import (
     PROVISIONAL_NOTE,
     RUN_KEYS,
@@ -59,6 +60,7 @@ def hourly_frame(setpoint: str, n: int = 10, **columns) -> pd.DataFrame:
         "T_fws_set": T_set, "P_IT_W": 100_000.0, "P_cool_W": 2_000.0, "mode": "free",
         "T_j_max": 80.0, "pPUE_cool": 1.02, "V_tcs_lpm": 180.0, "s_tcs": 0.76,
         "u": 0.9, "T_tcs_sup": 20.0, "T_amb": 25.0, "P_total_W": 102_000.0,
+        "W_pump_tcs_W": 500.0, "W_pump_fws_W": 600.0, "W_fan_W": 200.0, "W_chiller_W": 700.0,
         "C1": 0.0, "C2": 0.0, "C2_uncontrolled": 0.0, "C3": 0.0, "C4": 0.0, "C5": 0.0,
         "C6": 0.0, "C7": 0.0})
     return frame.assign(**columns)
@@ -66,12 +68,15 @@ def hourly_frame(setpoint: str, n: int = 10, **columns) -> pd.DataFrame:
 
 def three_runs(**policy_a) -> pd.DataFrame:
     """Policies A, B_W32 and B_W40 of one site with round annual energies [MWh, 10 h each]:
-    IT 1000 / 1100 / 1250 and cooling 500 / 200 / 150, so W40 uses 100 MWh more than W32."""
+    IT 1000 / 1100 / 1250 and cooling 500 / 200 / 150, so W40 uses 100 MWh more than W32.
+    Pumps 30 and fans 50 MWh in every run; the chiller is the rest of the cooling."""
     runs = [hourly_frame("A", P_cool_W=50e6, P_IT_W=100e6, **policy_a),
             hourly_frame("B_W32", P_IT_W=110e6, P_cool_W=20e6),
             hourly_frame("B_W40", P_IT_W=125e6, P_cool_W=15e6)]
     return (pd.concat(runs, ignore_index=True)
-            .assign(P_total_W=lambda d: d["P_IT_W"] + d["P_cool_W"]))
+            .assign(P_total_W=lambda d: d["P_IT_W"] + d["P_cool_W"], W_pump_tcs_W=1e6,
+                    W_pump_fws_W=2e6, W_fan_W=5e6,
+                    W_chiller_W=lambda d: d["P_cool_W"] - 8e6))
 
 
 # --- run table -------------------------------------------------------------------------------
@@ -535,3 +540,143 @@ def test_leakage_sensitivity_names_an_unknown_config_key(solved):
 
     with pytest.raises(KeyError):
         leakage_sensitivity(solved, spec, RACK, workers=1)
+
+
+# --- monthly energy figure and H1 (Day 13; decisions.md D29) ------------------------------------
+
+def test_monthly_energy_components_add_up_to_cooling_plus_the_added_leakage():
+    out = monthly_energy(three_runs()).set_index("setpoint")
+
+    assert out.loc["A", "pumps_MWh"] == pytest.approx(30.0)      # 10 h × 3 MW
+    assert out.loc["A", "fans_MWh"] == pytest.approx(50.0)       # 10 h × 5 MW
+    assert out.loc["B_W32", "chiller_MWh"] == pytest.approx(120.0)  # (20 − 8) MW × 10 h
+    total = out[[f"{c}_MWh" for c in COMPONENTS]].sum(axis=1)
+    assert total["A"] == pytest.approx(500.0)       # cooling only: A is the baseline
+    assert total["B_W32"] == pytest.approx(200.0 + 100.0)   # cooling + 100 MWh more IT than A
+    assert total["B_W40"] == pytest.approx(150.0 + 250.0)
+
+
+def test_added_leakage_is_zero_for_policy_a_and_the_it_difference_for_b():
+    out = monthly_energy(three_runs()).set_index("setpoint")["added_leakage_MWh"]
+
+    assert out["A"] == 0.0
+    assert out["B_W32"] == pytest.approx(100.0) and out["B_W40"] == pytest.approx(250.0)
+
+
+def test_stack_height_difference_between_set_points_is_the_total_energy_difference():
+    hourly = three_runs()
+    stacks = monthly_energy(hourly).set_index("setpoint")[[f"{c}_MWh" for c in COMPONENTS]]
+    totals = hourly.groupby("setpoint")["P_total_W"].sum() * 1e-6
+
+    assert stacks.sum(axis=1)["B_W40"] - stacks.sum(axis=1)["B_W32"] == pytest.approx(
+        totals["B_W40"] - totals["B_W32"])
+
+
+def test_monthly_energy_splits_the_hours_by_month():
+    january_hours = 31 * 24
+    out = monthly_energy(hourly_frame("A", n=january_hours + 56)).set_index("month")
+
+    assert list(out.index) == [1, 2]
+    assert out.loc[1, "pumps_MWh"] == pytest.approx(january_hours * 1100e-6)
+    assert out.loc[2, "pumps_MWh"] == pytest.approx(56 * 1100e-6)
+
+
+def test_monthly_energy_leaves_out_the_bias_runs_and_refuses_failed_hours():
+    both = pd.concat([three_runs(), biased_runs()], ignore_index=True)
+
+    assert monthly_energy(both).equals(monthly_energy(three_runs()))
+    with pytest.raises(ValueError, match="failed hours"):
+        monthly_energy(three_runs().assign(status="runaway"))
+
+
+def twelve_sites(scale: float = 1.0) -> pd.DataFrame:
+    """Monthly energies for two sites × two workloads, the second site at ``scale``."""
+    frames = [three_runs().assign(site=site, workload=workload)
+              .assign(W_chiller_W=lambda d, s=s: d["W_chiller_W"] * s)
+              for site, s in (("phoenix", 1.0), ("dublin", scale))
+              for workload in ("training", "inference")]
+    return monthly_energy(pd.concat(frames, ignore_index=True))
+
+
+def test_figure_is_written_with_one_shared_y_axis_and_states_its_baseline(tmp_path):
+    path = tmp_path / "figures" / "monthly.png"
+
+    fig = plot_monthly_energy(twelve_sites(0.5), CFG, path, "annual_monthly_v1.csv")
+
+    assert path.stat().st_size > 0
+    limits = {ax.get_ylim() for ax in fig.axes if ax.get_visible() and ax.has_data()}
+    assert len(limits) == 1
+    tallest = twelve_sites(0.5).filter(like="_MWh").sum(axis=1).max()
+    assert next(iter(limits))[1] >= tallest
+    caption = " ".join(t.get_text() for t in fig.texts)
+    assert "Energy above policy A's IT; A's added leakage is 0 by definition" in caption
+    assert "left to right: A, B_W32, B_W40" in caption
+    assert "Data: annual_monthly_v1.csv" in caption
+
+
+def test_every_panel_names_the_bar_order_under_the_first_month(tmp_path):
+    fig = plot_monthly_energy(twelve_sites(), CFG, tmp_path / "m.png", "m.csv")
+
+    panels = [ax for ax in fig.axes if ax.has_data()]
+    assert len(panels) == 4
+    for ax in panels:
+        assert [t.get_text() for t in ax.texts] == ["A · W32 · W40"]
+        assert ax.texts[0].get_position()[0] == 0.6  # left edge of the first January bar
+
+
+def test_figure_refuses_a_negative_stack_part(tmp_path):
+    monthly = twelve_sites().assign(added_leakage_MWh=-1.0)
+
+    with pytest.raises(ValueError, match="negative"):
+        plot_monthly_energy(monthly, CFG, tmp_path / "x.png", "x.csv")
+
+
+def chiller_runs(site: str, chiller_hours: dict[str, int], workload="training") -> pd.DataFrame:
+    """Ten-hour runs of one site: the given number of chiller hours (1 MW each) per set point."""
+    frames = []
+    for setpoint, k in chiller_hours.items():
+        modes = ["partial"] * k + ["free"] * (10 - k)
+        frames.append(hourly_frame(setpoint, site=site, workload=workload, mode=modes,
+                                   W_chiller_W=[1e6] * k + [0.0] * (10 - k)))
+    return pd.concat(frames, ignore_index=True)
+
+
+def test_chiller_table_gives_hours_energy_and_the_change_against_policy_a():
+    out = chiller_table(chiller_runs("dublin", {"A": 8, "B_W32": 2, "B_W40": 0})
+                        ).set_index("setpoint")
+
+    assert list(out["chiller_hours"]) == [8, 2, 0]
+    assert list(out["chiller_MWh"]) == [8.0, 2.0, 0.0]
+    assert out.loc["B_W32", "chiller_hours_vs_A_pct"] == pytest.approx(-75.0)
+    assert out.loc["B_W40", "chiller_MWh_vs_A_pct"] == pytest.approx(-100.0)
+    assert out.loc["A", "chiller_hours_vs_A_pct"] == 0.0
+
+
+def test_h1_is_judged_as_more_than_half_of_policy_a_hours_for_dublin_and_ashburn_only():
+    hourly = pd.concat([chiller_runs("dublin", {"A": 10, "B_W32": 5, "B_W40": 4}),
+                        chiller_runs("phoenix", {"A": 10, "B_W32": 10, "B_W40": 9})],
+                       ignore_index=True)
+
+    text = findings_of(hourly)
+
+    assert ('"warm-water operation (W32/W40) removes most chiller hours in Dublin and Ashburn"'
+            in text)
+    assert "### 7. Chiller hours and chiller energy (H1)" in text
+    assert "holds in 1 of 2 cases" in text                 # phoenix is not counted
+    assert "dublin training B_W32 (50.0 % of policy A's chiller hours removed)" in text
+    assert "phoenix training B_W32 (" not in text
+
+
+def test_monthly_csv_has_one_row_per_run_and_month_and_the_policy_names(tmp_path):
+    path = tmp_path / "out" / "monthly.csv"
+    monthly = twelve_sites()
+
+    write_monthly_csv(monthly, path)
+
+    table = pd.read_csv(path)
+    assert list(table.columns) == ["site", "workload", "policy", "month", "pumps_MWh", "fans_MWh",
+                                   "chiller_MWh", "added_leakage_MWh"]
+    assert len(table) == 2 * 2 * 3 * 1  # the test runs fall in one month
+    assert set(table["policy"]) == {"A", "B_W32", "B_W40"}
+    assert table.drop(columns=["site", "workload", "policy"]).to_numpy() == pytest.approx(
+        monthly.drop(columns=["site", "workload", "setpoint"]).to_numpy())

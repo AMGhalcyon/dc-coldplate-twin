@@ -10,6 +10,9 @@ import numpy as np
 import pandas as pd
 
 MWH_PER_WH = 1e-6  # one hour per row: MWh = Σ W · 1 h / 1e6
+H1_QUOTE = "warm-water operation (W32/W40) removes most chiller hours in Dublin and Ashburn"
+H1_SITES = ("dublin", "ashburn")  # the sites H1 names (SPEC §16)
+H1_MOST = 0.5  # "most" is read as more than this share of policy A's chiller hours removed
 
 
 def markdown_table(df: pd.DataFrame) -> str:
@@ -283,6 +286,52 @@ def _sensitivity_section(sens: pd.DataFrame | None) -> str:
         f"depends on the leakage parameters: {', '.join(varies) or 'none'}."])
 
 
+# --- 7: chiller hours and energy (H1) -------------------------------------------------------------
+
+def chiller_table(hourly: pd.DataFrame) -> pd.DataFrame:
+    """Chiller hours and chiller energy of every baseline run, and their change against policy A.
+
+    A chiller hour is any hour not in ``free`` mode (``partial`` or ``chiller``).
+
+    Args:
+        hourly: complete ``solve_all`` output; the bias runs are left out [-].
+
+    Returns:
+        DataFrame, one row per site × workload × set point: ``chiller_hours`` [h],
+        ``chiller_MWh`` [MWh] and ``chiller_hours_vs_A_pct``, ``chiller_MWh_vs_A_pct`` [%] (0 for A;
+        NaN or inf where policy A has none).
+    """
+    b = hourly[~hourly["biased"]].assign(_chiller=lambda d: d["mode"] != "free")
+    g = b.groupby(["site", "workload", "setpoint"])
+    out = pd.DataFrame({"chiller_hours": g["_chiller"].sum().astype(int),
+                        "chiller_MWh": g["W_chiller_W"].sum() * MWH_PER_WH}).reset_index()
+    ref = out[out["setpoint"] == "A"].set_index(["site", "workload"])
+    key = pd.MultiIndex.from_frame(out[["site", "workload"]])
+    for column in ("chiller_hours", "chiller_MWh"):
+        out[f"{column}_vs_A_pct"] = 100 * (out[column] / ref[column].reindex(key).set_axis(
+            out.index) - 1)
+    return out
+
+
+def _chiller_section(hourly: pd.DataFrame) -> str:
+    table = chiller_table(hourly)
+    cases = table[table["site"].isin(H1_SITES) & table["setpoint"].str.startswith("B")]
+    removed = -cases["chiller_hours_vs_A_pct"] / 100
+    failed = cases[~(removed > H1_MOST)]
+    verdict = (f"- **H1 as written in SPEC:** \"{H1_QUOTE}\". Read as: more than "
+               f"{100 * H1_MOST:.0f} % of policy A's chiller hours removed. It holds in "
+               f"{len(cases) - len(failed)} of {len(cases)} cases (Dublin and Ashburn, both "
+               "workloads, B_W32 and B_W40).")
+    if len(failed):
+        verdict += " Does not hold: " + "; ".join(
+            f"{r.site} {r.workload} {r.setpoint} ({-r.chiller_hours_vs_A_pct:.1f} % of policy A's "
+            "chiller hours removed)" for r in failed.itertuples()) + "."
+    return "\n".join([
+        "### 7. Chiller hours and chiller energy (H1)", "",
+        "A chiller hour is any hour not in free-cooling mode (partial or chiller). Phoenix is "
+        "listed but is not part of H1.", "", markdown_table(table), "", verdict])
+
+
 def findings_markdown(table: pd.DataFrame, hourly: pd.DataFrame,
                       sensitivity: pd.DataFrame | None = None) -> str:
     """The findings sections of the annual report, with every number computed.
@@ -293,10 +342,11 @@ def findings_markdown(table: pd.DataFrame, hourly: pd.DataFrame,
         sensitivity: ``leakage_sensitivity`` output, or None [-].
 
     Returns:
-        Markdown: warm-water step and leakage, pPUE, site independence and C1, C2, the bias run
-        and the leakage sensitivity.
+        Markdown: warm-water step and leakage, pPUE, site independence and C1, C2, the bias run,
+        the leakage sensitivity and the chiller hours (H1).
     """
     b = hourly[~hourly["biased"]]
     sections = [_leakage_section(table), _pue_section(table), _constant_section(table, b),
-                _c2_section(table, b), _bias_section(hourly), _sensitivity_section(sensitivity)]
+                _c2_section(table, b), _bias_section(hourly), _sensitivity_section(sensitivity),
+                _chiller_section(hourly)]
     return "## Findings (model-estimated)\n\n" + "\n\n".join(s for s in sections if s)

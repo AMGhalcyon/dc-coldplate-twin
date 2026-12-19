@@ -4,11 +4,13 @@
     python scripts/run_annual.py --version 1               # full year, Python, 8 processes
     python scripts/run_annual.py --version 1 --spot-check  # MATLAB re-solve of 1024 hours
     python scripts/run_annual.py --version 1 --leakage-sensitivity  # W32 vs W40, beta and f_leak
-    python scripts/run_annual.py --version 1 --reports     # rewrite the tables from the dataset
+    python scripts/run_annual.py --version 1 --reports     # rewrite tables, figure from dataset
 
 The full run writes data/generated/annual_v{N}.parquet and its JSON sidecar, and the tables
-reports/annual_v{N}.{csv,md} and reports/annual_bias_<site>_v{N}.csv. Commit first: it refuses
-data/generated/ with uncommitted changes (trial runs: --out-dir). The tables stay "provisional"
+reports/annual_v{N}.{csv,md}, reports/annual_bias_<site>_v{N}.csv and the monthly energy
+figure reports/figures/annual_monthly_energy_v{N}.png with its data
+reports/annual_monthly_v{N}.csv. Commit first: it refuses data/generated/ with uncommitted
+changes (trial runs: --out-dir). The tables stay "provisional"
 until --spot-check passes: 1024 hours stratified over site x set point x workload are solved again
 in MATLAB and must agree with the stored results (scaled error, as in D25). A failed hour in any
 run stops the run; nothing is written and no total is formed.
@@ -23,6 +25,7 @@ from pathlib import Path
 import pandas as pd
 
 from dcct.annual.findings import sensitivity_table
+from dcct.annual.report import monthly_energy, plot_monthly_energy, write_monthly_csv
 from dcct.annual.simulate import (
     SENSITIVITY_CONFIG,
     annual_metadata,
@@ -65,11 +68,16 @@ def sensitivity_path(version: int, reports_dir: Path) -> Path:
 
 def rewrite_reports(args: argparse.Namespace, cfg: dict, rack_cfg: dict, hourly: pd.DataFrame,
                     provisional: bool) -> None:
-    """Write the tables and findings, with the leakage sensitivity if its CSV exists."""
+    """Write tables, findings and monthly figure, with the leakage sensitivity if its CSV exists."""
     path = sensitivity_path(args.version, args.reports_dir)
     sens = pd.read_csv(path) if path.exists() else None
     write_reports(hourly, cfg, rack_cfg, args.version, args.reports_dir, provisional=provisional,
                   sensitivity=sens)
+    figure = Path(args.reports_dir) / "figures" / f"annual_monthly_energy_v{args.version}.png"
+    monthly = monthly_energy(hourly)
+    csv = Path(args.reports_dir) / f"annual_monthly_v{args.version}.csv"
+    write_monthly_csv(monthly, csv)
+    plot_monthly_energy(monthly, cfg, figure, csv.name)
 
 
 def run_gate_command(cfg: dict, rack_cfg: dict, weather: dict, out_dir: Path) -> int:
