@@ -1,0 +1,18 @@
+{
+  "dataset_version": 1,
+  "seed": 20261220,
+  "z": 1.645,
+  "boundary_band_K": 2.0,
+  "alphas": [0.0001, 0.001, 0.01, 0.1, 1.0, 10.0, 100.0],
+  "design_plate_flow_lpm": 2.0,
+  "targets": ["T_j_max", "T_tcs_sup", "T_tcs_ret", "P_IT_W", "W_pump_tcs_W", "W_fan_W",
+              "W_chiller_W", "V_tcs_lpm", "Re_max"],
+  "splits": {
+    "random": {"train": 0.70, "val": 0.15},
+    "extrap_T_amb": {"column": "T_amb", "val_from": 29.0, "test_from": 35.0,
+                     "edge_belongs_to_upper_set": true},
+    "extrap_u": {"column": "u", "val_from": 0.8, "test_from": 0.9,
+                 "edge_belongs_to_upper_set": false},
+    "topology": {"column": "gpus_in_series", "test_value": 2, "val_share": 0.15}
+  }
+}

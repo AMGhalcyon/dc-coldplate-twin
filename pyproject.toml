@@ -19,12 +19,15 @@ dependencies = [
     "CoolProp",
     "matplotlib",
     "SALib",
+    # Day 14 (D31): core, so CI runs the surrogate tests. A saved joblib model only loads in the
+    # scikit-learn version that wrote it, so the range is narrow and every model sidecar records
+    # the exact version.
+    "scikit-learn>=1.9,<1.10",
 ]
 
 [project.optional-dependencies]
 # Week 3 (surrogate, UQ).
 ml = [
-    "scikit-learn",
     "xgboost",
     "torch",
     "optuna",

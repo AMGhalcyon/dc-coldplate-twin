@@ -1,0 +1,165 @@
+"""Surrogate models: ridge on 2nd-order polynomial features, the closed-form FWS pump power and
+model files (SPEC §10; decisions.md D31).
+
+A saved model is a joblib file plus a JSON sidecar with the versions that wrote it. joblib files
+only load in the scikit-learn version that wrote them (and run arbitrary code on load), so
+``load_model`` checks the sidecar first and refuses a different version. The Week 4 app must run
+the version recorded there and load only models from this repository.
+"""
+
+import json
+import platform
+from importlib.metadata import version as package_version
+from pathlib import Path
+
+import joblib
+import numpy as np
+import pandas as pd
+import sklearn
+from sklearn.linear_model import Ridge
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.preprocessing import PolynomialFeatures, StandardScaler
+
+from dcct.physics.hydraulics import lpm_to_m3s
+from dcct.physics.pump import fws_operating_point, size_fws_pump
+from dcct.surrogate.features import FEATURE_COLUMNS, build_features
+
+POLY_DEGREE = 2  # SPEC §10 baseline 1: ridge on 2nd-order polynomial features
+SIDECAR_PACKAGES = ("scikit-learn", "numpy", "scipy", "pandas", "joblib")
+PARTS_OF_P_TOTAL = ("P_IT_W", "W_pump_tcs_W", "W_pump_fws_W", "W_fan_W", "W_chiller_W")
+
+
+def ridge_pipeline(alpha: float) -> Pipeline:
+    """Scale, 2nd-order polynomial expansion, scale again, ridge (SPEC §10; D31).
+
+    Args:
+        alpha: L2 penalty on the scaled polynomial terms [-].
+    """
+    return make_pipeline(StandardScaler(), PolynomialFeatures(POLY_DEGREE, include_bias=False),
+                         StandardScaler(), Ridge(alpha=alpha))
+
+
+def tune_alphas(features_train: pd.DataFrame, Y_train: pd.DataFrame,
+                features_val: pd.DataFrame, Y_val: pd.DataFrame, alphas: list[float],
+                targets: list[str]) -> dict[str, float]:
+    """The alpha with the lowest validation RMSE, per target (rule 8: no test rows).
+
+    Args:
+        features_train, features_val: ``build_features`` rows [-].
+        Y_train, Y_val: solver rows with a column per target [unit of the target].
+        alphas: candidate penalties [-]; the first of equal scores wins.
+        targets: columns to fit [-].
+
+    Returns:
+        {target: alpha}.
+    """
+    Xt, Xv = (f[list(FEATURE_COLUMNS)].to_numpy(float) for f in (features_train, features_val))
+    best = {}
+    for target in targets:
+        yt, yv = Y_train[target].to_numpy(float), Y_val[target].to_numpy(float)
+        rmse = [np.sqrt(np.mean((ridge_pipeline(a).fit(Xt, yt).predict(Xv) - yv) ** 2))
+                for a in alphas]
+        best[target] = alphas[int(np.argmin(rmse))]
+    return best
+
+
+class RidgeSurrogate:
+    """One ridge pipeline per target on ``FEATURE_COLUMNS``; unpickling needs this module."""
+
+    def __init__(self, alphas: dict[str, float]):
+        self.alphas = dict(alphas)
+        self.targets = tuple(self.alphas)
+        self.feature_columns = FEATURE_COLUMNS
+        self.pipelines: dict[str, Pipeline] = {}
+
+    def fit(self, features: pd.DataFrame, Y: pd.DataFrame) -> "RidgeSurrogate":
+        """Fit every target on solved rows.
+
+        Args:
+            features: ``build_features`` rows [-].
+            Y: solver rows with a column per target [unit of the target], no NaN.
+        """
+        X = features[list(self.feature_columns)].to_numpy(float)
+        self.pipelines = {t: ridge_pipeline(a).fit(X, Y[t].to_numpy(float))
+                          for t, a in self.alphas.items()}
+        return self
+
+    def predict(self, features: pd.DataFrame) -> pd.DataFrame:
+        """Predicted targets, same index as ``features``."""
+        X = features[list(self.feature_columns)].to_numpy(float)
+        return pd.DataFrame({t: p.predict(X) for t, p in self.pipelines.items()},
+                            index=features.index)
+
+
+def w_pump_fws_W(V_fws_frac: np.ndarray, cfg: dict) -> np.ndarray:
+    """FWS pump electric power, closed form (SPEC §5.4; D17, D31).
+
+    The FWS system curve is Δp = c·V² and the closed-form speed s ∝ V keeps V/s, hence η_pump,
+    constant, so W = W(V_design)·(V/V_design)³ = W_ref·V_fws_frac³. W_ref comes from
+    ``fws_operating_point`` at V_fws_frac = 1 (721.15 W for the reference rack). The cube law
+    is guarded by ``tests/test_surrogate.py`` against the solver and the stored dataset.
+
+    Args:
+        V_fws_frac: FWS flow as a fraction of ``v_fws_design_lpm`` [-].
+        cfg: full config.
+
+    Returns:
+        W_pump_fws [W].
+    """
+    design_m3s = lpm_to_m3s(cfg["v_fws_design_lpm"])
+    W_ref_W = fws_operating_point(design_m3s, size_fws_pump(cfg), cfg)["W_pump_W"]
+    return W_ref_W * np.asarray(V_fws_frac, float) ** 3
+
+
+def predict_all(model: RidgeSurrogate, inputs: pd.DataFrame, cfg: dict) -> pd.DataFrame:
+    """Learned targets plus the closed-form FWS pump power and P_total (SPEC §5.7).
+
+    Args:
+        model: fitted ``RidgeSurrogate``.
+        inputs: solver-input columns [units as in ``solve_rack``].
+        cfg: full config.
+
+    Returns:
+        The model's targets, ``W_pump_fws_W`` [W] and ``P_total_W`` = P_IT + W_pump_tcs +
+        W_pump_fws + W_fan + W_chiller [W], same index as ``inputs``.
+    """
+    pred = model.predict(build_features(inputs, cfg))
+    pred["W_pump_fws_W"] = w_pump_fws_W(inputs["V_fws_frac"].to_numpy(float), cfg)
+    pred["P_total_W"] = pred[list(PARTS_OF_P_TOTAL)].sum(axis=1)
+    return pred
+
+
+def save_model(model: RidgeSurrogate, path: Path, meta: dict) -> None:
+    """Write ``path`` (joblib) and ``path.with_suffix(".json")`` with versions and ``meta``.
+
+    Args:
+        model: fitted model.
+        path: model file, e.g. ``ridge.joblib`` [-].
+        meta: JSON-serialisable provenance (dataset, split, σ̂, config hashes); the keys
+            ``versions``, ``features``, ``targets`` and ``alphas`` are set here.
+    """
+    path = Path(path)
+    joblib.dump(model, path)
+    versions = ({p: package_version(p) for p in SIDECAR_PACKAGES}
+                | {"python": platform.python_version()})
+    sidecar = meta | {"versions": versions, "features": list(model.feature_columns),
+                      "targets": list(model.targets), "alphas": model.alphas}
+    path.with_suffix(".json").write_text(json.dumps(sidecar, indent=2, allow_nan=False) + "\n")
+
+
+def load_model(path: Path) -> RidgeSurrogate:
+    """Load a model saved by ``save_model``; only from a trusted source (joblib runs code).
+
+    Args:
+        path: model file [-].
+
+    Raises:
+        FileNotFoundError: the sidecar is missing.
+        RuntimeError: the installed scikit-learn differs from the version in the sidecar.
+    """
+    path = Path(path)
+    saved = json.loads(path.with_suffix(".json").read_text())["versions"]["scikit-learn"]
+    if saved != sklearn.__version__:
+        raise RuntimeError(f"load_model: {path.name} was saved with scikit-learn {saved}, "
+                           f"installed is {sklearn.__version__}; install {saved} or refit")
+    return joblib.load(path)

@@ -152,6 +152,41 @@ def dataset_paths(version: int, out_dir: Path) -> tuple[Path, Path]:
     return stem.with_suffix(".parquet"), stem.with_suffix(".json")
 
 
+def load_dataset(version: int, out_dir: Path = OFFICIAL_DIR) -> tuple[pd.DataFrame, dict]:
+    """Read a stored dataset and its sidecar, refusing one that cannot be trusted (D26, D31).
+
+    Args:
+        version: dataset version number [-].
+        out_dir: directory of the Parquet file and sidecar [-].
+
+    Returns:
+        (the stored table, the sidecar dict).
+
+    Raises:
+        ValueError: the run used uncommitted changes, changed during the run, the config or
+            property files differ from the recorded SHA-256, or the row count disagrees with
+            the sidecar.
+        FileNotFoundError: a file of this version is missing.
+    """
+    parquet, sidecar = dataset_paths(version, out_dir)
+    meta = json.loads(sidecar.read_text())
+    recorded = meta["provenance"]
+    if recorded["git_dirty"]:
+        raise ValueError(f"load_dataset: {parquet.name} was made with uncommitted changes")
+    if meta["changed_during_run"]:
+        raise ValueError(f"load_dataset: {parquet.name} changed during its run")
+    now = {p.name: file_sha256(p) for p in HASHED_FILES}
+    stale = [name for name, digest in recorded["sha256"].items() if now.get(name) != digest]
+    if stale:
+        raise ValueError(f"load_dataset: {stale} differ from the files {parquet.name} was made "
+                         "with; regenerate the dataset or restore the files")
+    df = pd.read_parquet(parquet)
+    if len(df) != meta["rows"]:
+        raise ValueError(f"load_dataset: {parquet.name} has {len(df)} rows, sidecar says "
+                         f"{meta['rows']}")
+    return df, meta
+
+
 def check_official(started: dict, out_dir: Path) -> None:
     """Refuse the official dataset directory while the git tree has uncommitted changes (D25).
 

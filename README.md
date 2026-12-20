@@ -2,7 +2,7 @@
 
 Physics-based digital twin + ML surrogate + risk-aware optimizer for direct-to-chip liquid cooling of an AI rack.
 
-**Status: Week 1 checks met in both languages: V1–V9 and V13 (V7 restated for pump speed, D23); V10–V12 reported. Week 1 signed off by owner (2026-12-12).** The physics core is implemented in MATLAB (`matlab/+dcct`, the reference) and Python (`src/dcct/physics`, its twin, matching to 1e-8): cold plate (E1–E10), GPU leakage coupling, TCS hydraulics and pump, CDU, dry cooler, chiller and the closed-loop rack solver `solve_rack`. Week 2: the 32 768-row operating dataset v1 is generated and checked (D25); it lives in `data/generated/` (not committed) and is explored in `notebooks/02_eda.ipynb` (D26). The global sensitivity study ranks the eight uncertain parameters at three operating points (D27; ranges and indices in `docs/assumptions.md`). Annual energy of policies A and B at three climates is simulated (D29; results below), so Week 2 is ready for the owner's sign-off. This is README v0; the full README (hero figure, key numbers) is written in Week 4.
+**Status: Week 1 checks met in both languages: V1–V9 and V13 (V7 restated for pump speed, D23); V10–V12 reported. Week 1 signed off by owner (2026-12-12).** The physics core is implemented in MATLAB (`matlab/+dcct`, the reference) and Python (`src/dcct/physics`, its twin, matching to 1e-8): cold plate (E1–E10), GPU leakage coupling, TCS hydraulics and pump, CDU, dry cooler, chiller and the closed-loop rack solver `solve_rack`. Week 2: the 32 768-row operating dataset v1 is generated and checked (D25); it lives in `data/generated/` (not committed) and is explored in `notebooks/02_eda.ipynb` (D26). The global sensitivity study ranks the eight uncertain parameters at three operating points (D27; ranges and indices in `docs/assumptions.md`). Annual energy of policies A and B at three climates is simulated (D29; results below). **Week 2 signed off by owner (2026-12-19).** Week 3 has started: the surrogate's splits, metrics and two baselines (0-D physics and ridge on 2nd-order polynomials) are in `src/dcct/surrogate/` (D31); they are the bar for the models of the following days, not candidates. This is README v0; the full README (hero figure, key numbers) is written in Week 4.
 
 ## Quick start
 ```bash
@@ -21,6 +21,7 @@ python scripts/run_annual.py --version 1         # 210 240 solves, ~25 min on 8 
 python scripts/run_annual.py --version 1 --spot-check            # MATLAB re-solve of 1024 hours, needs the MATLAB Engine
 python scripts/run_annual.py --version 1 --leakage-sensitivity   # W32 vs W40 at the ends of the D27 leakage ranges, ~22 min
 python scripts/run_annual.py --version 1 --reports               # rewrite tables and the monthly figure from the stored run
+python scripts/run_surrogate.py                  # surrogate baselines (D31): metrics CSV, parity figure, saved ridge; needs the dataset, ~25 s, no MATLAB
 pip install -e ".[dev,notebook]"   # only needed to run notebooks/
 PYTHONUTF8=1 jupyter execute --inplace notebooks/02_eda.ipynb   # needs the dataset; in cmd: set PYTHONUTF8=1 first
 ```
@@ -38,6 +39,7 @@ See `SPEC.md` (local only) for the project specification and `docs/` for decisio
 - `reports/figures/sobol_total_order.png`: total-order Sobol indices of T_j_max, P_total and P_cool at three operating points (SPEC §9; `scripts/run_sensitivity.py`; values in `reports/sobol_indices.csv`)
 - `reports/figures/annual_inputs.png`: monthly outdoor temperature and room humidity of the three climates against the dataset range, and one week of the two workload profiles (SPEC §12; `scripts/download_weather.py`)
 - `reports/figures/annual_monthly_energy_v1.png`: monthly cooling energy by part and IT energy added above policy A, per climate and workload, one shared y-axis, with the three bars per month named under January (SPEC §12; D29; `scripts/run_annual.py --reports`; data in `reports/annual_monthly_v1.csv`)
+- `reports/figures/surrogate_parity_baselines.png`: junction temperature, solver against the 0-D physics and ridge baselines on four splits (random, T_amb ≥ 35 °C, u > 0.9, 2 GPUs in series), with the C1 false-safe points marked (constant σ̂ (validation RMSE); SPEC §10; D31; `scripts/run_surrogate.py`; metrics in `reports/surrogate_metrics_v1.csv`)
 - Dataset EDA, written by [`notebooks/02_eda.ipynb`](notebooks/02_eda.ipynb) (SPEC §9):
   [input coverage](reports/figures/eda_coverage.png), [feasibility at W32 and W40](reports/figures/eda_feasibility.png), [cooling modes](reports/figures/eda_modes.png), [junction temperature](reports/figures/eda_junction_temperature.png), [cooling power](reports/figures/eda_cooling_power.png)
 
