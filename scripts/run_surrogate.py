@@ -13,6 +13,7 @@ ranges.
     python scripts/run_surrogate.py
 """
 
+import sys
 from functools import partial
 
 import matplotlib
@@ -127,6 +128,7 @@ def print_summary(table: pd.DataFrame) -> None:
 
 
 def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")  # σ̂ is not in cp1252, the default when piped
     cfg, scfg = load_config(), load_surrogate_config()
     version = scfg["dataset_version"]
     df, dataset_meta = load_dataset(version)

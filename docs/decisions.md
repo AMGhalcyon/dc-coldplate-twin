@@ -635,3 +635,63 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
 - **SPEC §10 deviations (local `SPEC.md` mirrored):** false-safe definition made exact; no C1 classifier; `W_pump_fws` closed form; validation bands for the extrapolation splits; WAPE added next to the W_chiller MAPE.
 - **Model file:** `data/generated/surrogate_ridge_random_v1.joblib` and `.json` (gitignored) is the random-split ridge, scikit-learn 1.9.1, saved to prove the round trip; it is a baseline, not the Week 4 model. The range `>=1.9,<1.10` still allows other patch versions, so the app's environment must use the exact version in the deployed model's sidecar.
 - **Not changed:** the solver, its tolerances, MATLAB, `docs/physics.md`, every default, dataset v1.
+
+## D32 — Day 15: gradient boosting, mode classifier and chiller hurdle
+- **Date:** 2026-12-22 (owner decided the library, the feature sets, the hurdle gate, the two chiller variants and the reporting; drafted with AI assistance)
+- **Scope:** SPEC §10 model 2 (SPEC's "Day 16") and the hurdle, on the four splits and metrics of D31. No final model is chosen (SPEC Day 20–21). No physics, solver, dataset or dependency change; no GBM model file is saved. Code in `src/dcct/surrogate/gbm.py`, `scripts/run_surrogate_gbm.py`; constants in `config/surrogate.json`.
+- **Owner decisions:**
+  - **scikit-learn `HistGradientBoosting`, not XGBoost/LightGBM** (SPEC §10 deviation): monotone constraints and quantile loss with no new dependency.
+  - **T_j_max on seven raw inputs** (T_amb dropped, D26), monotone in +u, +T_fws_set, +R''_TIM, −V_fws_frac; s_tcs free (D23). No engineered features: they move with the raw inputs and would break the guarantee. The same model without constraints is reported as the cost of the constraint method; the physics itself is monotone.
+  - **One three-class `mode` model on all 12 features;** P(chiller on) = 1 − P(free) is the hurdle gate, so mode and chiller power cannot contradict each other (`mode == free` ⇔ `W_chiller = 0` on all 32 754 solved rows).
+  - **Two chiller variants, chosen on validation:** `log` (SPEC's form: one regressor on log W over chiller-on rows, W = P(on)·exp(ŷ)) and `per_mode` (regressors for `partial` and `chiller` on the trim duty Q = W·COP, clipped at ≥ 0; W = (P_partial·Q_partial + P_chiller·Q_chiller)/COP, COP closed form from `physics.chiller`).
+  - **Expected value and hard gate are both reported;** the model returns the expected value. Tree outputs are piecewise constant, so neither is smooth (SLSQP uses the MLP gradients, SPEC §11.1). exp(ŷ) is not bias-corrected.
+  - **The W_chiller MAPE ≤ 5 % target is unchanged.** WAPE and the MAPE on rows above 200 W are reported beside it.
+- **Fitting:** learning rate 0.1; 15 or 31 leaves and the tree count chosen per estimator on the validation rows (early stopping, patience 30), then refit on train + validation. The tree count is the early-stopping count, which includes the 30 rounds without improvement. σ̂ = validation RMSE of T_j_max before the refit, constant per split. No further tuning.
+- **Validation (random split, fitted on train only; `reports/surrogate_gbm_validation_v1.csv`, byte-identical on a repeat run):** T_j MAE / P99 0.73 / 2.81 K monotone, 0.32 / 1.21 K unconstrained. Chiller WAPE: `log` 4.69 %, `per_mode` 1.42 % → **`per_mode`**. Hard gates: 4.68 % and 1.24 %. On/off accuracy 99.59 %, three-class 99.08 %. Chiller-on rows below 200 W: 2.20 % of 9 305 rows, 0.023 % of their energy (train + validation).
+- **Test rows were scored once,** after a review of the diff found no leakage and one crash (`σ̂` cannot be printed in cp1252 when output is piped), fixed before the run.
+- **Random split against the SPEC §10 targets** (model-estimated; test rows; `reports/surrogate_gbm_test_v1.csv`):
+
+  | Quantity | Target | Monotone GBM | Result | Unconstrained GBM | Ridge (D31) |
+  |---|---|---|---|---|---|
+  | T_j MAE | ≤ 0.3 K | 0.72 K | **fail** | 0.3001 K (fail) | 0.39 K |
+  | T_j P99 | ≤ 1.0 K | 2.59 K | **fail** | 1.19 K (fail) | 1.73 K |
+  | T_j max | report | 3.86 K | – | 2.25 K | 4.65 K |
+  | P_total MAPE | ≤ 1 % | 0.22 % | pass | – | 1.78 % |
+  | W_chiller MAPE, chiller on | ≤ 5 % | 4.59 % | met on the random test split, not robust | – | 183 % |
+  | On/off accuracy | ≥ 99 % | 99.80 % | pass | – | – |
+  | False-safe, whole test set, constant σ̂ (validation RMSE) | ≤ 0.5 % | 0.07 % (3 of 4237) | pass | 0.05 % (2 of 4288) | 0.14 % |
+  | False-safe, ±2 K band, constant σ̂ (validation RMSE) | no threshold | 8.3 % (3 of 36) | – | 2.7 % (2 of 75) | 9.8 % |
+
+- **All splits, monotone T_j model with the `per_mode` chiller** (false-safe with constant σ̂ (validation RMSE)):
+
+  | Split | T_j MAE / P99 [K] | False-safe whole / band | P_total MAPE | Chiller WAPE | Chiller MAPE: all on / above 200 W | On/off / 3-class |
+  |---|---|---|---|---|---|---|
+  | random | 0.72 / 2.59 | 0.07 % / 8.3 % | 0.22 % | 1.62 % | 4.6 % / 3.2 % | 99.80 / 99.23 % |
+  | extrap_T_amb | 0.69 / 2.51 | 0.02 % / 2.1 % | 0.32 % | 1.91 % | 5.2 % / 3.1 % | 99.48 / 97.45 % |
+  | extrap_u | 3.10 / 7.82 | 0.88 % / 22.0 % | 4.61 % | 4.93 % | 11.1 % / 6.9 % | 98.93 / 97.41 % |
+  | topology | 2.75 / 9.07 | 3.58 % / 43.7 % | 0.29 % | 2.10 % | 7.9 % / 4.2 % | 99.60 / 98.81 % |
+
+- **`log` against `per_mode` on the test rows**, expected values, as WAPE / MAPE on chiller-on rows: random 4.8 / 8.2 % against 1.6 / 4.6 %; extrap_T_amb 9.3 / 11.1 against 1.9 / 5.2 %; extrap_u 7.9 / 14.0 against 4.9 / 11.1 %; topology 6.2 / 11.8 against 2.1 / 7.9 %. The hard gate of `per_mode` has a lower WAPE than the expected value on the random split (1.43 against 1.62 %), but it is worse on random-split MAPE (4.67 against 4.59 %) and on both WAPE (5.17 against 4.93 %) and MAPE (13.3 against 11.1 %) for extrap_u. The expected value stays.
+- **Read with care:**
+  - **The chiller 5 % target is met on the random test split, not robust:** 4.59 % on one seed, the train-only model had 5.8 % on validation, and the extrapolation and topology splits miss it. A 5-fold check of `per_mode` on the random split's train + validation rows (`scripts/run_surrogate_gbm.py --folds`, no test row; early stopping on a separate 15 % slice of the other rows; `reports/surrogate_gbm_folds_v1.csv`):
+
+    | Fold | Chiller-on rows | MAPE | MAPE above 200 W | WAPE | Worst relative error: row, true → predicted |
+    |---|---|---|---|---|---|
+    | 1 | 1858 | 6.97 % | 3.50 % | 1.63 % | 17259: 196 W → 2 918 W |
+    | 2 | 1850 | 21.94 % | 3.40 % | 1.48 % | 24795: 7.7 W → 1 802 W |
+    | 3 | 1858 | 4.92 % | 3.07 % | 1.53 % | 27435: 39 W → 270 W |
+    | 4 | 1827 | 10.85 % | 4.38 % | 1.56 % | 5375: 3.4 W → 145 W |
+    | 5 | 1912 | 6.18 % | 3.70 % | 1.53 % | 10059: 153 W → 1 910 W |
+
+    Four of the five folds miss 5 %. WAPE stays at 1.5–1.6 % and MAPE above 200 W at 3.1–4.4 %, so the spread comes from the rows at or below 200 W, where a few kilowatts of error on a few watts of power dominate the mean (worst: 7.7 W predicted as 1.8 kW). Largest absolute error in any fold 4.8 kW. Rows are 0-based positions in dataset v1; each fold model is fitted on fewer rows than the test model.
+  - **Cost of the constraint method:** +0.42 K MAE and +1.4 K P99 on the random split. In exchange the monotone model had **0 violations in 10 000 sweeps** on every split. The violation rate is the share of sweeps with at least one step against the sign (24 steps per sweep), not a wrong overall trend: the unconstrained model has at least one such step in 65–78 % of the R''_TIM sweeps and 58–78 % of the V_fws_frac sweeps (largest such step 0.8 K).
+  - **Trees do not extrapolate:** at u > 0.9 the GBM's T_j MAE is 3.1 K against the ridge's 0.63 K. False-safe does not separate the two, since both exceed 0.5 % there (ridge 0.67 %, 11 of 1634; GBM 0.88 %, 13 of 1483; constant σ̂ (validation RMSE)). The deployed model trains on the full u range (D31), so the main reason against this GBM as the T_j surrogate is its T_j miss on the random split.
+  - The 14 `out_of_property_range` rows are all flagged by the C4 rule, 0 false-safe.
+- **Ridge, added to `reports/surrogate_metrics_v1.csv`** (existing values unchanged): W_chiller MAPE above 200 W 83 % (random), 53 %, 131 %, 657 % (topology).
+- **Plan for the residual-hybrid step (owner):** three candidates for T_j, compared on validation rows only:
+  1. 0-D estimate + GBM on the residual, constrained only on +R''_TIM and −V_fws_frac (**not** on u or T_fws_set, where the true residual is not monotone);
+  2. 0-D estimate + unconstrained GBM on the residual;
+  3. ridge (D31 pipeline) + unconstrained GBM on the ridge residual.
+
+  For each, report MAE, P99, and for every sweep the violation rate, the share of wrong steps and the largest wrong step. Ridge is not monotone in V_fws_frac, so a constraint on its residual gives no guarantee (random-split ridge, checked 2026-12-22: at least one wrong step in 79 % of the V_fws_frac sweeps, largest 0.45 K; none for u, T_fws_set or R''_TIM). A planning probe in memory (validation rows, one seed) gave MAE / P99 of about 0.20 / 0.96 K for candidate 1 and 0.12 / 0.52 K for candidate 2; candidate 3 has not been tried.
+- **Not changed:** the solver, its tolerances, MATLAB, `docs/physics.md`, dataset v1, the ridge and 0-D results.

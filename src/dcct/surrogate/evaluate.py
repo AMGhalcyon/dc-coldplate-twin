@@ -105,6 +105,25 @@ def failed_rows_c4(status: np.ndarray, T_tcs_ret_pred: np.ndarray,
             "rate_of_rows": _rate(n - n_flagged, n)}
 
 
+def mode_accuracy(mode_true: np.ndarray, mode_pred: np.ndarray,
+                  p_on: np.ndarray) -> dict[str, float]:
+    """Three-class and chiller on/off accuracy of the mode classifier (D32).
+
+    Args:
+        mode_true: solver modes (``free``, ``partial``, ``chiller``).
+        mode_pred: most likely predicted mode.
+        p_on: predicted probability that the chiller runs, 1 − P(free) [-]; on above 0.5.
+
+    Returns:
+        ``n``, ``accuracy_3class`` and ``accuracy_on_off`` [-].
+    """
+    mode_true = np.asarray(mode_true)
+    on_right = (np.asarray(p_on, float) > 0.5) == (mode_true != "free")
+    return {"n": float(len(mode_true)),
+            "accuracy_3class": float((np.asarray(mode_pred) == mode_true).mean()),
+            "accuracy_on_off": float(on_right.mean())}
+
+
 def evaluate_predictions(truth: pd.DataFrame, pred: pd.DataFrame, sigma_K: float, cfg: dict,
                          scfg: dict) -> pd.DataFrame:
     """Error metrics of every predicted quantity plus the C1 false-safe counts of one test set.
@@ -114,14 +133,15 @@ def evaluate_predictions(truth: pd.DataFrame, pred: pd.DataFrame, sigma_K: float
         pred: predictions for the same rows (same index); quantities not in ``truth`` are skipped.
         sigma_K: T_j_max uncertainty used in the C1 rule [K].
         cfg: full config (``T_j_lim_C``).
-        scfg: ``config/surrogate.json`` (``z``, ``boundary_band_K``).
+        scfg: ``config/surrogate.json`` (``z``, ``boundary_band_K``, ``chiller_small_W``).
 
     Returns:
         DataFrame ``quantity``, ``metric``, ``value``. Quantities are the predicted columns, on
         solved rows only, plus ``C1`` (σ̂ is ``SIGMA_LABEL``) and ``C4_failed_rows``
         (``failed_rows_c4``). ``P_total_W`` adds ``MAPE``; ``W_chiller_W`` adds
-        ``MAPE_positive`` (rows with chiller power > 0, SPEC §10) and ``WAPE`` (sum |error| over
-        sum of the solver values: the positive values start at 0.57 W, so MAPE alone is noisy).
+        ``MAPE_positive`` (rows with chiller power > 0, SPEC §10), ``WAPE`` (sum |error| over
+        sum of the solver values: the positive values start at 0.57 W, so MAPE alone is noisy)
+        and ``MAPE_above_<chiller_small_W>_W`` (D32).
     """
     ok = (truth["status"] == "ok").to_numpy()
     rows = []
@@ -135,6 +155,9 @@ def evaluate_predictions(truth: pd.DataFrame, pred: pd.DataFrame, sigma_K: float
             positive = y > 0
             metrics["MAPE_positive"] = float(rel[positive].mean()) if positive.any() else np.nan
             metrics["WAPE"] = float(np.abs(y_hat - y).sum() / np.abs(y).sum())
+            large = y > scfg["chiller_small_W"]
+            metrics[f"MAPE_above_{scfg['chiller_small_W']:g}_W"] = (
+                float(rel[large].mean()) if large.any() else np.nan)
         rows += [(q, m, v) for m, v in metrics.items()]
     if "T_j_max" in pred.columns:
         counts = false_safe(truth["C1"], truth["T_j_max"], pred["T_j_max"], sigma_K=sigma_K,

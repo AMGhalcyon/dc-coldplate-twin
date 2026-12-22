@@ -1,0 +1,147 @@
+split,model,quantity,metric,value,note
+random,gbm,T_j_max,n,4914.0,
+random,gbm,T_j_max,MAE,0.7318437146237456,
+random,gbm,T_j_max,P99,2.8083932486661856,
+random,gbm,T_j_max,max_abs,4.49371425531303,
+random,gbm,T_tcs_sup,n,4914.0,
+random,gbm,T_tcs_sup,MAE,0.14987190894232785,
+random,gbm,T_tcs_sup,P99,0.661805697280694,
+random,gbm,T_tcs_sup,max_abs,1.175161783291074,
+random,gbm,T_tcs_ret,n,4914.0,
+random,gbm,T_tcs_ret,MAE,0.18772034279402,
+random,gbm,T_tcs_ret,P99,0.7669806718651914,
+random,gbm,T_tcs_ret,max_abs,1.6379240655798881,
+random,gbm,P_IT_W,n,4914.0,
+random,gbm,P_IT_W,MAE,122.65082319100252,
+random,gbm,P_IT_W,P99,387.511103827467,
+random,gbm,P_IT_W,max_abs,860.1041288519627,
+random,gbm,W_pump_tcs_W,n,4914.0,
+random,gbm,W_pump_tcs_W,MAE,1.0953210122897523,
+random,gbm,W_pump_tcs_W,P99,4.222405105768335,
+random,gbm,W_pump_tcs_W,max_abs,7.57407003761773,
+random,gbm,W_fan_W,n,4914.0,
+random,gbm,W_fan_W,MAE,94.11180044800768,
+random,gbm,W_fan_W,P99,1501.092857052046,
+random,gbm,W_fan_W,max_abs,2371.8864213764336,
+random,gbm,W_chiller_W,n,4914.0,
+random,gbm,W_chiller_W,MAE,43.44682655501354,
+random,gbm,W_chiller_W,P99,855.227418903462,
+random,gbm,W_chiller_W,max_abs,3498.353418684668,
+random,gbm,W_chiller_W,MAPE_positive,0.05774657531238397,
+random,gbm,W_chiller_W,WAPE,0.014185638581406276,
+random,gbm,W_chiller_W,MAPE_above_200_W,0.032420247261274474,
+random,gbm,V_tcs_lpm,n,4914.0,
+random,gbm,V_tcs_lpm,MAE,0.2219602061179253,
+random,gbm,V_tcs_lpm,P99,0.7031598691557842,
+random,gbm,V_tcs_lpm,max_abs,1.1383987183766777,
+random,gbm,Re_max,n,4914.0,
+random,gbm,Re_max,MAE,0.932650565847028,
+random,gbm,Re_max,P99,4.8347908808078355,
+random,gbm,Re_max,max_abs,9.585022950809503,
+random,gbm,W_pump_fws_W,n,4914.0,
+random,gbm,W_pump_fws_W,MAE,8.056143370548226e-14,
+random,gbm,W_pump_fws_W,P99,4.547473508864641e-13,
+random,gbm,W_pump_fws_W,max_abs,6.821210263296962e-13,
+random,gbm,P_total_W,n,4914.0,
+random,gbm,P_total_W,MAE,170.8446900779244,
+random,gbm,P_total_W,P99,1008.7054169145824,
+random,gbm,P_total_W,max_abs,2223.108028501665,
+random,gbm,P_total_W,MAPE,0.002412288598711338,
+random,gbm,C1,n_excluded,1.0,constant σ̂ (validation RMSE)
+random,gbm,C1,n_rows,4914.0,constant σ̂ (validation RMSE)
+random,gbm,C1,n_unsafe,594.0,constant σ̂ (validation RMSE)
+random,gbm,C1,n_pred_safe,4248.0,constant σ̂ (validation RMSE)
+random,gbm,C1,n_false_safe,4.0,constant σ̂ (validation RMSE)
+random,gbm,C1,rate_of_pred_safe,0.0009416195856873823,constant σ̂ (validation RMSE)
+random,gbm,C1,rate_of_all,0.000814000814000814,constant σ̂ (validation RMSE)
+random,gbm,C1,rate_of_unsafe,0.006734006734006734,constant σ̂ (validation RMSE)
+random,gbm,C1,band_n_rows,220.0,constant σ̂ (validation RMSE)
+random,gbm,C1,band_n_unsafe,111.0,constant σ̂ (validation RMSE)
+random,gbm,C1,band_n_pred_safe,46.0,constant σ̂ (validation RMSE)
+random,gbm,C1,band_n_false_safe,4.0,constant σ̂ (validation RMSE)
+random,gbm,C1,band_rate_of_pred_safe,0.08695652173913043,constant σ̂ (validation RMSE)
+random,gbm,C1,band_rate_of_all,0.01818181818181818,constant σ̂ (validation RMSE)
+random,gbm,C1,band_rate_of_unsafe,0.036036036036036036,constant σ̂ (validation RMSE)
+random,gbm,C4_failed_rows,n_rows,1.0,
+random,gbm,C4_failed_rows,n_flagged,1.0,
+random,gbm,C4_failed_rows,n_false_safe,0.0,
+random,gbm,C4_failed_rows,rate_of_rows,0.0,
+random,gbm_free,T_j_max,n,4914.0,
+random,gbm_free,T_j_max,MAE,0.31999038147302233,
+random,gbm_free,T_j_max,P99,1.2099521046698272,
+random,gbm_free,T_j_max,max_abs,1.8352527029452403,
+random,gbm_free,C1,n_excluded,1.0,constant σ̂ (validation RMSE)
+random,gbm_free,C1,n_rows,4914.0,constant σ̂ (validation RMSE)
+random,gbm_free,C1,n_unsafe,594.0,constant σ̂ (validation RMSE)
+random,gbm_free,C1,n_pred_safe,4285.0,constant σ̂ (validation RMSE)
+random,gbm_free,C1,n_false_safe,1.0,constant σ̂ (validation RMSE)
+random,gbm_free,C1,rate_of_pred_safe,0.00023337222870478414,constant σ̂ (validation RMSE)
+random,gbm_free,C1,rate_of_all,0.0002035002035002035,constant σ̂ (validation RMSE)
+random,gbm_free,C1,rate_of_unsafe,0.0016835016835016834,constant σ̂ (validation RMSE)
+random,gbm_free,C1,band_n_rows,220.0,constant σ̂ (validation RMSE)
+random,gbm_free,C1,band_n_unsafe,111.0,constant σ̂ (validation RMSE)
+random,gbm_free,C1,band_n_pred_safe,74.0,constant σ̂ (validation RMSE)
+random,gbm_free,C1,band_n_false_safe,1.0,constant σ̂ (validation RMSE)
+random,gbm_free,C1,band_rate_of_pred_safe,0.013513513513513514,constant σ̂ (validation RMSE)
+random,gbm_free,C1,band_rate_of_all,0.004545454545454545,constant σ̂ (validation RMSE)
+random,gbm_free,C1,band_rate_of_unsafe,0.009009009009009009,constant σ̂ (validation RMSE)
+random,chiller_log_expected,W_chiller_W,n,4914.0,
+random,chiller_log_expected,W_chiller_W,MAE,143.66023192768196,
+random,chiller_log_expected,W_chiller_W,P99,1867.416213692718,
+random,chiller_log_expected,W_chiller_W,max_abs,2855.68614373671,
+random,chiller_log_expected,W_chiller_W,MAPE_positive,0.09728407572736693,
+random,chiller_log_expected,W_chiller_W,WAPE,0.04690589141341865,
+random,chiller_log_expected,W_chiller_W,MAPE_above_200_W,0.07516124417311272,
+random,chiller_log_gate,W_chiller_W,n,4914.0,
+random,chiller_log_gate,W_chiller_W,MAE,143.48202513102248,
+random,chiller_log_gate,W_chiller_W,P99,1867.0883850963653,
+random,chiller_log_gate,W_chiller_W,max_abs,2859.5928146958904,
+random,chiller_log_gate,W_chiller_W,MAPE_positive,0.09069573149514651,
+random,chiller_log_gate,W_chiller_W,WAPE,0.04684770587006347,
+random,chiller_log_gate,W_chiller_W,MAPE_above_200_W,0.07517763030147713,
+random,chiller_per_mode_expected,W_chiller_W,n,4914.0,
+random,chiller_per_mode_expected,W_chiller_W,MAE,43.44682655501354,
+random,chiller_per_mode_expected,W_chiller_W,P99,855.227418903462,
+random,chiller_per_mode_expected,W_chiller_W,max_abs,3498.353418684668,
+random,chiller_per_mode_expected,W_chiller_W,MAPE_positive,0.05774657531238397,
+random,chiller_per_mode_expected,W_chiller_W,WAPE,0.014185638581406276,
+random,chiller_per_mode_expected,W_chiller_W,MAPE_above_200_W,0.032420247261274474,
+random,chiller_per_mode_gate,W_chiller_W,n,4914.0,
+random,chiller_per_mode_gate,W_chiller_W,MAE,37.96714930616566,
+random,chiller_per_mode_gate,W_chiller_W,P99,408.06044214502157,
+random,chiller_per_mode_gate,W_chiller_W,max_abs,4202.756430301757,
+random,chiller_per_mode_gate,W_chiller_W,MAPE_positive,0.05456580392409275,
+random,chiller_per_mode_gate,W_chiller_W,WAPE,0.012396492465141984,
+random,chiller_per_mode_gate,W_chiller_W,MAPE_above_200_W,0.027242183142382782,
+random,gbm,mode,n,4914.0,
+random,gbm,mode,accuracy_3class,0.9908424908424909,
+random,gbm,mode,accuracy_on_off,0.995929995929996,
+random,gbm,T_j_max,sigma_K,0.9476538381004967,
+random,gbm_free,T_j_max,sigma_K,0.41480912664996616,
+random,gbm,sweep_u,n_sweeps,2500.0,
+random,gbm,sweep_T_fws_set,n_sweeps,2500.0,
+random,gbm,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+random,gbm,sweep_V_fws_frac,n_sweeps,2500.0,
+random,gbm,sweep_u,violation_rate,0.0,
+random,gbm,sweep_T_fws_set,violation_rate,0.0,
+random,gbm,sweep_R_tim_Kcm2W,violation_rate,0.0,
+random,gbm,sweep_V_fws_frac,violation_rate,0.0,
+random,gbm,sweep_u,max_violation,0.0,
+random,gbm,sweep_T_fws_set,max_violation,-0.0,
+random,gbm,sweep_R_tim_Kcm2W,max_violation,-0.0,
+random,gbm,sweep_V_fws_frac,max_violation,0.0,
+random,gbm_free,sweep_u,n_sweeps,2500.0,
+random,gbm_free,sweep_T_fws_set,n_sweeps,2500.0,
+random,gbm_free,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+random,gbm_free,sweep_V_fws_frac,n_sweeps,2500.0,
+random,gbm_free,sweep_u,violation_rate,0.0,
+random,gbm_free,sweep_T_fws_set,violation_rate,0.0008,
+random,gbm_free,sweep_R_tim_Kcm2W,violation_rate,0.7376,
+random,gbm_free,sweep_V_fws_frac,violation_rate,0.6904,
+random,gbm_free,sweep_u,max_violation,0.0,
+random,gbm_free,sweep_T_fws_set,max_violation,0.0177839255078851,
+random,gbm_free,sweep_R_tim_Kcm2W,max_violation,0.44254369426992923,
+random,gbm_free,sweep_V_fws_frac,max_violation,0.5093986698731499,
+random,data,W_chiller_below_small,n_on_rows,9305.0,
+random,data,W_chiller_below_small,share_of_on_rows,0.02203116603976357,
+random,data,W_chiller_below_small,share_of_energy,0.00023475504988820992,

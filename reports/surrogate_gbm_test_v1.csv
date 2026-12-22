@@ -1,0 +1,585 @@
+split,model,quantity,metric,value,note
+random,gbm,T_j_max,n,4911.0,
+random,gbm,T_j_max,MAE,0.7248432787424215,
+random,gbm,T_j_max,P99,2.5869743678234576,
+random,gbm,T_j_max,max_abs,3.859651396633552,
+random,gbm,T_tcs_sup,n,4911.0,
+random,gbm,T_tcs_sup,MAE,0.1403954120029414,
+random,gbm,T_tcs_sup,P99,0.6504375785519138,
+random,gbm,T_tcs_sup,max_abs,1.2662205963032278,
+random,gbm,T_tcs_ret,n,4911.0,
+random,gbm,T_tcs_ret,MAE,0.18490012307406034,
+random,gbm,T_tcs_ret,P99,0.7457151423597821,
+random,gbm,T_tcs_ret,max_abs,1.4229560106546941,
+random,gbm,P_IT_W,n,4911.0,
+random,gbm,P_IT_W,MAE,110.02732874112753,
+random,gbm,P_IT_W,P99,351.831813960448,
+random,gbm,P_IT_W,max_abs,924.6951639104373,
+random,gbm,W_pump_tcs_W,n,4911.0,
+random,gbm,W_pump_tcs_W,MAE,1.0916448077894807,
+random,gbm,W_pump_tcs_W,P99,4.1358479516845135,
+random,gbm,W_pump_tcs_W,max_abs,6.904353672434809,
+random,gbm,W_fan_W,n,4911.0,
+random,gbm,W_fan_W,MAE,92.66738576667137,
+random,gbm,W_fan_W,P99,1469.3528777405197,
+random,gbm,W_fan_W,max_abs,2355.512631535242,
+random,gbm,W_chiller_W,n,4911.0,
+random,gbm,W_chiller_W,MAE,48.02343077278282,
+random,gbm,W_chiller_W,P99,1206.9989075658261,
+random,gbm,W_chiller_W,max_abs,3462.4120308293823,
+random,gbm,W_chiller_W,MAPE_positive,0.045939625629943436,
+random,gbm,W_chiller_W,WAPE,0.0161575508026904,
+random,gbm,W_chiller_W,MAPE_above_200_W,0.032132404719109324,
+random,gbm,V_tcs_lpm,n,4911.0,
+random,gbm,V_tcs_lpm,MAE,0.20895723279899536,
+random,gbm,V_tcs_lpm,P99,0.6899327812021937,
+random,gbm,V_tcs_lpm,max_abs,1.1796657284073149,
+random,gbm,Re_max,n,4911.0,
+random,gbm,Re_max,MAE,0.9110552412663887,
+random,gbm,Re_max,P99,4.803983166883437,
+random,gbm,Re_max,max_abs,9.678882446371404,
+random,gbm,W_pump_fws_W,n,4911.0,
+random,gbm,W_pump_fws_W,MAE,7.928534183856186e-14,
+random,gbm,W_pump_fws_W,P99,4.547473508864641e-13,
+random,gbm,W_pump_fws_W,max_abs,6.821210263296962e-13,
+random,gbm,P_total_W,n,4911.0,
+random,gbm,P_total_W,MAE,158.51828957585244,
+random,gbm,P_total_W,P99,1030.2392867262065,
+random,gbm,P_total_W,max_abs,2497.5313743158185,
+random,gbm,P_total_W,MAPE,0.0022063567145147833,
+random,gbm,C1,n_excluded,4.0,constant σ̂ (validation RMSE)
+random,gbm,C1,n_rows,4911.0,constant σ̂ (validation RMSE)
+random,gbm,C1,n_unsafe,596.0,constant σ̂ (validation RMSE)
+random,gbm,C1,n_pred_safe,4237.0,constant σ̂ (validation RMSE)
+random,gbm,C1,n_false_safe,3.0,constant σ̂ (validation RMSE)
+random,gbm,C1,rate_of_pred_safe,0.0007080481472740147,constant σ̂ (validation RMSE)
+random,gbm,C1,rate_of_all,0.0006108735491753207,constant σ̂ (validation RMSE)
+random,gbm,C1,rate_of_unsafe,0.0050335570469798654,constant σ̂ (validation RMSE)
+random,gbm,C1,band_n_rows,208.0,constant σ̂ (validation RMSE)
+random,gbm,C1,band_n_unsafe,106.0,constant σ̂ (validation RMSE)
+random,gbm,C1,band_n_pred_safe,36.0,constant σ̂ (validation RMSE)
+random,gbm,C1,band_n_false_safe,3.0,constant σ̂ (validation RMSE)
+random,gbm,C1,band_rate_of_pred_safe,0.08333333333333333,constant σ̂ (validation RMSE)
+random,gbm,C1,band_rate_of_all,0.014423076923076924,constant σ̂ (validation RMSE)
+random,gbm,C1,band_rate_of_unsafe,0.02830188679245283,constant σ̂ (validation RMSE)
+random,gbm,C4_failed_rows,n_rows,4.0,
+random,gbm,C4_failed_rows,n_flagged,4.0,
+random,gbm,C4_failed_rows,n_false_safe,0.0,
+random,gbm,C4_failed_rows,rate_of_rows,0.0,
+random,gbm_free,T_j_max,n,4911.0,
+random,gbm_free,T_j_max,MAE,0.30006756192597583,
+random,gbm_free,T_j_max,P99,1.1860494242607906,
+random,gbm_free,T_j_max,max_abs,2.2479077025698757,
+random,gbm_free,C1,n_excluded,4.0,constant σ̂ (validation RMSE)
+random,gbm_free,C1,n_rows,4911.0,constant σ̂ (validation RMSE)
+random,gbm_free,C1,n_unsafe,596.0,constant σ̂ (validation RMSE)
+random,gbm_free,C1,n_pred_safe,4288.0,constant σ̂ (validation RMSE)
+random,gbm_free,C1,n_false_safe,2.0,constant σ̂ (validation RMSE)
+random,gbm_free,C1,rate_of_pred_safe,0.0004664179104477612,constant σ̂ (validation RMSE)
+random,gbm_free,C1,rate_of_all,0.00040724903278354713,constant σ̂ (validation RMSE)
+random,gbm_free,C1,rate_of_unsafe,0.003355704697986577,constant σ̂ (validation RMSE)
+random,gbm_free,C1,band_n_rows,208.0,constant σ̂ (validation RMSE)
+random,gbm_free,C1,band_n_unsafe,106.0,constant σ̂ (validation RMSE)
+random,gbm_free,C1,band_n_pred_safe,75.0,constant σ̂ (validation RMSE)
+random,gbm_free,C1,band_n_false_safe,2.0,constant σ̂ (validation RMSE)
+random,gbm_free,C1,band_rate_of_pred_safe,0.02666666666666667,constant σ̂ (validation RMSE)
+random,gbm_free,C1,band_rate_of_all,0.009615384615384616,constant σ̂ (validation RMSE)
+random,gbm_free,C1,band_rate_of_unsafe,0.018867924528301886,constant σ̂ (validation RMSE)
+random,chiller_log_expected,W_chiller_W,n,4911.0,
+random,chiller_log_expected,W_chiller_W,MAE,141.92588718682893,
+random,chiller_log_expected,W_chiller_W,P99,1929.3903735650185,
+random,chiller_log_expected,W_chiller_W,max_abs,3249.7702653459382,
+random,chiller_log_expected,W_chiller_W,MAPE_positive,0.08197577073462418,
+random,chiller_log_expected,W_chiller_W,WAPE,0.04775116428661625,
+random,chiller_log_expected,W_chiller_W,MAPE_above_200_W,0.07219771261697681,
+random,chiller_log_gate,W_chiller_W,n,4911.0,
+random,chiller_log_gate,W_chiller_W,MAE,141.9224412750278,
+random,chiller_log_gate,W_chiller_W,P99,1929.392491270304,
+random,chiller_log_gate,W_chiller_W,max_abs,3249.7654115250007,
+random,chiller_log_gate,W_chiller_W,MAPE_positive,0.08743355822801799,
+random,chiller_log_gate,W_chiller_W,WAPE,0.047750004904745944,
+random,chiller_log_gate,W_chiller_W,MAPE_above_200_W,0.07224458910121061,
+random,chiller_per_mode_expected,W_chiller_W,n,4911.0,
+random,chiller_per_mode_expected,W_chiller_W,MAE,48.02343077278282,
+random,chiller_per_mode_expected,W_chiller_W,P99,1206.9989075658261,
+random,chiller_per_mode_expected,W_chiller_W,max_abs,3462.4120308293823,
+random,chiller_per_mode_expected,W_chiller_W,MAPE_positive,0.045939625629943436,
+random,chiller_per_mode_expected,W_chiller_W,WAPE,0.0161575508026904,
+random,chiller_per_mode_expected,W_chiller_W,MAPE_above_200_W,0.032132404719109324,
+random,chiller_per_mode_gate,W_chiller_W,n,4911.0,
+random,chiller_per_mode_gate,W_chiller_W,MAE,42.475343970368854,
+random,chiller_per_mode_gate,W_chiller_W,P99,491.57463238416466,
+random,chiller_per_mode_gate,W_chiller_W,max_abs,4187.029168415716,
+random,chiller_per_mode_gate,W_chiller_W,MAPE_positive,0.04672346501756501,
+random,chiller_per_mode_gate,W_chiller_W,WAPE,0.01429088919761105,
+random,chiller_per_mode_gate,W_chiller_W,MAPE_above_200_W,0.027185773192521755,
+random,gbm,mode,n,4911.0,
+random,gbm,mode,accuracy_3class,0.9922622683771126,
+random,gbm,mode,accuracy_on_off,0.9979637548360822,
+random,gbm,T_j_max,sigma_K,0.9476538381004967,
+random,gbm_free,T_j_max,sigma_K,0.41480912664996616,
+random,gbm,sweep_u,n_sweeps,2500.0,
+random,gbm,sweep_T_fws_set,n_sweeps,2500.0,
+random,gbm,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+random,gbm,sweep_V_fws_frac,n_sweeps,2500.0,
+random,gbm,sweep_u,violation_rate,0.0,
+random,gbm,sweep_T_fws_set,violation_rate,0.0,
+random,gbm,sweep_R_tim_Kcm2W,violation_rate,0.0,
+random,gbm,sweep_V_fws_frac,violation_rate,0.0,
+random,gbm,sweep_u,max_violation,0.0,
+random,gbm,sweep_T_fws_set,max_violation,-0.0,
+random,gbm,sweep_R_tim_Kcm2W,max_violation,-0.0,
+random,gbm,sweep_V_fws_frac,max_violation,0.0,
+random,gbm_free,sweep_u,n_sweeps,2500.0,
+random,gbm_free,sweep_T_fws_set,n_sweeps,2500.0,
+random,gbm_free,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+random,gbm_free,sweep_V_fws_frac,n_sweeps,2500.0,
+random,gbm_free,sweep_u,violation_rate,0.0,
+random,gbm_free,sweep_T_fws_set,violation_rate,0.0016,
+random,gbm_free,sweep_R_tim_Kcm2W,violation_rate,0.7088,
+random,gbm_free,sweep_V_fws_frac,violation_rate,0.5936,
+random,gbm_free,sweep_u,max_violation,0.0,
+random,gbm_free,sweep_T_fws_set,max_violation,0.19702504743344207,
+random,gbm_free,sweep_R_tim_Kcm2W,max_violation,0.46423438193632194,
+random,gbm_free,sweep_V_fws_frac,max_violation,0.6589082148779255,
+random,gbm,split,n_train,22938.0,
+random,gbm,split,n_val,4915.0,
+random,gbm,split,n_test,4915.0,
+extrap_T_amb,gbm,T_j_max,n,5956.0,
+extrap_T_amb,gbm,T_j_max,MAE,0.6926107832595603,
+extrap_T_amb,gbm,T_j_max,P99,2.5142054304660273,
+extrap_T_amb,gbm,T_j_max,max_abs,4.229631388997632,
+extrap_T_amb,gbm,T_tcs_sup,n,5956.0,
+extrap_T_amb,gbm,T_tcs_sup,MAE,0.15365668625003276,
+extrap_T_amb,gbm,T_tcs_sup,P99,0.6961521709418538,
+extrap_T_amb,gbm,T_tcs_sup,max_abs,1.6705336641998585,
+extrap_T_amb,gbm,T_tcs_ret,n,5956.0,
+extrap_T_amb,gbm,T_tcs_ret,MAE,0.19969326979395666,
+extrap_T_amb,gbm,T_tcs_ret,P99,0.7986991946510132,
+extrap_T_amb,gbm,T_tcs_ret,max_abs,1.1241265623789545,
+extrap_T_amb,gbm,P_IT_W,n,5956.0,
+extrap_T_amb,gbm,P_IT_W,MAE,127.0867216757608,
+extrap_T_amb,gbm,P_IT_W,P99,407.2858714536239,
+extrap_T_amb,gbm,P_IT_W,max_abs,913.8145003530517,
+extrap_T_amb,gbm,W_pump_tcs_W,n,5956.0,
+extrap_T_amb,gbm,W_pump_tcs_W,MAE,1.09292745390705,
+extrap_T_amb,gbm,W_pump_tcs_W,P99,4.16021753716917,
+extrap_T_amb,gbm,W_pump_tcs_W,max_abs,6.342613548751615,
+extrap_T_amb,gbm,W_fan_W,n,5956.0,
+extrap_T_amb,gbm,W_fan_W,MAE,236.4933632669795,
+extrap_T_amb,gbm,W_fan_W,P99,1888.6738479681567,
+extrap_T_amb,gbm,W_fan_W,max_abs,2653.7379809529116,
+extrap_T_amb,gbm,W_chiller_W,n,5956.0,
+extrap_T_amb,gbm,W_chiller_W,MAE,201.26481322999635,
+extrap_T_amb,gbm,W_chiller_W,P99,2636.4568988501205,
+extrap_T_amb,gbm,W_chiller_W,max_abs,11447.669633038713,
+extrap_T_amb,gbm,W_chiller_W,MAPE_positive,0.0519706961399465,
+extrap_T_amb,gbm,W_chiller_W,WAPE,0.01912668900043236,
+extrap_T_amb,gbm,W_chiller_W,MAPE_above_200_W,0.03079843485824929,
+extrap_T_amb,gbm,V_tcs_lpm,n,5956.0,
+extrap_T_amb,gbm,V_tcs_lpm,MAE,0.23102379562796369,
+extrap_T_amb,gbm,V_tcs_lpm,P99,0.7510839583536023,
+extrap_T_amb,gbm,V_tcs_lpm,max_abs,1.1543493127010436,
+extrap_T_amb,gbm,Re_max,n,5956.0,
+extrap_T_amb,gbm,Re_max,MAE,0.9825178687008872,
+extrap_T_amb,gbm,Re_max,P99,5.0158112703390705,
+extrap_T_amb,gbm,Re_max,max_abs,14.153051975868209,
+extrap_T_amb,gbm,W_pump_fws_W,n,5956.0,
+extrap_T_amb,gbm,W_pump_fws_W,MAE,8.149409809017495e-14,
+extrap_T_amb,gbm,W_pump_fws_W,P99,4.547473508864641e-13,
+extrap_T_amb,gbm,W_pump_fws_W,max_abs,6.821210263296962e-13,
+extrap_T_amb,gbm,P_total_W,n,5956.0,
+extrap_T_amb,gbm,P_total_W,MAE,269.6855147073573,
+extrap_T_amb,gbm,P_total_W,P99,2046.2486285411983,
+extrap_T_amb,gbm,P_total_W,max_abs,9571.35652694985,
+extrap_T_amb,gbm,P_total_W,MAPE,0.0032118105274139956,
+extrap_T_amb,gbm,C1,n_excluded,2.0,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm,C1,n_rows,5956.0,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm,C1,n_unsafe,694.0,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm,C1,n_pred_safe,5144.0,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm,C1,n_false_safe,1.0,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm,C1,rate_of_pred_safe,0.00019440124416796267,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm,C1,rate_of_all,0.000167897918065816,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm,C1,rate_of_unsafe,0.001440922190201729,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm,C1,band_n_rows,276.0,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm,C1,band_n_unsafe,122.0,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm,C1,band_n_pred_safe,47.0,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm,C1,band_n_false_safe,1.0,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm,C1,band_rate_of_pred_safe,0.02127659574468085,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm,C1,band_rate_of_all,0.0036231884057971015,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm,C1,band_rate_of_unsafe,0.00819672131147541,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm,C4_failed_rows,n_rows,2.0,
+extrap_T_amb,gbm,C4_failed_rows,n_flagged,2.0,
+extrap_T_amb,gbm,C4_failed_rows,n_false_safe,0.0,
+extrap_T_amb,gbm,C4_failed_rows,rate_of_rows,0.0,
+extrap_T_amb,gbm_free,T_j_max,n,5956.0,
+extrap_T_amb,gbm_free,T_j_max,MAE,0.3042677988732739,
+extrap_T_amb,gbm_free,T_j_max,P99,1.113832767664451,
+extrap_T_amb,gbm_free,T_j_max,max_abs,1.955362335742194,
+extrap_T_amb,gbm_free,C1,n_excluded,2.0,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm_free,C1,n_rows,5956.0,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm_free,C1,n_unsafe,694.0,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm_free,C1,n_pred_safe,5213.0,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm_free,C1,n_false_safe,1.0,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm_free,C1,rate_of_pred_safe,0.0001918281220026856,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm_free,C1,rate_of_all,0.000167897918065816,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm_free,C1,rate_of_unsafe,0.001440922190201729,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm_free,C1,band_n_rows,276.0,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm_free,C1,band_n_unsafe,122.0,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm_free,C1,band_n_pred_safe,105.0,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm_free,C1,band_n_false_safe,1.0,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm_free,C1,band_rate_of_pred_safe,0.009523809523809525,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm_free,C1,band_rate_of_all,0.0036231884057971015,constant σ̂ (validation RMSE)
+extrap_T_amb,gbm_free,C1,band_rate_of_unsafe,0.00819672131147541,constant σ̂ (validation RMSE)
+extrap_T_amb,chiller_log_expected,W_chiller_W,n,5956.0,
+extrap_T_amb,chiller_log_expected,W_chiller_W,MAE,982.4635432255451,
+extrap_T_amb,chiller_log_expected,W_chiller_W,P99,7404.045202144421,
+extrap_T_amb,chiller_log_expected,W_chiller_W,max_abs,13373.680832071852,
+extrap_T_amb,chiller_log_expected,W_chiller_W,MAPE_positive,0.11140256952273378,
+extrap_T_amb,chiller_log_expected,W_chiller_W,WAPE,0.09336592096733777,
+extrap_T_amb,chiller_log_expected,W_chiller_W,MAPE_above_200_W,0.09973805581379198,
+extrap_T_amb,chiller_log_gate,W_chiller_W,n,5956.0,
+extrap_T_amb,chiller_log_gate,W_chiller_W,MAE,982.1784786895403,
+extrap_T_amb,chiller_log_gate,W_chiller_W,P99,7396.605380432809,
+extrap_T_amb,chiller_log_gate,W_chiller_W,max_abs,13362.685788512837,
+extrap_T_amb,chiller_log_gate,W_chiller_W,MAPE_positive,0.11491417610660198,
+extrap_T_amb,chiller_log_gate,W_chiller_W,WAPE,0.0933388305850811,
+extrap_T_amb,chiller_log_gate,W_chiller_W,MAPE_above_200_W,0.0992470392481704,
+extrap_T_amb,chiller_per_mode_expected,W_chiller_W,n,5956.0,
+extrap_T_amb,chiller_per_mode_expected,W_chiller_W,MAE,201.26481322999635,
+extrap_T_amb,chiller_per_mode_expected,W_chiller_W,P99,2636.4568988501205,
+extrap_T_amb,chiller_per_mode_expected,W_chiller_W,max_abs,11447.669633038713,
+extrap_T_amb,chiller_per_mode_expected,W_chiller_W,MAPE_positive,0.0519706961399465,
+extrap_T_amb,chiller_per_mode_expected,W_chiller_W,WAPE,0.01912668900043236,
+extrap_T_amb,chiller_per_mode_expected,W_chiller_W,MAPE_above_200_W,0.03079843485824929,
+extrap_T_amb,chiller_per_mode_gate,W_chiller_W,n,5956.0,
+extrap_T_amb,chiller_per_mode_gate,W_chiller_W,MAE,193.35534997556593,
+extrap_T_amb,chiller_per_mode_gate,W_chiller_W,P99,3638.994096530209,
+extrap_T_amb,chiller_per_mode_gate,W_chiller_W,max_abs,12741.907803558697,
+extrap_T_amb,chiller_per_mode_gate,W_chiller_W,MAPE_positive,0.05222424066578476,
+extrap_T_amb,chiller_per_mode_gate,W_chiller_W,WAPE,0.018375033301654253,
+extrap_T_amb,chiller_per_mode_gate,W_chiller_W,MAPE_above_200_W,0.027950853812467005,
+extrap_T_amb,gbm,mode,n,5956.0,
+extrap_T_amb,gbm,mode,accuracy_3class,0.974479516453996,
+extrap_T_amb,gbm,mode,accuracy_on_off,0.9947951645399598,
+extrap_T_amb,gbm,T_j_max,sigma_K,0.9023654865612223,
+extrap_T_amb,gbm_free,T_j_max,sigma_K,0.39379476070820524,
+extrap_T_amb,gbm,sweep_u,n_sweeps,2500.0,
+extrap_T_amb,gbm,sweep_T_fws_set,n_sweeps,2500.0,
+extrap_T_amb,gbm,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+extrap_T_amb,gbm,sweep_V_fws_frac,n_sweeps,2500.0,
+extrap_T_amb,gbm,sweep_u,violation_rate,0.0,
+extrap_T_amb,gbm,sweep_T_fws_set,violation_rate,0.0,
+extrap_T_amb,gbm,sweep_R_tim_Kcm2W,violation_rate,0.0,
+extrap_T_amb,gbm,sweep_V_fws_frac,violation_rate,0.0,
+extrap_T_amb,gbm,sweep_u,max_violation,0.0,
+extrap_T_amb,gbm,sweep_T_fws_set,max_violation,-0.0,
+extrap_T_amb,gbm,sweep_R_tim_Kcm2W,max_violation,-0.0,
+extrap_T_amb,gbm,sweep_V_fws_frac,max_violation,0.0,
+extrap_T_amb,gbm_free,sweep_u,n_sweeps,2500.0,
+extrap_T_amb,gbm_free,sweep_T_fws_set,n_sweeps,2500.0,
+extrap_T_amb,gbm_free,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+extrap_T_amb,gbm_free,sweep_V_fws_frac,n_sweeps,2500.0,
+extrap_T_amb,gbm_free,sweep_u,violation_rate,0.0,
+extrap_T_amb,gbm_free,sweep_T_fws_set,violation_rate,0.0008,
+extrap_T_amb,gbm_free,sweep_R_tim_Kcm2W,violation_rate,0.7496,
+extrap_T_amb,gbm_free,sweep_V_fws_frac,violation_rate,0.5804,
+extrap_T_amb,gbm_free,sweep_u,max_violation,0.0,
+extrap_T_amb,gbm_free,sweep_T_fws_set,max_violation,0.1354323555658965,
+extrap_T_amb,gbm_free,sweep_R_tim_Kcm2W,max_violation,0.6229196629782194,
+extrap_T_amb,gbm_free,sweep_V_fws_frac,max_violation,0.7891680704004358,
+extrap_T_amb,gbm,split,n_train,23235.0,
+extrap_T_amb,gbm,split,n_val,3575.0,
+extrap_T_amb,gbm,split,n_test,5958.0,
+extrap_u,gbm,T_j_max,n,3631.0,
+extrap_u,gbm,T_j_max,MAE,3.0979078428913396,
+extrap_u,gbm,T_j_max,P99,7.819556094981243,
+extrap_u,gbm,T_j_max,max_abs,11.76461224317653,
+extrap_u,gbm,T_tcs_sup,n,3631.0,
+extrap_u,gbm,T_tcs_sup,MAE,0.3598656394534362,
+extrap_u,gbm,T_tcs_sup,P99,1.7495762887216808,
+extrap_u,gbm,T_tcs_sup,max_abs,3.248881059248589,
+extrap_u,gbm,T_tcs_ret,n,3631.0,
+extrap_u,gbm,T_tcs_ret,MAE,0.5893473593095881,
+extrap_u,gbm,T_tcs_ret,P99,2.4768271340436026,
+extrap_u,gbm,T_tcs_ret,max_abs,3.791264257565679,
+extrap_u,gbm,P_IT_W,n,3631.0,
+extrap_u,gbm,P_IT_W,MAE,5502.628330380405,
+extrap_u,gbm,P_IT_W,P99,10916.528499264872,
+extrap_u,gbm,P_IT_W,max_abs,12471.948194186465,
+extrap_u,gbm,W_pump_tcs_W,n,3631.0,
+extrap_u,gbm,W_pump_tcs_W,MAE,1.0557765791641127,
+extrap_u,gbm,W_pump_tcs_W,P99,4.196059192650442,
+extrap_u,gbm,W_pump_tcs_W,max_abs,7.828987814035372,
+extrap_u,gbm,W_fan_W,n,3631.0,
+extrap_u,gbm,W_fan_W,MAE,139.40333246859214,
+extrap_u,gbm,W_fan_W,P99,2039.1614717729421,
+extrap_u,gbm,W_fan_W,max_abs,2573.580277070005,
+extrap_u,gbm,W_chiller_W,n,3631.0,
+extrap_u,gbm,W_chiller_W,MAE,209.63771775595578,
+extrap_u,gbm,W_chiller_W,P99,2308.8827950731643,
+extrap_u,gbm,W_chiller_W,max_abs,3512.2720532755993,
+extrap_u,gbm,W_chiller_W,MAPE_positive,0.11134905144472458,
+extrap_u,gbm,W_chiller_W,WAPE,0.04927938272149593,
+extrap_u,gbm,W_chiller_W,MAPE_above_200_W,0.06902022236950323,
+extrap_u,gbm,V_tcs_lpm,n,3631.0,
+extrap_u,gbm,V_tcs_lpm,MAE,0.2609446334527028,
+extrap_u,gbm,V_tcs_lpm,P99,0.9009423556812919,
+extrap_u,gbm,V_tcs_lpm,max_abs,1.4316380662079666,
+extrap_u,gbm,Re_max,n,3631.0,
+extrap_u,gbm,Re_max,MAE,3.123852424869944,
+extrap_u,gbm,Re_max,P99,13.832047481029884,
+extrap_u,gbm,Re_max,max_abs,23.459434959479154,
+extrap_u,gbm,W_pump_fws_W,n,3631.0,
+extrap_u,gbm,W_pump_fws_W,MAE,7.930056134382347e-14,
+extrap_u,gbm,W_pump_fws_W,P99,4.547473508864641e-13,
+extrap_u,gbm,W_pump_fws_W,max_abs,6.821210263296962e-13,
+extrap_u,gbm,P_total_W,n,3631.0,
+extrap_u,gbm,P_total_W,MAE,5701.205893175601,
+extrap_u,gbm,P_total_W,P99,11858.76463901061,
+extrap_u,gbm,P_total_W,max_abs,13421.77027368918,
+extrap_u,gbm,P_total_W,MAPE,0.0460860481593409,
+extrap_u,gbm,C1,n_excluded,10.0,constant σ̂ (validation RMSE)
+extrap_u,gbm,C1,n_rows,3631.0,constant σ̂ (validation RMSE)
+extrap_u,gbm,C1,n_unsafe,1859.0,constant σ̂ (validation RMSE)
+extrap_u,gbm,C1,n_pred_safe,1483.0,constant σ̂ (validation RMSE)
+extrap_u,gbm,C1,n_false_safe,13.0,constant σ̂ (validation RMSE)
+extrap_u,gbm,C1,rate_of_pred_safe,0.008766014834794335,constant σ̂ (validation RMSE)
+extrap_u,gbm,C1,rate_of_all,0.0035802809143486644,constant σ̂ (validation RMSE)
+extrap_u,gbm,C1,rate_of_unsafe,0.006993006993006993,constant σ̂ (validation RMSE)
+extrap_u,gbm,C1,band_n_rows,456.0,constant σ̂ (validation RMSE)
+extrap_u,gbm,C1,band_n_unsafe,238.0,constant σ̂ (validation RMSE)
+extrap_u,gbm,C1,band_n_pred_safe,59.0,constant σ̂ (validation RMSE)
+extrap_u,gbm,C1,band_n_false_safe,13.0,constant σ̂ (validation RMSE)
+extrap_u,gbm,C1,band_rate_of_pred_safe,0.22033898305084745,constant σ̂ (validation RMSE)
+extrap_u,gbm,C1,band_rate_of_all,0.02850877192982456,constant σ̂ (validation RMSE)
+extrap_u,gbm,C1,band_rate_of_unsafe,0.0546218487394958,constant σ̂ (validation RMSE)
+extrap_u,gbm,C4_failed_rows,n_rows,10.0,
+extrap_u,gbm,C4_failed_rows,n_flagged,10.0,
+extrap_u,gbm,C4_failed_rows,n_false_safe,0.0,
+extrap_u,gbm,C4_failed_rows,rate_of_rows,0.0,
+extrap_u,gbm_free,T_j_max,n,3631.0,
+extrap_u,gbm_free,T_j_max,MAE,3.2697788385069866,
+extrap_u,gbm_free,T_j_max,P99,7.629275326495235,
+extrap_u,gbm_free,T_j_max,max_abs,11.591959165893044,
+extrap_u,gbm_free,C1,n_excluded,10.0,constant σ̂ (validation RMSE)
+extrap_u,gbm_free,C1,n_rows,3631.0,constant σ̂ (validation RMSE)
+extrap_u,gbm_free,C1,n_unsafe,1859.0,constant σ̂ (validation RMSE)
+extrap_u,gbm_free,C1,n_pred_safe,1454.0,constant σ̂ (validation RMSE)
+extrap_u,gbm_free,C1,n_false_safe,5.0,constant σ̂ (validation RMSE)
+extrap_u,gbm_free,C1,rate_of_pred_safe,0.0034387895460797797,constant σ̂ (validation RMSE)
+extrap_u,gbm_free,C1,rate_of_all,0.0013770311209033324,constant σ̂ (validation RMSE)
+extrap_u,gbm_free,C1,rate_of_unsafe,0.0026896180742334587,constant σ̂ (validation RMSE)
+extrap_u,gbm_free,C1,band_n_rows,456.0,constant σ̂ (validation RMSE)
+extrap_u,gbm_free,C1,band_n_unsafe,238.0,constant σ̂ (validation RMSE)
+extrap_u,gbm_free,C1,band_n_pred_safe,45.0,constant σ̂ (validation RMSE)
+extrap_u,gbm_free,C1,band_n_false_safe,5.0,constant σ̂ (validation RMSE)
+extrap_u,gbm_free,C1,band_rate_of_pred_safe,0.1111111111111111,constant σ̂ (validation RMSE)
+extrap_u,gbm_free,C1,band_rate_of_all,0.010964912280701754,constant σ̂ (validation RMSE)
+extrap_u,gbm_free,C1,band_rate_of_unsafe,0.02100840336134454,constant σ̂ (validation RMSE)
+extrap_u,chiller_log_expected,W_chiller_W,n,3631.0,
+extrap_u,chiller_log_expected,W_chiller_W,MAE,335.0495090733638,
+extrap_u,chiller_log_expected,W_chiller_W,P99,3268.046858814648,
+extrap_u,chiller_log_expected,W_chiller_W,max_abs,7707.585762956012,
+extrap_u,chiller_log_expected,W_chiller_W,MAPE_positive,0.139675330446943,
+extrap_u,chiller_log_expected,W_chiller_W,WAPE,0.078759839426875,
+extrap_u,chiller_log_expected,W_chiller_W,MAPE_above_200_W,0.11221195496222683,
+extrap_u,chiller_log_gate,W_chiller_W,n,3631.0,
+extrap_u,chiller_log_gate,W_chiller_W,MAE,335.14876089540957,
+extrap_u,chiller_log_gate,W_chiller_W,P99,3268.0338855597556,
+extrap_u,chiller_log_gate,W_chiller_W,max_abs,7703.843921457879,
+extrap_u,chiller_log_gate,W_chiller_W,MAPE_positive,0.15022504072672865,
+extrap_u,chiller_log_gate,W_chiller_W,WAPE,0.07878317047901941,
+extrap_u,chiller_log_gate,W_chiller_W,MAPE_above_200_W,0.11134285960117156,
+extrap_u,chiller_per_mode_expected,W_chiller_W,n,3631.0,
+extrap_u,chiller_per_mode_expected,W_chiller_W,MAE,209.63771775595578,
+extrap_u,chiller_per_mode_expected,W_chiller_W,P99,2308.8827950731643,
+extrap_u,chiller_per_mode_expected,W_chiller_W,max_abs,3512.2720532755993,
+extrap_u,chiller_per_mode_expected,W_chiller_W,MAPE_positive,0.11134905144472458,
+extrap_u,chiller_per_mode_expected,W_chiller_W,WAPE,0.04927938272149593,
+extrap_u,chiller_per_mode_expected,W_chiller_W,MAPE_above_200_W,0.06902022236950323,
+extrap_u,chiller_per_mode_gate,W_chiller_W,n,3631.0,
+extrap_u,chiller_per_mode_gate,W_chiller_W,MAE,219.95118971997192,
+extrap_u,chiller_per_mode_gate,W_chiller_W,P99,2535.050295755947,
+extrap_u,chiller_per_mode_gate,W_chiller_W,max_abs,5200.681879594817,
+extrap_u,chiller_per_mode_gate,W_chiller_W,MAPE_positive,0.1330124630298147,
+extrap_u,chiller_per_mode_gate,W_chiller_W,WAPE,0.05170376292150281,
+extrap_u,chiller_per_mode_gate,W_chiller_W,MAPE_above_200_W,0.07094892232136844,
+extrap_u,gbm,mode,n,3631.0,
+extrap_u,gbm,mode,accuracy_3class,0.9741118149270174,
+extrap_u,gbm,mode,accuracy_on_off,0.989259157256954,
+extrap_u,gbm,T_j_max,sigma_K,3.614103991607376,
+extrap_u,gbm_free,T_j_max,sigma_K,3.6423751618109192,
+extrap_u,gbm,sweep_u,n_sweeps,2500.0,
+extrap_u,gbm,sweep_T_fws_set,n_sweeps,2500.0,
+extrap_u,gbm,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+extrap_u,gbm,sweep_V_fws_frac,n_sweeps,2500.0,
+extrap_u,gbm,sweep_u,violation_rate,0.0,
+extrap_u,gbm,sweep_T_fws_set,violation_rate,0.0,
+extrap_u,gbm,sweep_R_tim_Kcm2W,violation_rate,0.0,
+extrap_u,gbm,sweep_V_fws_frac,violation_rate,0.0,
+extrap_u,gbm,sweep_u,max_violation,-0.0,
+extrap_u,gbm,sweep_T_fws_set,max_violation,-0.0,
+extrap_u,gbm,sweep_R_tim_Kcm2W,max_violation,-0.0,
+extrap_u,gbm,sweep_V_fws_frac,max_violation,0.0,
+extrap_u,gbm_free,sweep_u,n_sweeps,2500.0,
+extrap_u,gbm_free,sweep_T_fws_set,n_sweeps,2500.0,
+extrap_u,gbm_free,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+extrap_u,gbm_free,sweep_V_fws_frac,n_sweeps,2500.0,
+extrap_u,gbm_free,sweep_u,violation_rate,0.0064,
+extrap_u,gbm_free,sweep_T_fws_set,violation_rate,0.0044,
+extrap_u,gbm_free,sweep_R_tim_Kcm2W,violation_rate,0.6536,
+extrap_u,gbm_free,sweep_V_fws_frac,violation_rate,0.698,
+extrap_u,gbm_free,sweep_u,max_violation,0.1503369486110273,
+extrap_u,gbm_free,sweep_T_fws_set,max_violation,0.5990266631306014,
+extrap_u,gbm_free,sweep_R_tim_Kcm2W,max_violation,0.5046019401452355,
+extrap_u,gbm_free,sweep_V_fws_frac,max_violation,0.43708114340770976,
+extrap_u,gbm,split,n_train,25486.0,
+extrap_u,gbm,split,n_val,3641.0,
+extrap_u,gbm,split,n_test,3641.0,
+topology,gbm,T_j_max,n,16370.0,
+topology,gbm,T_j_max,MAE,2.751387548745377,
+topology,gbm,T_j_max,P99,9.067994915983117,
+topology,gbm,T_j_max,max_abs,12.322092828915558,
+topology,gbm,T_tcs_sup,n,16370.0,
+topology,gbm,T_tcs_sup,MAE,1.923197331306198,
+topology,gbm,T_tcs_sup,P99,6.385618565109038,
+topology,gbm,T_tcs_sup,max_abs,8.58483202637236,
+topology,gbm,T_tcs_ret,n,16370.0,
+topology,gbm,T_tcs_ret,MAE,0.577564204693913,
+topology,gbm,T_tcs_ret,P99,2.691875200358817,
+topology,gbm,T_tcs_ret,max_abs,5.459672462739796,
+topology,gbm,P_IT_W,n,16370.0,
+topology,gbm,P_IT_W,MAE,153.19086260193967,
+topology,gbm,P_IT_W,P99,541.4236764702868,
+topology,gbm,P_IT_W,max_abs,1062.3943347125169,
+topology,gbm,W_pump_tcs_W,n,16370.0,
+topology,gbm,W_pump_tcs_W,MAE,13.917456363442648,
+topology,gbm,W_pump_tcs_W,P99,38.811677697459295,
+topology,gbm,W_pump_tcs_W,max_abs,46.128896224447544,
+topology,gbm,W_fan_W,n,16370.0,
+topology,gbm,W_fan_W,MAE,101.19408705808095,
+topology,gbm,W_fan_W,P99,1561.1867687539454,
+topology,gbm,W_fan_W,max_abs,2704.6234743431187,
+topology,gbm,W_chiller_W,n,16370.0,
+topology,gbm,W_chiller_W,MAE,62.58008034143622,
+topology,gbm,W_chiller_W,P99,1402.0060889532606,
+topology,gbm,W_chiller_W,max_abs,4120.637153870935,
+topology,gbm,W_chiller_W,MAPE_positive,0.07948762445113679,
+topology,gbm,W_chiller_W,WAPE,0.02095421245175841,
+topology,gbm,W_chiller_W,MAPE_above_200_W,0.04191508842774574,
+topology,gbm,V_tcs_lpm,n,16370.0,
+topology,gbm,V_tcs_lpm,MAE,15.155792406349207,
+topology,gbm,V_tcs_lpm,P99,24.0508319846108,
+topology,gbm,V_tcs_lpm,max_abs,26.24058408377968,
+topology,gbm,Re_max,n,16370.0,
+topology,gbm,Re_max,MAE,17.57749381454353,
+topology,gbm,Re_max,P99,109.24108406941433,
+topology,gbm,Re_max,max_abs,181.25014101163862,
+topology,gbm,W_pump_fws_W,n,16370.0,
+topology,gbm,W_pump_fws_W,MAE,8.110387404091753e-14,
+topology,gbm,W_pump_fws_W,P99,4.547473508864641e-13,
+topology,gbm,W_pump_fws_W,max_abs,6.821210263296962e-13,
+topology,gbm,P_total_W,n,16370.0,
+topology,gbm,P_total_W,MAE,213.94345359830112,
+topology,gbm,P_total_W,P99,1144.5679266663738,
+topology,gbm,P_total_W,max_abs,3623.4001518038567,
+topology,gbm,P_total_W,MAPE,0.0029448992292581597,
+topology,gbm,C1,n_excluded,14.0,constant σ̂ (validation RMSE)
+topology,gbm,C1,n_rows,16370.0,constant σ̂ (validation RMSE)
+topology,gbm,C1,n_unsafe,2312.0,constant σ̂ (validation RMSE)
+topology,gbm,C1,n_pred_safe,14571.0,constant σ̂ (validation RMSE)
+topology,gbm,C1,n_false_safe,522.0,constant σ̂ (validation RMSE)
+topology,gbm,C1,rate_of_pred_safe,0.035824583075972825,constant σ̂ (validation RMSE)
+topology,gbm,C1,rate_of_all,0.03188759926695174,constant σ̂ (validation RMSE)
+topology,gbm,C1,rate_of_unsafe,0.22577854671280276,constant σ̂ (validation RMSE)
+topology,gbm,C1,band_n_rows,784.0,constant σ̂ (validation RMSE)
+topology,gbm,C1,band_n_unsafe,391.0,constant σ̂ (validation RMSE)
+topology,gbm,C1,band_n_pred_safe,682.0,constant σ̂ (validation RMSE)
+topology,gbm,C1,band_n_false_safe,298.0,constant σ̂ (validation RMSE)
+topology,gbm,C1,band_rate_of_pred_safe,0.436950146627566,constant σ̂ (validation RMSE)
+topology,gbm,C1,band_rate_of_all,0.38010204081632654,constant σ̂ (validation RMSE)
+topology,gbm,C1,band_rate_of_unsafe,0.7621483375959079,constant σ̂ (validation RMSE)
+topology,gbm,C4_failed_rows,n_rows,14.0,
+topology,gbm,C4_failed_rows,n_flagged,14.0,
+topology,gbm,C4_failed_rows,n_false_safe,0.0,
+topology,gbm,C4_failed_rows,rate_of_rows,0.0,
+topology,gbm_free,T_j_max,n,16370.0,
+topology,gbm_free,T_j_max,MAE,2.729905046832014,
+topology,gbm_free,T_j_max,P99,8.906656119870219,
+topology,gbm_free,T_j_max,max_abs,13.20125068069656,
+topology,gbm_free,C1,n_excluded,14.0,constant σ̂ (validation RMSE)
+topology,gbm_free,C1,n_rows,16370.0,constant σ̂ (validation RMSE)
+topology,gbm_free,C1,n_unsafe,2312.0,constant σ̂ (validation RMSE)
+topology,gbm_free,C1,n_pred_safe,14700.0,constant σ̂ (validation RMSE)
+topology,gbm_free,C1,n_false_safe,642.0,constant σ̂ (validation RMSE)
+topology,gbm_free,C1,rate_of_pred_safe,0.043673469387755105,constant σ̂ (validation RMSE)
+topology,gbm_free,C1,rate_of_all,0.03921808185705559,constant σ̂ (validation RMSE)
+topology,gbm_free,C1,rate_of_unsafe,0.27768166089965396,constant σ̂ (validation RMSE)
+topology,gbm_free,C1,band_n_rows,784.0,constant σ̂ (validation RMSE)
+topology,gbm_free,C1,band_n_unsafe,391.0,constant σ̂ (validation RMSE)
+topology,gbm_free,C1,band_n_pred_safe,754.0,constant σ̂ (validation RMSE)
+topology,gbm_free,C1,band_n_false_safe,361.0,constant σ̂ (validation RMSE)
+topology,gbm_free,C1,band_rate_of_pred_safe,0.47877984084880637,constant σ̂ (validation RMSE)
+topology,gbm_free,C1,band_rate_of_all,0.4604591836734694,constant σ̂ (validation RMSE)
+topology,gbm_free,C1,band_rate_of_unsafe,0.9232736572890026,constant σ̂ (validation RMSE)
+topology,chiller_log_expected,W_chiller_W,n,16370.0,
+topology,chiller_log_expected,W_chiller_W,MAE,184.14697332590268,
+topology,chiller_log_expected,W_chiller_W,P99,2271.5307534734675,
+topology,chiller_log_expected,W_chiller_W,max_abs,4648.600069644388,
+topology,chiller_log_expected,W_chiller_W,MAPE_positive,0.11831054259632946,
+topology,chiller_log_expected,W_chiller_W,WAPE,0.06165947343573987,
+topology,chiller_log_expected,W_chiller_W,MAPE_above_200_W,0.09265871237140968,
+topology,chiller_log_gate,W_chiller_W,n,16370.0,
+topology,chiller_log_gate,W_chiller_W,MAE,184.1104101759155,
+topology,chiller_log_gate,W_chiller_W,P99,2269.448376836786,
+topology,chiller_log_gate,W_chiller_W,max_abs,4640.059863327737,
+topology,chiller_log_gate,W_chiller_W,MAPE_positive,0.12625842148501756,
+topology,chiller_log_gate,W_chiller_W,WAPE,0.06164723068998823,
+topology,chiller_log_gate,W_chiller_W,MAPE_above_200_W,0.09236928196202357,
+topology,chiller_per_mode_expected,W_chiller_W,n,16370.0,
+topology,chiller_per_mode_expected,W_chiller_W,MAE,62.58008034143622,
+topology,chiller_per_mode_expected,W_chiller_W,P99,1402.0060889532606,
+topology,chiller_per_mode_expected,W_chiller_W,max_abs,4120.637153870935,
+topology,chiller_per_mode_expected,W_chiller_W,MAPE_positive,0.07948762445113679,
+topology,chiller_per_mode_expected,W_chiller_W,WAPE,0.02095421245175841,
+topology,chiller_per_mode_expected,W_chiller_W,MAPE_above_200_W,0.04191508842774574,
+topology,chiller_per_mode_gate,W_chiller_W,n,16370.0,
+topology,chiller_per_mode_gate,W_chiller_W,MAE,58.62403449073754,
+topology,chiller_per_mode_gate,W_chiller_W,P99,1267.2776672268499,
+topology,chiller_per_mode_gate,W_chiller_W,max_abs,5022.728971134944,
+topology,chiller_per_mode_gate,W_chiller_W,MAPE_positive,0.07939158884520044,
+topology,chiller_per_mode_gate,W_chiller_W,WAPE,0.01962957648497539,
+topology,chiller_per_mode_gate,W_chiller_W,MAPE_above_200_W,0.03936675500861691,
+topology,gbm,mode,n,16370.0,
+topology,gbm,mode,accuracy_3class,0.9880879657910813,
+topology,gbm,mode,accuracy_on_off,0.9959682345754429,
+topology,gbm,T_j_max,sigma_K,0.8588414023496237,
+topology,gbm_free,T_j_max,sigma_K,0.42020755376372104,
+topology,gbm,sweep_u,n_sweeps,2500.0,
+topology,gbm,sweep_T_fws_set,n_sweeps,2500.0,
+topology,gbm,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+topology,gbm,sweep_V_fws_frac,n_sweeps,2500.0,
+topology,gbm,sweep_u,violation_rate,0.0,
+topology,gbm,sweep_T_fws_set,violation_rate,0.0,
+topology,gbm,sweep_R_tim_Kcm2W,violation_rate,0.0,
+topology,gbm,sweep_V_fws_frac,violation_rate,0.0,
+topology,gbm,sweep_u,max_violation,0.0,
+topology,gbm,sweep_T_fws_set,max_violation,0.0,
+topology,gbm,sweep_R_tim_Kcm2W,max_violation,-0.0,
+topology,gbm,sweep_V_fws_frac,max_violation,0.0,
+topology,gbm_free,sweep_u,n_sweeps,2500.0,
+topology,gbm_free,sweep_T_fws_set,n_sweeps,2500.0,
+topology,gbm_free,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+topology,gbm_free,sweep_V_fws_frac,n_sweeps,2500.0,
+topology,gbm_free,sweep_u,violation_rate,0.0,
+topology,gbm_free,sweep_T_fws_set,violation_rate,0.0012,
+topology,gbm_free,sweep_R_tim_Kcm2W,violation_rate,0.782,
+topology,gbm_free,sweep_V_fws_frac,violation_rate,0.7816,
+topology,gbm_free,sweep_u,max_violation,0.0,
+topology,gbm_free,sweep_T_fws_set,max_violation,0.07046740141139196,
+topology,gbm_free,sweep_R_tim_Kcm2W,max_violation,0.4896227226892904,
+topology,gbm_free,sweep_V_fws_frac,max_violation,0.4160143845351314,
+topology,gbm,split,n_train,13926.0,
+topology,gbm,split,n_val,2458.0,
+topology,gbm,split,n_test,16384.0,
