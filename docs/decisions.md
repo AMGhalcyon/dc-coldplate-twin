@@ -695,3 +695,35 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
 
   For each, report MAE, P99, and for every sweep the violation rate, the share of wrong steps and the largest wrong step. Ridge is not monotone in V_fws_frac, so a constraint on its residual gives no guarantee (random-split ridge, checked 2026-12-22: at least one wrong step in 79 % of the V_fws_frac sweeps, largest 0.45 K; none for u, T_fws_set or R''_TIM). A planning probe in memory (validation rows, one seed) gave MAE / P99 of about 0.20 / 0.96 K for candidate 1 and 0.12 / 0.52 K for candidate 2; candidate 3 has not been tried.
 - **Not changed:** the solver, its tolerances, MATLAB, `docs/physics.md`, dataset v1, the ridge and 0-D results.
+
+## D33 — Day 16: residual hybrid (MLP to follow)
+- **Date:** 2026-12-23 (owner decided the scope, the candidates and the validation-only rule; drafted with AI assistance)
+- **Scope:** SPEC §10 model 4, the three candidates of D32, **on validation rows only**. No test row was scored, no final model is chosen, no model file is saved. No physics, solver, dataset or dependency change. Code in `src/dcct/surrogate/hybrid.py`, `scripts/run_surrogate_hybrid.py`.
+- **Candidates:** T_j_max = base + GBM(truth − base), residual on the seven raw inputs (D32), same `gbm` settings as D32. `0d_monotone`: 0-D base, residual constrained on +R''_TIM and −V_fws_frac only; `0d_free`: 0-D base, unconstrained; `ridge_free`: ridge (D31) base, unconstrained. Each is fitted on train; the ridge alpha, leaf count, tree count and σ̂ come from the validation rows.
+- **No random-test row in any band:** the random-test rows are removed from the train and validation sets of the other three splits too (`comparison_splits`). The random split decides the comparison; the other bands are information only.
+- **Random split, validation rows** (`reports/surrogate_hybrid_validation_v1.csv`). Every error is against the solver, not real hardware. False-safe uses constant σ̂ (validation RMSE).
+
+  | Model | T_j MAE / P99 / max [K] | σ̂ [K] | False-safe, all rows / ±2 K band | Sweeps with a wrong step (share of wrong steps, largest) |
+  |---|---|---|---|---|
+  | ridge alone (reference) | 0.396 / 1.67 / 3.56 | 0.52 | 1 of 4270 / 1 of 60 | V_fws_frac 79 % (19 %, 0.45 K) |
+  | 0d_monotone | 0.196 / 0.96 / 2.15 | 0.28 | 1 of 4295 / 1 of 84 | none |
+  | 0d_free | 0.107 / 0.48 / 1.20 | 0.15 | 0 of 4302 / 0 of 91 | V_fws_frac 38 % (4.1 %, 0.32 K); R''_TIM 1.3 % (0.08 %, 0.09 K) |
+  | ridge_free | 0.028 / 0.14 / 0.38 | 0.040 | 0 of 4312 / 0 of 101 | V_fws_frac 39 % (3.2 %, 0.23 K) |
+
+  Inputs not listed had no wrong step (10 000 sweeps per model, 2 500 per input). For comparison, the D32 GBMs on the same validation rows: monotone 0.73 / 2.81 K, unconstrained 0.32 / 1.21 K.
+- **Stress-split validation bands**, T_j MAE / P99 [K], information only:
+
+  | Model | extrap_T_amb | extrap_u (0.8 < u ≤ 0.9) | topology |
+  |---|---|---|---|
+  | ridge | 0.39 / 1.70 | 0.56 / 2.78 | 0.39 / 1.90 |
+  | 0d_monotone | 0.21 / 1.02 | 0.42 / 2.03 | 0.18 / 0.85 |
+  | 0d_free | 0.11 / 0.54 | 0.41 / 2.00 | 0.096 / 0.45 |
+  | ridge_free | 0.029 / 0.135 | 0.099 / 0.51 | 0.033 / 0.17 |
+
+  The topology band holds 1-GPU-in-series rows only (D31), so it says nothing about the 2-GPU hold-out.
+- **Read with care:**
+  - `0d_monotone` is guaranteed monotone in R''_TIM and V_fws_frac only. It showed no wrong step in u or T_fws_set, but nothing guarantees that.
+  - `0d_free` and `ridge_free` reach the 3 000-tree cap on the random and extrap_T_amb splits, and `0d_free` also on topology; there the validation error was still falling. On extrap_u neither does (565 and 1 053 trees). The cap is kept (no tuning).
+  - The validation rows also choose the tree count, so these errors are slightly optimistic. One seed, one dataset.
+- **Code changes to D32 code:** `_fit_one` takes an optional refit target; `monotonicity_sweeps` also returns `wrong_step_share`. The D32 validation CSV reproduces byte for byte.
+- **Not changed:** the solver, its tolerances, MATLAB, `docs/physics.md`, dataset v1, the D31 and D32 results.

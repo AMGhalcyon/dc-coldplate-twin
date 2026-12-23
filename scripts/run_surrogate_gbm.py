@@ -69,6 +69,7 @@ def sweep_rows(model, bounds: dict, scfg: dict) -> pd.DataFrame:
     frames = []
     for name, predict in (("gbm", model.predict_t_j), ("gbm_free", model.predict_t_j_free)):
         got = monotonicity_sweeps(predict, bounds, seed=scfg["seed"], **scfg["sweeps"])
+        got = got.drop(columns="wrong_step_share")  # not in the D32 reports
         long = got.melt(id_vars="input", var_name="metric", value_name="value")
         frames.append(long.assign(model=name, quantity="sweep_" + long.input)
                       .drop(columns="input"))

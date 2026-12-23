@@ -142,8 +142,12 @@ class GbmSurrogate:
 
 
 def _fit_one(X: pd.DataFrame, y: np.ndarray, train: np.ndarray, val: np.ndarray,
-             constraints: dict | None, classify: bool, gbm: dict, seed: int):
+             constraints: dict | None, classify: bool, gbm: dict, seed: int,
+             y_refit: np.ndarray | None = None):
     """Choose leaves and tree count on the validation rows; fit on train and on train + val.
+
+    ``y_refit`` is the target of the refit where it differs from ``y``: the residual on a base
+    model that is itself refit (D33).
 
     Returns:
         (estimator refit on train + validation, estimator fitted on train only).
@@ -166,7 +170,7 @@ def _fit_one(X: pd.DataFrame, y: np.ndarray, train: np.ndarray, val: np.ndarray,
     _, leaves, probe = best
     both = np.concatenate([train, val])
     refit = cls(max_leaf_nodes=leaves, max_iter=probe.n_iter_, early_stopping=False, **common)
-    return refit.fit(X.iloc[both], y[both]), probe
+    return refit.fit(X.iloc[both], (y if y_refit is None else y_refit)[both]), probe
 
 
 def fit_gbm(features: pd.DataFrame, df: pd.DataFrame, split: dict[str, np.ndarray], cfg: dict,
@@ -258,7 +262,8 @@ def monotonicity_sweeps(predict, bounds: dict, *, per_input: int, points: int,
 
     Returns:
         DataFrame ``input``, ``n_sweeps``, ``violation_rate`` (share of sweeps with a step against
-        the sign) [-] and ``max_violation`` (largest such step, 0 if none) [K].
+        the sign) [-], ``max_violation`` (largest such step, 0 if none) [K] and
+        ``wrong_step_share`` (share of all steps against the sign) [-].
     """
     rng = np.random.default_rng([seed, 2])
     rows = []
@@ -273,8 +278,9 @@ def monotonicity_sweeps(predict, bounds: dict, *, per_input: int, points: int,
         steps = sign * np.diff(np.asarray(predict(grid)).reshape(per_input, points), axis=1)
         worst = steps.min(axis=1)
         rows.append((name, per_input, float((worst < -SWEEP_TOL).mean()),
-                     float(max(-worst.min(), 0.0))))
-    return pd.DataFrame(rows, columns=["input", "n_sweeps", "violation_rate", "max_violation"])
+                     float(max(-worst.min(), 0.0)), float((steps < -SWEEP_TOL).mean())))
+    return pd.DataFrame(rows, columns=["input", "n_sweeps", "violation_rate", "max_violation",
+                                       "wrong_step_share"])
 
 
 def check_chiller_variant(validation: pd.DataFrame, scfg: dict) -> None:
