@@ -4,6 +4,8 @@ The fixtures solve a small Sobol sample with the Python solver; the operating da
 """
 
 import importlib
+import subprocess
+import sys
 
 import numpy as np
 import pandas as pd
@@ -170,6 +172,12 @@ def test_report_has_errors_false_safe_and_every_sweep_for_each_model(fitted, sam
         for swept in ("u", "T_fws_set", "R_tim_Kcm2W", "V_fws_frac"):
             assert {(f"sweep_{swept}", m) for m in
                     ("violation_rate", "wrong_step_share", "max_violation")} <= keys
+
+
+def test_the_other_surrogate_modules_do_not_import_torch():
+    modules = "evaluate, features, gbm, hybrid, models, train"
+    code = f"import sys; from dcct.surrogate import {modules}; assert 'torch' not in sys.modules"
+    subprocess.run([sys.executable, "-c", code], check=True)
 
 
 def test_the_script_writes_every_split_with_the_sigma_label(sample, cfg, scfg, bounds, tmp_path,

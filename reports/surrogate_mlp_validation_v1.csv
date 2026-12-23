@@ -1,0 +1,578 @@
+split,model,quantity,metric,value,note
+random,mlp_multi,T_j_max,n,4914.0,
+random,mlp_multi,T_j_max,MAE,0.08653550495561722,
+random,mlp_multi,T_j_max,P99,0.3435511677701231,
+random,mlp_multi,T_j_max,max_abs,0.9773705843923324,
+random,mlp_multi,C1,n_excluded,1.0,constant σ̂ (validation RMSE)
+random,mlp_multi,C1,n_rows,4914.0,constant σ̂ (validation RMSE)
+random,mlp_multi,C1,n_unsafe,594.0,constant σ̂ (validation RMSE)
+random,mlp_multi,C1,n_pred_safe,4305.0,constant σ̂ (validation RMSE)
+random,mlp_multi,C1,n_false_safe,0.0,constant σ̂ (validation RMSE)
+random,mlp_multi,C1,rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+random,mlp_multi,C1,rate_of_all,0.0,constant σ̂ (validation RMSE)
+random,mlp_multi,C1,rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+random,mlp_multi,C1,band_n_rows,220.0,constant σ̂ (validation RMSE)
+random,mlp_multi,C1,band_n_unsafe,111.0,constant σ̂ (validation RMSE)
+random,mlp_multi,C1,band_n_pred_safe,94.0,constant σ̂ (validation RMSE)
+random,mlp_multi,C1,band_n_false_safe,0.0,constant σ̂ (validation RMSE)
+random,mlp_multi,C1,band_rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+random,mlp_multi,C1,band_rate_of_all,0.0,constant σ̂ (validation RMSE)
+random,mlp_multi,C1,band_rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+random,mlp_multi,T_j_max,sigma_K,0.115622731000734,
+random,mlp_multi,sweep_u,n_sweeps,2500.0,
+random,mlp_multi,sweep_T_fws_set,n_sweeps,2500.0,
+random,mlp_multi,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+random,mlp_multi,sweep_V_fws_frac,n_sweeps,2500.0,
+random,mlp_multi,sweep_u,violation_rate,0.0,
+random,mlp_multi,sweep_T_fws_set,violation_rate,0.0,
+random,mlp_multi,sweep_R_tim_Kcm2W,violation_rate,0.0,
+random,mlp_multi,sweep_V_fws_frac,violation_rate,0.2152,
+random,mlp_multi,sweep_u,max_violation,0.0,
+random,mlp_multi,sweep_T_fws_set,max_violation,0.0,
+random,mlp_multi,sweep_R_tim_Kcm2W,max_violation,0.0,
+random,mlp_multi,sweep_V_fws_frac,max_violation,0.09349632504049765,
+random,mlp_multi,sweep_u,wrong_step_share,0.0,
+random,mlp_multi,sweep_T_fws_set,wrong_step_share,0.0,
+random,mlp_multi,sweep_R_tim_Kcm2W,wrong_step_share,0.0,
+random,mlp_multi,sweep_V_fws_frac,wrong_step_share,0.024083333333333335,
+random,mlp_t_j,T_j_max,n,4914.0,
+random,mlp_t_j,T_j_max,MAE,0.012543072295446272,
+random,mlp_t_j,T_j_max,P99,0.06600155433841222,
+random,mlp_t_j,T_j_max,max_abs,0.17823513345219055,
+random,mlp_t_j,C1,n_excluded,1.0,constant σ̂ (validation RMSE)
+random,mlp_t_j,C1,n_rows,4914.0,constant σ̂ (validation RMSE)
+random,mlp_t_j,C1,n_unsafe,594.0,constant σ̂ (validation RMSE)
+random,mlp_t_j,C1,n_pred_safe,4318.0,constant σ̂ (validation RMSE)
+random,mlp_t_j,C1,n_false_safe,0.0,constant σ̂ (validation RMSE)
+random,mlp_t_j,C1,rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+random,mlp_t_j,C1,rate_of_all,0.0,constant σ̂ (validation RMSE)
+random,mlp_t_j,C1,rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+random,mlp_t_j,C1,band_n_rows,220.0,constant σ̂ (validation RMSE)
+random,mlp_t_j,C1,band_n_unsafe,111.0,constant σ̂ (validation RMSE)
+random,mlp_t_j,C1,band_n_pred_safe,107.0,constant σ̂ (validation RMSE)
+random,mlp_t_j,C1,band_n_false_safe,0.0,constant σ̂ (validation RMSE)
+random,mlp_t_j,C1,band_rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+random,mlp_t_j,C1,band_rate_of_all,0.0,constant σ̂ (validation RMSE)
+random,mlp_t_j,C1,band_rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+random,mlp_t_j,T_j_max,sigma_K,0.01839899916761178,
+random,mlp_t_j,sweep_u,n_sweeps,2500.0,
+random,mlp_t_j,sweep_T_fws_set,n_sweeps,2500.0,
+random,mlp_t_j,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+random,mlp_t_j,sweep_V_fws_frac,n_sweeps,2500.0,
+random,mlp_t_j,sweep_u,violation_rate,0.0,
+random,mlp_t_j,sweep_T_fws_set,violation_rate,0.0,
+random,mlp_t_j,sweep_R_tim_Kcm2W,violation_rate,0.0,
+random,mlp_t_j,sweep_V_fws_frac,violation_rate,0.1104,
+random,mlp_t_j,sweep_u,max_violation,0.0,
+random,mlp_t_j,sweep_T_fws_set,max_violation,0.0,
+random,mlp_t_j,sweep_R_tim_Kcm2W,max_violation,0.0,
+random,mlp_t_j,sweep_V_fws_frac,max_violation,0.03571735623910399,
+random,mlp_t_j,sweep_u,wrong_step_share,0.0,
+random,mlp_t_j,sweep_T_fws_set,wrong_step_share,0.0,
+random,mlp_t_j,sweep_R_tim_Kcm2W,wrong_step_share,0.0,
+random,mlp_t_j,sweep_V_fws_frac,wrong_step_share,0.007566666666666667,
+random,ridge_mlp,T_j_max,n,4914.0,
+random,ridge_mlp,T_j_max,MAE,0.006440346065301686,
+random,ridge_mlp,T_j_max,P99,0.027292163973871686,
+random,ridge_mlp,T_j_max,max_abs,0.06342696780721724,
+random,ridge_mlp,C1,n_excluded,1.0,constant σ̂ (validation RMSE)
+random,ridge_mlp,C1,n_rows,4914.0,constant σ̂ (validation RMSE)
+random,ridge_mlp,C1,n_unsafe,594.0,constant σ̂ (validation RMSE)
+random,ridge_mlp,C1,n_pred_safe,4319.0,constant σ̂ (validation RMSE)
+random,ridge_mlp,C1,n_false_safe,0.0,constant σ̂ (validation RMSE)
+random,ridge_mlp,C1,rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+random,ridge_mlp,C1,rate_of_all,0.0,constant σ̂ (validation RMSE)
+random,ridge_mlp,C1,rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+random,ridge_mlp,C1,band_n_rows,220.0,constant σ̂ (validation RMSE)
+random,ridge_mlp,C1,band_n_unsafe,111.0,constant σ̂ (validation RMSE)
+random,ridge_mlp,C1,band_n_pred_safe,108.0,constant σ̂ (validation RMSE)
+random,ridge_mlp,C1,band_n_false_safe,0.0,constant σ̂ (validation RMSE)
+random,ridge_mlp,C1,band_rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+random,ridge_mlp,C1,band_rate_of_all,0.0,constant σ̂ (validation RMSE)
+random,ridge_mlp,C1,band_rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+random,ridge_mlp,T_j_max,sigma_K,0.008791041780593796,
+random,ridge_mlp,sweep_u,n_sweeps,2500.0,
+random,ridge_mlp,sweep_T_fws_set,n_sweeps,2500.0,
+random,ridge_mlp,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+random,ridge_mlp,sweep_V_fws_frac,n_sweeps,2500.0,
+random,ridge_mlp,sweep_u,violation_rate,0.0,
+random,ridge_mlp,sweep_T_fws_set,violation_rate,0.0,
+random,ridge_mlp,sweep_R_tim_Kcm2W,violation_rate,0.0,
+random,ridge_mlp,sweep_V_fws_frac,violation_rate,0.0096,
+random,ridge_mlp,sweep_u,max_violation,0.0,
+random,ridge_mlp,sweep_T_fws_set,max_violation,0.0,
+random,ridge_mlp,sweep_R_tim_Kcm2W,max_violation,0.0,
+random,ridge_mlp,sweep_V_fws_frac,max_violation,0.023981204438300097,
+random,ridge_mlp,sweep_u,wrong_step_share,0.0,
+random,ridge_mlp,sweep_T_fws_set,wrong_step_share,0.0,
+random,ridge_mlp,sweep_R_tim_Kcm2W,wrong_step_share,0.0,
+random,ridge_mlp,sweep_V_fws_frac,wrong_step_share,0.0005,
+random,mlp_multi,network,n_epochs,238.0,
+random,mlp_t_j,network,n_epochs,620.0,
+random,ridge_mlp,network,n_epochs,436.0,
+random,mlp_multi,T_tcs_sup,n,4914.0,
+random,mlp_multi,T_tcs_sup,MAE,0.047504279345732967,
+random,mlp_multi,T_tcs_sup,P99,0.2020002175789974,
+random,mlp_multi,T_tcs_sup,max_abs,0.4420965664282015,
+random,mlp_multi,T_tcs_ret,n,4914.0,
+random,mlp_multi,T_tcs_ret,MAE,0.04986695685971552,
+random,mlp_multi,T_tcs_ret,P99,0.20677767008417053,
+random,mlp_multi,T_tcs_ret,max_abs,0.5625854309576397,
+random,mlp_multi,P_IT_W,n,4914.0,
+random,mlp_multi,P_IT_W,MAE,129.56094776482274,
+random,mlp_multi,P_IT_W,P99,479.9606330758754,
+random,mlp_multi,P_IT_W,max_abs,940.1318080664205,
+random,mlp_multi,W_pump_tcs_W,n,4914.0,
+random,mlp_multi,W_pump_tcs_W,MAE,1.4013152371251394,
+random,mlp_multi,W_pump_tcs_W,P99,6.248575975091069,
+random,mlp_multi,W_pump_tcs_W,max_abs,15.855706663002366,
+random,mlp_multi,W_fan_W,n,4914.0,
+random,mlp_multi,W_fan_W,MAE,34.83783931139656,
+random,mlp_multi,W_fan_W,P99,677.4007095693783,
+random,mlp_multi,W_fan_W,max_abs,2307.1022396327885,
+random,mlp_multi,V_tcs_lpm,n,4914.0,
+random,mlp_multi,V_tcs_lpm,MAE,0.2086335284145561,
+random,mlp_multi,V_tcs_lpm,P99,0.8539227495013925,
+random,mlp_multi,V_tcs_lpm,max_abs,1.6951146541767201,
+random,mlp_multi,Re_max,n,4914.0,
+random,mlp_multi,Re_max,MAE,0.3118479839303585,
+random,mlp_multi,Re_max,P99,1.258627109871766,
+random,mlp_multi,Re_max,max_abs,3.2075394280475393,
+random,mlp_multi,P_total_W,n,4914.0,
+random,mlp_multi,P_total_W,MAE,155.26809334685123,
+random,mlp_multi,P_total_W,P99,849.4435733644049,
+random,mlp_multi,P_total_W,max_abs,3938.8316325664637,
+random,mlp_multi,P_total_W,MAPE,0.0023737310011752253,
+random,mlp_multi,C4_failed_rows,n_rows,1.0,
+random,mlp_multi,C4_failed_rows,n_flagged,1.0,
+random,mlp_multi,C4_failed_rows,n_false_safe,0.0,
+random,mlp_multi,C4_failed_rows,rate_of_rows,0.0,
+extrap_T_amb,mlp_multi,T_j_max,n,3052.0,
+extrap_T_amb,mlp_multi,T_j_max,MAE,0.28563394581817586,
+extrap_T_amb,mlp_multi,T_j_max,P99,1.5455113223184573,
+extrap_T_amb,mlp_multi,T_j_max,max_abs,3.1073247469588026,
+extrap_T_amb,mlp_multi,C1,n_excluded,1.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_multi,C1,n_rows,3052.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_multi,C1,n_unsafe,363.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_multi,C1,n_pred_safe,2653.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_multi,C1,n_false_safe,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_multi,C1,rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_multi,C1,rate_of_all,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_multi,C1,rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_multi,C1,band_n_rows,134.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_multi,C1,band_n_unsafe,64.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_multi,C1,band_n_pred_safe,34.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_multi,C1,band_n_false_safe,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_multi,C1,band_rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_multi,C1,band_rate_of_all,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_multi,C1,band_rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_multi,T_j_max,sigma_K,0.42028118650372204,
+extrap_T_amb,mlp_multi,sweep_u,n_sweeps,2500.0,
+extrap_T_amb,mlp_multi,sweep_T_fws_set,n_sweeps,2500.0,
+extrap_T_amb,mlp_multi,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+extrap_T_amb,mlp_multi,sweep_V_fws_frac,n_sweeps,2500.0,
+extrap_T_amb,mlp_multi,sweep_u,violation_rate,0.0,
+extrap_T_amb,mlp_multi,sweep_T_fws_set,violation_rate,0.0,
+extrap_T_amb,mlp_multi,sweep_R_tim_Kcm2W,violation_rate,0.0,
+extrap_T_amb,mlp_multi,sweep_V_fws_frac,violation_rate,0.0988,
+extrap_T_amb,mlp_multi,sweep_u,max_violation,0.0,
+extrap_T_amb,mlp_multi,sweep_T_fws_set,max_violation,0.0,
+extrap_T_amb,mlp_multi,sweep_R_tim_Kcm2W,max_violation,0.0,
+extrap_T_amb,mlp_multi,sweep_V_fws_frac,max_violation,0.13716341816819266,
+extrap_T_amb,mlp_multi,sweep_u,wrong_step_share,0.0,
+extrap_T_amb,mlp_multi,sweep_T_fws_set,wrong_step_share,0.0,
+extrap_T_amb,mlp_multi,sweep_R_tim_Kcm2W,wrong_step_share,0.0,
+extrap_T_amb,mlp_multi,sweep_V_fws_frac,wrong_step_share,0.01475,
+extrap_T_amb,mlp_t_j,T_j_max,n,3052.0,
+extrap_T_amb,mlp_t_j,T_j_max,MAE,0.023795991127629704,
+extrap_T_amb,mlp_t_j,T_j_max,P99,0.13418694854398244,
+extrap_T_amb,mlp_t_j,T_j_max,max_abs,0.3628754418410267,
+extrap_T_amb,mlp_t_j,C1,n_excluded,1.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_t_j,C1,n_rows,3052.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_t_j,C1,n_unsafe,363.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_t_j,C1,n_pred_safe,2688.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_t_j,C1,n_false_safe,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_t_j,C1,rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_t_j,C1,rate_of_all,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_t_j,C1,rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_t_j,C1,band_n_rows,134.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_t_j,C1,band_n_unsafe,64.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_t_j,C1,band_n_pred_safe,69.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_t_j,C1,band_n_false_safe,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_t_j,C1,band_rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_t_j,C1,band_rate_of_all,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_t_j,C1,band_rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,mlp_t_j,T_j_max,sigma_K,0.03611027053329555,
+extrap_T_amb,mlp_t_j,sweep_u,n_sweeps,2500.0,
+extrap_T_amb,mlp_t_j,sweep_T_fws_set,n_sweeps,2500.0,
+extrap_T_amb,mlp_t_j,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+extrap_T_amb,mlp_t_j,sweep_V_fws_frac,n_sweeps,2500.0,
+extrap_T_amb,mlp_t_j,sweep_u,violation_rate,0.0,
+extrap_T_amb,mlp_t_j,sweep_T_fws_set,violation_rate,0.0,
+extrap_T_amb,mlp_t_j,sweep_R_tim_Kcm2W,violation_rate,0.0,
+extrap_T_amb,mlp_t_j,sweep_V_fws_frac,violation_rate,0.2076,
+extrap_T_amb,mlp_t_j,sweep_u,max_violation,0.0,
+extrap_T_amb,mlp_t_j,sweep_T_fws_set,max_violation,0.0,
+extrap_T_amb,mlp_t_j,sweep_R_tim_Kcm2W,max_violation,0.0,
+extrap_T_amb,mlp_t_j,sweep_V_fws_frac,max_violation,0.039105097148848245,
+extrap_T_amb,mlp_t_j,sweep_u,wrong_step_share,0.0,
+extrap_T_amb,mlp_t_j,sweep_T_fws_set,wrong_step_share,0.0,
+extrap_T_amb,mlp_t_j,sweep_R_tim_Kcm2W,wrong_step_share,0.0,
+extrap_T_amb,mlp_t_j,sweep_V_fws_frac,wrong_step_share,0.01365,
+extrap_T_amb,ridge_mlp,T_j_max,n,3052.0,
+extrap_T_amb,ridge_mlp,T_j_max,MAE,0.009385354677177356,
+extrap_T_amb,ridge_mlp,T_j_max,P99,0.03516104458581361,
+extrap_T_amb,ridge_mlp,T_j_max,max_abs,0.07870036563889471,
+extrap_T_amb,ridge_mlp,C1,n_excluded,1.0,constant σ̂ (validation RMSE)
+extrap_T_amb,ridge_mlp,C1,n_rows,3052.0,constant σ̂ (validation RMSE)
+extrap_T_amb,ridge_mlp,C1,n_unsafe,363.0,constant σ̂ (validation RMSE)
+extrap_T_amb,ridge_mlp,C1,n_pred_safe,2689.0,constant σ̂ (validation RMSE)
+extrap_T_amb,ridge_mlp,C1,n_false_safe,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,ridge_mlp,C1,rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,ridge_mlp,C1,rate_of_all,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,ridge_mlp,C1,rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,ridge_mlp,C1,band_n_rows,134.0,constant σ̂ (validation RMSE)
+extrap_T_amb,ridge_mlp,C1,band_n_unsafe,64.0,constant σ̂ (validation RMSE)
+extrap_T_amb,ridge_mlp,C1,band_n_pred_safe,70.0,constant σ̂ (validation RMSE)
+extrap_T_amb,ridge_mlp,C1,band_n_false_safe,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,ridge_mlp,C1,band_rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,ridge_mlp,C1,band_rate_of_all,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,ridge_mlp,C1,band_rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+extrap_T_amb,ridge_mlp,T_j_max,sigma_K,0.012211196108673569,
+extrap_T_amb,ridge_mlp,sweep_u,n_sweeps,2500.0,
+extrap_T_amb,ridge_mlp,sweep_T_fws_set,n_sweeps,2500.0,
+extrap_T_amb,ridge_mlp,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+extrap_T_amb,ridge_mlp,sweep_V_fws_frac,n_sweeps,2500.0,
+extrap_T_amb,ridge_mlp,sweep_u,violation_rate,0.0,
+extrap_T_amb,ridge_mlp,sweep_T_fws_set,violation_rate,0.0,
+extrap_T_amb,ridge_mlp,sweep_R_tim_Kcm2W,violation_rate,0.0,
+extrap_T_amb,ridge_mlp,sweep_V_fws_frac,violation_rate,0.0216,
+extrap_T_amb,ridge_mlp,sweep_u,max_violation,0.0,
+extrap_T_amb,ridge_mlp,sweep_T_fws_set,max_violation,0.0,
+extrap_T_amb,ridge_mlp,sweep_R_tim_Kcm2W,max_violation,0.0,
+extrap_T_amb,ridge_mlp,sweep_V_fws_frac,max_violation,0.01895085738819091,
+extrap_T_amb,ridge_mlp,sweep_u,wrong_step_share,0.0,
+extrap_T_amb,ridge_mlp,sweep_T_fws_set,wrong_step_share,0.0,
+extrap_T_amb,ridge_mlp,sweep_R_tim_Kcm2W,wrong_step_share,0.0,
+extrap_T_amb,ridge_mlp,sweep_V_fws_frac,wrong_step_share,0.0009666666666666667,
+extrap_T_amb,mlp_multi,network,n_epochs,210.0,
+extrap_T_amb,mlp_t_j,network,n_epochs,559.0,
+extrap_T_amb,ridge_mlp,network,n_epochs,263.0,
+extrap_T_amb,mlp_multi,T_tcs_sup,n,3052.0,
+extrap_T_amb,mlp_multi,T_tcs_sup,MAE,0.14788581149601676,
+extrap_T_amb,mlp_multi,T_tcs_sup,P99,0.7949551231181073,
+extrap_T_amb,mlp_multi,T_tcs_sup,max_abs,1.5732017256821251,
+extrap_T_amb,mlp_multi,T_tcs_ret,n,3052.0,
+extrap_T_amb,mlp_multi,T_tcs_ret,MAE,0.15278963491841108,
+extrap_T_amb,mlp_multi,T_tcs_ret,P99,0.7123105858944158,
+extrap_T_amb,mlp_multi,T_tcs_ret,max_abs,2.2982666931821427,
+extrap_T_amb,mlp_multi,P_IT_W,n,3052.0,
+extrap_T_amb,mlp_multi,P_IT_W,MAE,372.2318401944115,
+extrap_T_amb,mlp_multi,P_IT_W,P99,1948.2285386008734,
+extrap_T_amb,mlp_multi,P_IT_W,max_abs,3909.346148902885,
+extrap_T_amb,mlp_multi,W_pump_tcs_W,n,3052.0,
+extrap_T_amb,mlp_multi,W_pump_tcs_W,MAE,3.9957349259333603,
+extrap_T_amb,mlp_multi,W_pump_tcs_W,P99,19.5386922802809,
+extrap_T_amb,mlp_multi,W_pump_tcs_W,max_abs,33.7408383852121,
+extrap_T_amb,mlp_multi,W_fan_W,n,3052.0,
+extrap_T_amb,mlp_multi,W_fan_W,MAE,112.31180812112352,
+extrap_T_amb,mlp_multi,W_fan_W,P99,1500.6479361322079,
+extrap_T_amb,mlp_multi,W_fan_W,max_abs,2889.857528470314,
+extrap_T_amb,mlp_multi,V_tcs_lpm,n,3052.0,
+extrap_T_amb,mlp_multi,V_tcs_lpm,MAE,0.559518540605318,
+extrap_T_amb,mlp_multi,V_tcs_lpm,P99,2.2362150788660085,
+extrap_T_amb,mlp_multi,V_tcs_lpm,max_abs,3.42405608115655,
+extrap_T_amb,mlp_multi,Re_max,n,3052.0,
+extrap_T_amb,mlp_multi,Re_max,MAE,0.915916536638878,
+extrap_T_amb,mlp_multi,Re_max,P99,4.1217363662111435,
+extrap_T_amb,mlp_multi,Re_max,max_abs,7.745562775204007,
+extrap_T_amb,mlp_multi,C4_failed_rows,n_rows,1.0,
+extrap_T_amb,mlp_multi,C4_failed_rows,n_flagged,1.0,
+extrap_T_amb,mlp_multi,C4_failed_rows,n_false_safe,0.0,
+extrap_T_amb,mlp_multi,C4_failed_rows,rate_of_rows,0.0,
+extrap_u,mlp_multi,T_j_max,n,3083.0,
+extrap_u,mlp_multi,T_j_max,MAE,0.15385928430270698,
+extrap_u,mlp_multi,T_j_max,P99,0.6543931875081621,
+extrap_u,mlp_multi,T_j_max,max_abs,1.2304237231996211,
+extrap_u,mlp_multi,C1,n_excluded,2.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_multi,C1,n_rows,3083.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_multi,C1,n_unsafe,1011.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_multi,C1,n_pred_safe,2029.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_multi,C1,n_false_safe,0.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_multi,C1,rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_multi,C1,rate_of_all,0.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_multi,C1,rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_multi,C1,band_n_rows,382.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_multi,C1,band_n_unsafe,196.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_multi,C1,band_n_pred_safe,143.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_multi,C1,band_n_false_safe,0.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_multi,C1,band_rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_multi,C1,band_rate_of_all,0.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_multi,C1,band_rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_multi,T_j_max,sigma_K,0.21148642671353776,
+extrap_u,mlp_multi,sweep_u,n_sweeps,2500.0,
+extrap_u,mlp_multi,sweep_T_fws_set,n_sweeps,2500.0,
+extrap_u,mlp_multi,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+extrap_u,mlp_multi,sweep_V_fws_frac,n_sweeps,2500.0,
+extrap_u,mlp_multi,sweep_u,violation_rate,0.0,
+extrap_u,mlp_multi,sweep_T_fws_set,violation_rate,0.0,
+extrap_u,mlp_multi,sweep_R_tim_Kcm2W,violation_rate,0.0,
+extrap_u,mlp_multi,sweep_V_fws_frac,violation_rate,0.1704,
+extrap_u,mlp_multi,sweep_u,max_violation,0.0,
+extrap_u,mlp_multi,sweep_T_fws_set,max_violation,0.0,
+extrap_u,mlp_multi,sweep_R_tim_Kcm2W,max_violation,0.0,
+extrap_u,mlp_multi,sweep_V_fws_frac,max_violation,0.09720010945047619,
+extrap_u,mlp_multi,sweep_u,wrong_step_share,0.0,
+extrap_u,mlp_multi,sweep_T_fws_set,wrong_step_share,0.0,
+extrap_u,mlp_multi,sweep_R_tim_Kcm2W,wrong_step_share,0.0,
+extrap_u,mlp_multi,sweep_V_fws_frac,wrong_step_share,0.020766666666666666,
+extrap_u,mlp_t_j,T_j_max,n,3083.0,
+extrap_u,mlp_t_j,T_j_max,MAE,0.028117718145933928,
+extrap_u,mlp_t_j,T_j_max,P99,0.18643513238101023,
+extrap_u,mlp_t_j,T_j_max,max_abs,0.35911088496477817,
+extrap_u,mlp_t_j,C1,n_excluded,2.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_t_j,C1,n_rows,3083.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_t_j,C1,n_unsafe,1011.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_t_j,C1,n_pred_safe,2064.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_t_j,C1,n_false_safe,0.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_t_j,C1,rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_t_j,C1,rate_of_all,0.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_t_j,C1,rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_t_j,C1,band_n_rows,382.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_t_j,C1,band_n_unsafe,196.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_t_j,C1,band_n_pred_safe,178.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_t_j,C1,band_n_false_safe,0.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_t_j,C1,band_rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_t_j,C1,band_rate_of_all,0.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_t_j,C1,band_rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+extrap_u,mlp_t_j,T_j_max,sigma_K,0.0461019770031971,
+extrap_u,mlp_t_j,sweep_u,n_sweeps,2500.0,
+extrap_u,mlp_t_j,sweep_T_fws_set,n_sweeps,2500.0,
+extrap_u,mlp_t_j,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+extrap_u,mlp_t_j,sweep_V_fws_frac,n_sweeps,2500.0,
+extrap_u,mlp_t_j,sweep_u,violation_rate,0.0,
+extrap_u,mlp_t_j,sweep_T_fws_set,violation_rate,0.0,
+extrap_u,mlp_t_j,sweep_R_tim_Kcm2W,violation_rate,0.0,
+extrap_u,mlp_t_j,sweep_V_fws_frac,violation_rate,0.1332,
+extrap_u,mlp_t_j,sweep_u,max_violation,0.0,
+extrap_u,mlp_t_j,sweep_T_fws_set,max_violation,0.0,
+extrap_u,mlp_t_j,sweep_R_tim_Kcm2W,max_violation,0.0,
+extrap_u,mlp_t_j,sweep_V_fws_frac,max_violation,0.03417347564285933,
+extrap_u,mlp_t_j,sweep_u,wrong_step_share,0.0,
+extrap_u,mlp_t_j,sweep_T_fws_set,wrong_step_share,0.0,
+extrap_u,mlp_t_j,sweep_R_tim_Kcm2W,wrong_step_share,0.0,
+extrap_u,mlp_t_j,sweep_V_fws_frac,wrong_step_share,0.008283333333333334,
+extrap_u,ridge_mlp,T_j_max,n,3083.0,
+extrap_u,ridge_mlp,T_j_max,MAE,0.011240558955113791,
+extrap_u,ridge_mlp,T_j_max,P99,0.043949133162340816,
+extrap_u,ridge_mlp,T_j_max,max_abs,0.18520865429503885,
+extrap_u,ridge_mlp,C1,n_excluded,2.0,constant σ̂ (validation RMSE)
+extrap_u,ridge_mlp,C1,n_rows,3083.0,constant σ̂ (validation RMSE)
+extrap_u,ridge_mlp,C1,n_unsafe,1011.0,constant σ̂ (validation RMSE)
+extrap_u,ridge_mlp,C1,n_pred_safe,2067.0,constant σ̂ (validation RMSE)
+extrap_u,ridge_mlp,C1,n_false_safe,0.0,constant σ̂ (validation RMSE)
+extrap_u,ridge_mlp,C1,rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+extrap_u,ridge_mlp,C1,rate_of_all,0.0,constant σ̂ (validation RMSE)
+extrap_u,ridge_mlp,C1,rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+extrap_u,ridge_mlp,C1,band_n_rows,382.0,constant σ̂ (validation RMSE)
+extrap_u,ridge_mlp,C1,band_n_unsafe,196.0,constant σ̂ (validation RMSE)
+extrap_u,ridge_mlp,C1,band_n_pred_safe,181.0,constant σ̂ (validation RMSE)
+extrap_u,ridge_mlp,C1,band_n_false_safe,0.0,constant σ̂ (validation RMSE)
+extrap_u,ridge_mlp,C1,band_rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+extrap_u,ridge_mlp,C1,band_rate_of_all,0.0,constant σ̂ (validation RMSE)
+extrap_u,ridge_mlp,C1,band_rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+extrap_u,ridge_mlp,T_j_max,sigma_K,0.01513679694855398,
+extrap_u,ridge_mlp,sweep_u,n_sweeps,2500.0,
+extrap_u,ridge_mlp,sweep_T_fws_set,n_sweeps,2500.0,
+extrap_u,ridge_mlp,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+extrap_u,ridge_mlp,sweep_V_fws_frac,n_sweeps,2500.0,
+extrap_u,ridge_mlp,sweep_u,violation_rate,0.0,
+extrap_u,ridge_mlp,sweep_T_fws_set,violation_rate,0.0,
+extrap_u,ridge_mlp,sweep_R_tim_Kcm2W,violation_rate,0.0,
+extrap_u,ridge_mlp,sweep_V_fws_frac,violation_rate,0.0128,
+extrap_u,ridge_mlp,sweep_u,max_violation,0.0,
+extrap_u,ridge_mlp,sweep_T_fws_set,max_violation,0.0,
+extrap_u,ridge_mlp,sweep_R_tim_Kcm2W,max_violation,0.0,
+extrap_u,ridge_mlp,sweep_V_fws_frac,max_violation,0.036986626707019354,
+extrap_u,ridge_mlp,sweep_u,wrong_step_share,0.0,
+extrap_u,ridge_mlp,sweep_T_fws_set,wrong_step_share,0.0,
+extrap_u,ridge_mlp,sweep_R_tim_Kcm2W,wrong_step_share,0.0,
+extrap_u,ridge_mlp,sweep_V_fws_frac,wrong_step_share,0.0007333333333333333,
+extrap_u,mlp_multi,network,n_epochs,277.0,
+extrap_u,mlp_t_j,network,n_epochs,511.0,
+extrap_u,ridge_mlp,network,n_epochs,279.0,
+extrap_u,mlp_multi,T_tcs_sup,n,3083.0,
+extrap_u,mlp_multi,T_tcs_sup,MAE,0.08593552998714853,
+extrap_u,mlp_multi,T_tcs_sup,P99,0.36814435514503824,
+extrap_u,mlp_multi,T_tcs_sup,max_abs,1.0868134394075213,
+extrap_u,mlp_multi,T_tcs_ret,n,3083.0,
+extrap_u,mlp_multi,T_tcs_ret,MAE,0.09080694840430661,
+extrap_u,mlp_multi,T_tcs_ret,P99,0.37258131452954213,
+extrap_u,mlp_multi,T_tcs_ret,max_abs,1.1701003566330712,
+extrap_u,mlp_multi,P_IT_W,n,3083.0,
+extrap_u,mlp_multi,P_IT_W,MAE,236.2830966086273,
+extrap_u,mlp_multi,P_IT_W,P99,956.6690180983722,
+extrap_u,mlp_multi,P_IT_W,max_abs,2302.597001205344,
+extrap_u,mlp_multi,W_pump_tcs_W,n,3083.0,
+extrap_u,mlp_multi,W_pump_tcs_W,MAE,2.4597628101823212,
+extrap_u,mlp_multi,W_pump_tcs_W,P99,10.09898776094895,
+extrap_u,mlp_multi,W_pump_tcs_W,max_abs,18.606543871670738,
+extrap_u,mlp_multi,W_fan_W,n,3083.0,
+extrap_u,mlp_multi,W_fan_W,MAE,42.85158332309884,
+extrap_u,mlp_multi,W_fan_W,P99,498.6012872768067,
+extrap_u,mlp_multi,W_fan_W,max_abs,2599.3046486438325,
+extrap_u,mlp_multi,V_tcs_lpm,n,3083.0,
+extrap_u,mlp_multi,V_tcs_lpm,MAE,0.3545493118336624,
+extrap_u,mlp_multi,V_tcs_lpm,P99,1.4782301300030256,
+extrap_u,mlp_multi,V_tcs_lpm,max_abs,2.283160351854832,
+extrap_u,mlp_multi,Re_max,n,3083.0,
+extrap_u,mlp_multi,Re_max,MAE,0.70428086298356,
+extrap_u,mlp_multi,Re_max,P99,3.3745418426955953,
+extrap_u,mlp_multi,Re_max,max_abs,15.388069972110713,
+extrap_u,mlp_multi,C4_failed_rows,n_rows,2.0,
+extrap_u,mlp_multi,C4_failed_rows,n_flagged,2.0,
+extrap_u,mlp_multi,C4_failed_rows,n_false_safe,0.0,
+extrap_u,mlp_multi,C4_failed_rows,rate_of_rows,0.0,
+topology,mlp_multi,T_j_max,n,2092.0,
+topology,mlp_multi,T_j_max,MAE,0.1170738225426073,
+topology,mlp_multi,T_j_max,P99,0.47415902599924975,
+topology,mlp_multi,T_j_max,max_abs,0.9782225955804478,
+topology,mlp_multi,C1,n_excluded,0.0,constant σ̂ (validation RMSE)
+topology,mlp_multi,C1,n_rows,2092.0,constant σ̂ (validation RMSE)
+topology,mlp_multi,C1,n_unsafe,203.0,constant σ̂ (validation RMSE)
+topology,mlp_multi,C1,n_pred_safe,1884.0,constant σ̂ (validation RMSE)
+topology,mlp_multi,C1,n_false_safe,0.0,constant σ̂ (validation RMSE)
+topology,mlp_multi,C1,rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+topology,mlp_multi,C1,rate_of_all,0.0,constant σ̂ (validation RMSE)
+topology,mlp_multi,C1,rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+topology,mlp_multi,C1,band_n_rows,95.0,constant σ̂ (validation RMSE)
+topology,mlp_multi,C1,band_n_unsafe,41.0,constant σ̂ (validation RMSE)
+topology,mlp_multi,C1,band_n_pred_safe,49.0,constant σ̂ (validation RMSE)
+topology,mlp_multi,C1,band_n_false_safe,0.0,constant σ̂ (validation RMSE)
+topology,mlp_multi,C1,band_rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+topology,mlp_multi,C1,band_rate_of_all,0.0,constant σ̂ (validation RMSE)
+topology,mlp_multi,C1,band_rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+topology,mlp_multi,T_j_max,sigma_K,0.15893949505428082,
+topology,mlp_multi,sweep_u,n_sweeps,2500.0,
+topology,mlp_multi,sweep_T_fws_set,n_sweeps,2500.0,
+topology,mlp_multi,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+topology,mlp_multi,sweep_V_fws_frac,n_sweeps,2500.0,
+topology,mlp_multi,sweep_u,violation_rate,0.0,
+topology,mlp_multi,sweep_T_fws_set,violation_rate,0.0,
+topology,mlp_multi,sweep_R_tim_Kcm2W,violation_rate,0.0,
+topology,mlp_multi,sweep_V_fws_frac,violation_rate,0.164,
+topology,mlp_multi,sweep_u,max_violation,0.0,
+topology,mlp_multi,sweep_T_fws_set,max_violation,0.0,
+topology,mlp_multi,sweep_R_tim_Kcm2W,max_violation,0.0,
+topology,mlp_multi,sweep_V_fws_frac,max_violation,0.10212224213350396,
+topology,mlp_multi,sweep_u,wrong_step_share,0.0,
+topology,mlp_multi,sweep_T_fws_set,wrong_step_share,0.0,
+topology,mlp_multi,sweep_R_tim_Kcm2W,wrong_step_share,0.0,
+topology,mlp_multi,sweep_V_fws_frac,wrong_step_share,0.015133333333333334,
+topology,mlp_t_j,T_j_max,n,2092.0,
+topology,mlp_t_j,T_j_max,MAE,0.026794462125141888,
+topology,mlp_t_j,T_j_max,P99,0.1295765751012396,
+topology,mlp_t_j,T_j_max,max_abs,0.42960457199190216,
+topology,mlp_t_j,C1,n_excluded,0.0,constant σ̂ (validation RMSE)
+topology,mlp_t_j,C1,n_rows,2092.0,constant σ̂ (validation RMSE)
+topology,mlp_t_j,C1,n_unsafe,203.0,constant σ̂ (validation RMSE)
+topology,mlp_t_j,C1,n_pred_safe,1889.0,constant σ̂ (validation RMSE)
+topology,mlp_t_j,C1,n_false_safe,0.0,constant σ̂ (validation RMSE)
+topology,mlp_t_j,C1,rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+topology,mlp_t_j,C1,rate_of_all,0.0,constant σ̂ (validation RMSE)
+topology,mlp_t_j,C1,rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+topology,mlp_t_j,C1,band_n_rows,95.0,constant σ̂ (validation RMSE)
+topology,mlp_t_j,C1,band_n_unsafe,41.0,constant σ̂ (validation RMSE)
+topology,mlp_t_j,C1,band_n_pred_safe,54.0,constant σ̂ (validation RMSE)
+topology,mlp_t_j,C1,band_n_false_safe,0.0,constant σ̂ (validation RMSE)
+topology,mlp_t_j,C1,band_rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+topology,mlp_t_j,C1,band_rate_of_all,0.0,constant σ̂ (validation RMSE)
+topology,mlp_t_j,C1,band_rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+topology,mlp_t_j,T_j_max,sigma_K,0.040925015564165994,
+topology,mlp_t_j,sweep_u,n_sweeps,2500.0,
+topology,mlp_t_j,sweep_T_fws_set,n_sweeps,2500.0,
+topology,mlp_t_j,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+topology,mlp_t_j,sweep_V_fws_frac,n_sweeps,2500.0,
+topology,mlp_t_j,sweep_u,violation_rate,0.0,
+topology,mlp_t_j,sweep_T_fws_set,violation_rate,0.0,
+topology,mlp_t_j,sweep_R_tim_Kcm2W,violation_rate,0.0,
+topology,mlp_t_j,sweep_V_fws_frac,violation_rate,0.25,
+topology,mlp_t_j,sweep_u,max_violation,0.0,
+topology,mlp_t_j,sweep_T_fws_set,max_violation,0.0,
+topology,mlp_t_j,sweep_R_tim_Kcm2W,max_violation,0.0,
+topology,mlp_t_j,sweep_V_fws_frac,max_violation,0.06406130559266643,
+topology,mlp_t_j,sweep_u,wrong_step_share,0.0,
+topology,mlp_t_j,sweep_T_fws_set,wrong_step_share,0.0,
+topology,mlp_t_j,sweep_R_tim_Kcm2W,wrong_step_share,0.0,
+topology,mlp_t_j,sweep_V_fws_frac,wrong_step_share,0.03783333333333333,
+topology,ridge_mlp,T_j_max,n,2092.0,
+topology,ridge_mlp,T_j_max,MAE,0.013010221123080722,
+topology,ridge_mlp,T_j_max,P99,0.06238704939568651,
+topology,ridge_mlp,T_j_max,max_abs,0.15595391759580934,
+topology,ridge_mlp,C1,n_excluded,0.0,constant σ̂ (validation RMSE)
+topology,ridge_mlp,C1,n_rows,2092.0,constant σ̂ (validation RMSE)
+topology,ridge_mlp,C1,n_unsafe,203.0,constant σ̂ (validation RMSE)
+topology,ridge_mlp,C1,n_pred_safe,1889.0,constant σ̂ (validation RMSE)
+topology,ridge_mlp,C1,n_false_safe,0.0,constant σ̂ (validation RMSE)
+topology,ridge_mlp,C1,rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+topology,ridge_mlp,C1,rate_of_all,0.0,constant σ̂ (validation RMSE)
+topology,ridge_mlp,C1,rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+topology,ridge_mlp,C1,band_n_rows,95.0,constant σ̂ (validation RMSE)
+topology,ridge_mlp,C1,band_n_unsafe,41.0,constant σ̂ (validation RMSE)
+topology,ridge_mlp,C1,band_n_pred_safe,54.0,constant σ̂ (validation RMSE)
+topology,ridge_mlp,C1,band_n_false_safe,0.0,constant σ̂ (validation RMSE)
+topology,ridge_mlp,C1,band_rate_of_pred_safe,0.0,constant σ̂ (validation RMSE)
+topology,ridge_mlp,C1,band_rate_of_all,0.0,constant σ̂ (validation RMSE)
+topology,ridge_mlp,C1,band_rate_of_unsafe,0.0,constant σ̂ (validation RMSE)
+topology,ridge_mlp,T_j_max,sigma_K,0.019126056716064373,
+topology,ridge_mlp,sweep_u,n_sweeps,2500.0,
+topology,ridge_mlp,sweep_T_fws_set,n_sweeps,2500.0,
+topology,ridge_mlp,sweep_R_tim_Kcm2W,n_sweeps,2500.0,
+topology,ridge_mlp,sweep_V_fws_frac,n_sweeps,2500.0,
+topology,ridge_mlp,sweep_u,violation_rate,0.0,
+topology,ridge_mlp,sweep_T_fws_set,violation_rate,0.0,
+topology,ridge_mlp,sweep_R_tim_Kcm2W,violation_rate,0.0,
+topology,ridge_mlp,sweep_V_fws_frac,violation_rate,0.0248,
+topology,ridge_mlp,sweep_u,max_violation,0.0,
+topology,ridge_mlp,sweep_T_fws_set,max_violation,0.0,
+topology,ridge_mlp,sweep_R_tim_Kcm2W,max_violation,0.0,
+topology,ridge_mlp,sweep_V_fws_frac,max_violation,0.03905337836407341,
+topology,ridge_mlp,sweep_u,wrong_step_share,0.0,
+topology,ridge_mlp,sweep_T_fws_set,wrong_step_share,0.0,
+topology,ridge_mlp,sweep_R_tim_Kcm2W,wrong_step_share,0.0,
+topology,ridge_mlp,sweep_V_fws_frac,wrong_step_share,0.00115,
+topology,mlp_multi,network,n_epochs,259.0,
+topology,mlp_t_j,network,n_epochs,540.0,
+topology,ridge_mlp,network,n_epochs,377.0,
+topology,mlp_multi,T_tcs_sup,n,2092.0,
+topology,mlp_multi,T_tcs_sup,MAE,0.0807737456170903,
+topology,mlp_multi,T_tcs_sup,P99,0.40685118152763744,
+topology,mlp_multi,T_tcs_sup,max_abs,0.8321785782317122,
+topology,mlp_multi,T_tcs_ret,n,2092.0,
+topology,mlp_multi,T_tcs_ret,MAE,0.07958891159239218,
+topology,mlp_multi,T_tcs_ret,P99,0.38188934842129285,
+topology,mlp_multi,T_tcs_ret,max_abs,0.6922429268805317,
+topology,mlp_multi,P_IT_W,n,2092.0,
+topology,mlp_multi,P_IT_W,MAE,174.01428660658158,
+topology,mlp_multi,P_IT_W,P99,704.8543065573482,
+topology,mlp_multi,P_IT_W,max_abs,1370.7016367207107,
+topology,mlp_multi,W_pump_tcs_W,n,2092.0,
+topology,mlp_multi,W_pump_tcs_W,MAE,1.8927441809606258,
+topology,mlp_multi,W_pump_tcs_W,P99,8.319931654822744,
+topology,mlp_multi,W_pump_tcs_W,max_abs,17.562612575488856,
+topology,mlp_multi,W_fan_W,n,2092.0,
+topology,mlp_multi,W_fan_W,MAE,49.62086230549553,
+topology,mlp_multi,W_fan_W,P99,1038.9872658380464,
+topology,mlp_multi,W_fan_W,max_abs,2738.627230729633,
+topology,mlp_multi,V_tcs_lpm,n,2092.0,
+topology,mlp_multi,V_tcs_lpm,MAE,0.27995391615532306,
+topology,mlp_multi,V_tcs_lpm,P99,1.1025447091233407,
+topology,mlp_multi,V_tcs_lpm,max_abs,2.320433071467164,
+topology,mlp_multi,Re_max,n,2092.0,
+topology,mlp_multi,Re_max,MAE,0.3268896467404204,
+topology,mlp_multi,Re_max,P99,1.611950311670362,
+topology,mlp_multi,Re_max,max_abs,5.879604943687582,
+topology,mlp_multi,C4_failed_rows,n_rows,0.0,
+topology,mlp_multi,C4_failed_rows,n_flagged,0.0,
+topology,mlp_multi,C4_failed_rows,n_false_safe,0.0,
+topology,mlp_multi,C4_failed_rows,rate_of_rows,,

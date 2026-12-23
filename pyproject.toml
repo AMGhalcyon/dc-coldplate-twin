@@ -28,10 +28,13 @@ dependencies = [
 [project.optional-dependencies]
 # Week 3 (surrogate, UQ).
 ml = [
-    "xgboost",
-    "torch",
+    "dcct[torch]",
     "optuna",
     "shap",
+]
+# Day 16 (D33): the MLP. Its own extra so CI and the core install need not pull optuna and shap.
+torch = [
+    "torch>=2.16,<2.17",
 ]
 # Week 4 (optimization stretch S1, app).
 app = [

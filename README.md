@@ -26,6 +26,8 @@ python scripts/run_surrogate_gbm.py              # gradient boosting (D32), vali
 python scripts/run_surrogate_gbm.py --test       # D32 on the test rows of all four splits: metrics CSV and figure, ~70 s
 python scripts/run_surrogate_gbm.py --folds      # D32: 5-fold spread of the chiller error on train + validation rows, ~70 s
 python scripts/run_surrogate_hybrid.py           # residual-hybrid T_j (D33), validation rows only: metrics CSV, ~60 s
+pip install -e ".[dev,torch]"     # only needed for the MLP
+python scripts/run_surrogate_mlp.py              # MLPs (D33), validation rows only: metrics CSV, ~5 min
 pip install -e ".[dev,notebook]"   # only needed to run notebooks/
 PYTHONUTF8=1 jupyter execute --inplace notebooks/02_eda.ipynb   # needs the dataset; in cmd: set PYTHONUTF8=1 first
 ```

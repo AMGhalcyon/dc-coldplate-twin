@@ -25,7 +25,13 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-      - run: python -m pip install -e ".[dev]"
+      # CPU torch first, so the next line finds the pin satisfied and pulls no CUDA wheels.
+      - run: python -m pip install "torch>=2.16,<2.17" --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install -e ".[dev,torch]"
+      # The MLP tests skip without torch; fail here instead, and on any nvidia/cuda package.
+      - run: |
+          python -c "import torch; print(torch.__version__); assert torch.version.cuda is None"
+          if pip list 2>/dev/null | grep -iE "^(nvidia|cuda)"; then exit 1; fi
       - run: ruff check .
       - run: pytest
 

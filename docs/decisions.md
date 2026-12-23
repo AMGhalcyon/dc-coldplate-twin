@@ -696,10 +696,11 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
   For each, report MAE, P99, and for every sweep the violation rate, the share of wrong steps and the largest wrong step. Ridge is not monotone in V_fws_frac, so a constraint on its residual gives no guarantee (random-split ridge, checked 2026-12-22: at least one wrong step in 79 % of the V_fws_frac sweeps, largest 0.45 K; none for u, T_fws_set or R''_TIM). A planning probe in memory (validation rows, one seed) gave MAE / P99 of about 0.20 / 0.96 K for candidate 1 and 0.12 / 0.52 K for candidate 2; candidate 3 has not been tried.
 - **Not changed:** the solver, its tolerances, MATLAB, `docs/physics.md`, dataset v1, the ridge and 0-D results.
 
-## D33 — Day 16: residual hybrid (MLP to follow)
-- **Date:** 2026-12-23 (owner decided the scope, the candidates and the validation-only rule; drafted with AI assistance)
-- **Scope:** SPEC §10 model 4, the three candidates of D32, **on validation rows only**. No test row was scored, no final model is chosen, no model file is saved. No physics, solver, dataset or dependency change. Code in `src/dcct/surrogate/hybrid.py`, `scripts/run_surrogate_hybrid.py`.
-- **Candidates:** T_j_max = base + GBM(truth − base), residual on the seven raw inputs (D32), same `gbm` settings as D32. `0d_monotone`: 0-D base, residual constrained on +R''_TIM and −V_fws_frac only; `0d_free`: 0-D base, unconstrained; `ridge_free`: ridge (D31) base, unconstrained. Each is fitted on train; the ridge alpha, leaf count, tree count and σ̂ come from the validation rows.
+## D33 — Day 16: residual hybrid and MLP
+- **Date:** 2026-12-23 (owner decided the scope, the candidates, the PyTorch dependency and the validation-only rule; drafted with AI assistance)
+- **Scope:** SPEC §10 model 4 (the three candidates of D32) and model 3 (MLP), **on validation rows only**. No test row was scored, no final model is chosen, no model file is saved. No physics, solver or dataset change; one new optional dependency (below). Code in `src/dcct/surrogate/hybrid.py`, `mlp.py`, `scripts/run_surrogate_hybrid.py`, `run_surrogate_mlp.py`.
+- **Dependency:** PyTorch as a new optional extra `torch = ["torch>=2.16,<2.17"]`; `[ml]` refers to it, and xgboost is removed from `[ml]` (D32 chose scikit-learn). The core install is unchanged. Only `mlp.py` imports torch. CI job 1 installs the CPU wheel and fails on a CUDA build or any nvidia/cuda package. A saved torch model must record the torch version in its sidecar.
+- **Hybrid candidates:** T_j_max = base + GBM(truth − base), residual on the seven raw inputs (D32), same `gbm` settings as D32. `0d_monotone`: 0-D base, residual constrained on +R''_TIM and −V_fws_frac only; `0d_free`: 0-D base, unconstrained; `ridge_free`: ridge (D31) base, unconstrained. Each is fitted on train; the ridge alpha, leaf count, tree count and σ̂ come from the validation rows.
 - **No random-test row in any band:** the random-test rows are removed from the train and validation sets of the other three splits too (`comparison_splits`). The random split decides the comparison; the other bands are information only.
 - **Random split, validation rows** (`reports/surrogate_hybrid_validation_v1.csv`). Every error is against the solver, not real hardware. False-safe uses constant σ̂ (validation RMSE).
 
@@ -721,9 +722,41 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
   | ridge_free | 0.029 / 0.135 | 0.099 / 0.51 | 0.033 / 0.17 |
 
   The topology band holds 1-GPU-in-series rows only (D31), so it says nothing about the 2-GPU hold-out.
+- **MLP candidates:**
+
+  | Name | Inputs | Output |
+  |---|---|---|
+  | `mlp_multi` | the 12 features (8 inputs, 4 engineered) | 8 targets: every learned target except W_chiller, which stays with the D32 hurdle |
+  | `mlp_t_j` | the 7 raw T_j inputs (D32) | T_j_max |
+  | `ridge_mlp` | the 7 raw T_j inputs (the ridge base takes the 12 features) | residual of the D31 ridge |
+
+- **MLP settings** (`config/surrogate.json` → `mlp`, fixed before the first run, not tuned): 3 hidden layers × 128, SiLU, AdamW, MSE on standardized outputs, learning rate 1e-3 halved after 15 epochs without a better validation loss, weight decay 1e-4, batch 256, at most 1 000 epochs, stop after 50 without improvement, best-epoch weights kept. CPU, float32, one thread per fit, seeded.
+- **No refit on train + validation:** the ridge and the scalers see train rows only (owner), and early stopping needs the validation rows, so a refit would also need a separate rule for the epoch count. D31 and D32 refit; the MLPs therefore learn from about 18 % fewer rows than a refit model would.
+- **MLP, random split, validation rows** (`reports/surrogate_mlp_validation_v1.csv`):
+
+  | Model | T_j MAE / P99 / max [K] | σ̂ [K] | False-safe, all rows / ±2 K band | Sweeps with a wrong step (share of wrong steps, largest) |
+  |---|---|---|---|---|
+  | mlp_multi | 0.087 / 0.34 / 0.98 | 0.12 | 0 of 4305 / 0 of 94 | V_fws_frac 22 % (2.4 %, 0.093 K) |
+  | mlp_t_j | 0.0125 / 0.066 / 0.18 | 0.018 | 0 of 4318 / 0 of 107 | V_fws_frac 11 % (0.76 %, 0.036 K) |
+  | ridge_mlp | 0.0064 / 0.027 / 0.063 | 0.0088 | 0 of 4319 / 0 of 108 | V_fws_frac 1.0 % (0.05 %, 0.024 K) |
+
+- **MLP stress-split validation bands**, T_j MAE / P99 [K], information only:
+
+  | Model | extrap_T_amb | extrap_u (0.8 < u ≤ 0.9) | topology |
+  |---|---|---|---|
+  | mlp_multi | 0.29 / 1.55 | 0.15 / 0.65 | 0.12 / 0.47 |
+  | mlp_t_j | 0.024 / 0.13 | 0.028 / 0.19 | 0.027 / 0.13 |
+  | ridge_mlp | 0.0094 / 0.035 | 0.011 / 0.044 | 0.013 / 0.062 |
+
+- **`mlp_multi`, other targets** (random split, validation rows), MAE / P99 / max: T_tcs_sup 0.048 / 0.20 / 0.44 K; T_tcs_ret 0.050 / 0.21 / 0.56 K; P_IT 130 / 480 / 940 W; W_pump_tcs 1.4 / 6.2 / 16 W; W_fan 35 / 677 / 2 307 W; V_tcs 0.21 / 0.85 / 1.7 L/min; Re_max 0.31 / 1.3 / 3.2. **P_total MAPE 0.24 %** (target ≤ 1 %), with W_chiller from the D32 hurdle fitted on train. The one `out_of_property_range` row in the validation set is flagged by the C4 rule.
 - **Read with care:**
+  - Every error is against the solver, not real hardware. One seed, one dataset.
+  - `mlp_multi` is weaker on extrap_T_amb (0.29 / 1.55 K). It takes T_amb as an input although T_j_max does not depend on it (D26).
+  - No MLP is guaranteed monotone. On the random split, V_fws_frac sweeps have a wrong step in 22 % (`mlp_multi`, largest 0.093 K), 11 % (`mlp_t_j`, 0.036 K) and 1.0 % (`ridge_mlp`, 0.024 K). Across the four splits the shares are 10–22 %, 11–25 % and 1.0–2.5 %. No wrong step in u, T_fws_set or R''_TIM.
+  - σ̂ of `ridge_mlp` is about 0.009 K, so z·σ̂ is about 0.015 K. It covers surrogate error only, not the error of the physics model.
   - `0d_monotone` is guaranteed monotone in R''_TIM and V_fws_frac only. It showed no wrong step in u or T_fws_set, but nothing guarantees that.
   - `0d_free` and `ridge_free` reach the 3 000-tree cap on the random and extrap_T_amb splits, and `0d_free` also on topology; there the validation error was still falling. On extrap_u neither does (565 and 1 053 trees). The cap is kept (no tuning).
-  - The validation rows also choose the tree count, so these errors are slightly optimistic. One seed, one dataset.
-- **Code changes to D32 code:** `_fit_one` takes an optional refit target; `monotonicity_sweeps` also returns `wrong_step_share`. The D32 validation CSV reproduces byte for byte.
+  - The validation rows also choose the tree count (hybrids) and the stopping epoch (MLPs), so these errors are slightly optimistic.
+- **Open for Week 4 (not solved now):** the D32 chiller hurdle is piecewise constant, so its slope in s_tcs and V_fws_frac is zero almost everywhere, and its slope in T_fws_set comes only from the COP. P_total therefore has no usable gradient for SLSQP (SPEC §11.1) when the chiller runs. Options: a smooth chiller model, or Optuna only.
+- **Code changes to earlier code:** `_fit_one` takes an optional refit target; `monotonicity_sweeps` also returns `wrong_step_share`; `features.py` gains `feature_jacobian` (`build_features` unchanged). The D32 validation CSV reproduces byte for byte.
 - **Not changed:** the solver, its tolerances, MATLAB, `docs/physics.md`, dataset v1, the D31 and D32 results.

@@ -82,6 +82,52 @@ def build_features(inputs: pd.DataFrame, cfg: dict) -> pd.DataFrame:
                     T_fws_minus_amb_K=X["T_fws_set"] - X["T_amb"], Re_est=Re_est)
 
 
+def _slope(fluid: str, column: str, T_C: np.ndarray) -> np.ndarray:
+    """Derivative of one linearly interpolated property by temperature [unit per K]; at a table
+    node, the slope of the segment above it."""
+    table = _table(fluid)
+    T_grid_C, values = table[:, 0], table[:, COLUMNS.index(column)]
+    i = np.clip(np.searchsorted(T_grid_C, T_C, side="right") - 1, 0, len(T_grid_C) - 2)
+    return (values[i + 1] - values[i]) / (T_grid_C[i + 1] - T_grid_C[i])
+
+
+def feature_jacobian(inputs: pd.DataFrame, cfg: dict) -> np.ndarray:
+    """d(``build_features``)/d(inputs), analytic (for the surrogate input gradients, SPEC §11.1).
+
+    Args:
+        inputs: one row per case with ``INPUT_COLUMNS`` [units as in ``solve_rack``].
+        cfg: full config.
+
+    Returns:
+        Array (rows, ``FEATURE_COLUMNS``, ``INPUT_COLUMNS``) [feature unit per input unit]. The
+        ``gpus_in_series`` column of the engineered features is zero: the input is discrete.
+    """
+    F = build_features(inputs, cfg)
+    fluid = cfg["hydraulics"]["tcs_fluid"]
+    T_C = (F["T_fws_set"] + cfg["cdu_approach_K"]).to_numpy()
+    p = _props_at(fluid, T_C)
+    dln_rho, dln_cp, dln_mu = (_slope(fluid, c, T_C) / p[c] for c in ("rho", "cp", "mu"))
+    s, mcp, dT_cal, Re = (F[c].to_numpy() for c in ("s_tcs", "mcp_est_WK", "dT_cal_est_K",
+                                                     "Re_est"))
+    J = np.zeros((len(F), len(FEATURE_COLUMNS), len(INPUT_COLUMNS)))
+
+    def put(feature, column, value):
+        J[:, FEATURE_COLUMNS.index(feature), INPUT_COLUMNS.index(column)] = value
+
+    for c in INPUT_COLUMNS:
+        put(c, c, 1.0)
+    put("mcp_est_WK", "s_tcs", mcp / s)
+    put("mcp_est_WK", "T_fws_set", mcp * (dln_rho + dln_cp))
+    put("dT_cal_est_K", "u", design_heat_W(cfg) / mcp)
+    put("dT_cal_est_K", "s_tcs", -dT_cal / s)
+    put("dT_cal_est_K", "T_fws_set", -dT_cal * (dln_rho + dln_cp))
+    put("T_fws_minus_amb_K", "T_fws_set", 1.0)
+    put("T_fws_minus_amb_K", "T_amb", -1.0)
+    put("Re_est", "s_tcs", Re / s)
+    put("Re_est", "T_fws_set", Re * (dln_rho - dln_mu))
+    return J
+
+
 def physics_0d(inputs: pd.DataFrame, cfg: dict, scfg: dict) -> pd.DataFrame:
     """The 0-D physics estimate, ``T_in + Q·R_design`` (SPEC §10 baseline 1; D31).
 
