@@ -17,6 +17,7 @@ import math
 
 import numpy as np
 import pandas as pd
+from scipy.stats import binomtest
 from sklearn.neighbors import NearestNeighbors
 
 from dcct.surrogate.evaluate import false_safe
@@ -100,6 +101,32 @@ def cross_calibrate(truth: np.ndarray, pred: np.ndarray, sigma: np.ndarray, *, s
     return per_row, factors, half_a
 
 
+def covered(truth: np.ndarray, pred: np.ndarray, sigma: np.ndarray, k_two, k_up, *,
+            z: float) -> dict[str, np.ndarray]:
+    """Per row, True where the interval (``two``) and the upper bound (``up``) hold the truth.
+
+    Args: as ``interval_report``; ``truth`` is the solver T_j_max [°C].
+    """
+    scores = _scores(truth, pred, sigma, z)
+    return {"two": scores["two"] <= k_two, "up": scores["up"] <= k_up}
+
+
+def mcnemar_exact(a: np.ndarray, b: np.ndarray) -> tuple[int, int, float]:
+    """Exact McNemar test of two methods' hits on the same rows.
+
+    Args:
+        a, b: True where the method covers the row [-].
+
+    Returns:
+        (rows only ``a`` covers, rows only ``b`` covers, two-sided p of an even split of those);
+        p is 1 when no row differs.
+    """
+    a, b = np.asarray(a, bool), np.asarray(b, bool)
+    only_a, only_b = int((a & ~b).sum()), int((b & ~a).sum())
+    n = only_a + only_b
+    return only_a, only_b, float(binomtest(only_a, n, 0.5).pvalue) if n else 1.0
+
+
 def interval_report(truth: pd.DataFrame, pred: np.ndarray, sigma: np.ndarray, k_two, k_up,
                     cfg: dict, scfg: dict) -> pd.DataFrame:
     """Coverage, width and C1 false-safe counts of one method on one set of rows.
@@ -120,8 +147,7 @@ def interval_report(truth: pd.DataFrame, pred: np.ndarray, sigma: np.ndarray, k_
     """
     z, lim = scfg["z"], cfg["T_j_lim_C"]
     t = truth["T_j_max"].to_numpy(float)
-    scores = _scores(t, pred, sigma, z)
-    two, up = scores["two"] <= k_two, scores["up"] <= k_up
+    two, up = covered(t, pred, sigma, k_two, k_up, z=z).values()
     width = 2 * z * np.asarray(k_two) * np.asarray(sigma, float)
     subsets = {"all": np.ones(len(t), bool), "band": np.abs(t - lim) <= scfg["boundary_band_K"],
                "hot": t > scfg["uq"]["hot_above_C"]}
@@ -138,6 +164,42 @@ def interval_report(truth: pd.DataFrame, pred: np.ndarray, sigma: np.ndarray, k_
                         band_K=scfg["boundary_band_K"])
     rows += [("C1", metric, value) for metric, value in counts.items()]
     return pd.DataFrame(rows, columns=["quantity", "metric", "value"])
+
+
+def limit_report(truth: pd.DataFrame, pred: np.ndarray, sigma: np.ndarray, k_two, k_up,
+                 cfg: dict, scfg: dict) -> dict[str, float]:
+    """``interval_report`` of independent points near the limit, with 95 % binomial intervals.
+
+    Args: as ``interval_report``; every row counts, whatever its T_j_max.
+
+    Returns:
+        ``n_rows``; ``coverage_two`` and ``coverage_up`` with exact two-sided ``_low``/``_high``;
+        ``mean_width_K``; ``n_unsafe``, ``n_pred_safe``, ``n_false_safe``, ``false_safe_rate``
+        (of predicted safe) and its exact one-sided ``false_safe_rate_upper95``; ``n_safe``,
+        ``n_safe_rejected`` (C1 met, but the upper bound is above the limit) and
+        ``safe_rejected_share``.
+    """
+    report = interval_report(truth, pred, sigma, k_two, k_up, cfg, scfg)
+    value = report.set_index(["quantity", "metric"]).value
+    n = int(value["interval", "all_n_rows"])
+    out = {"n_rows": n}
+    for side in SIDES:
+        share = value["interval", f"all_coverage_{side}"]
+        ci = binomtest(round(share * n), n).proportion_ci(method="exact")
+        out |= {f"coverage_{side}": share, f"coverage_{side}_low": ci.low,
+                f"coverage_{side}_high": ci.high}
+    safe = int(value["C1", "n_pred_safe"])
+    false = int(value["C1", "n_false_safe"])
+    unsafe = int(value["C1", "n_unsafe"])
+    upper95 = (binomtest(false, safe, alternative="less").proportion_ci(method="exact").high
+               if safe else math.nan)
+    rejected = (n - unsafe) - (safe - false)
+    return out | {"mean_width_K": value["interval", "all_mean_width_K"], "n_unsafe": unsafe,
+                  "n_pred_safe": safe, "n_false_safe": false,
+                  "false_safe_rate": false / safe if safe else math.nan,
+                  "false_safe_rate_upper95": upper95, "n_safe": n - unsafe,
+                  "n_safe_rejected": rejected,
+                  "safe_rejected_share": rejected / (n - unsafe) if n > unsafe else math.nan}
 
 
 def ensemble_predict(members: list, inputs: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:

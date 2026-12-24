@@ -31,3 +31,25 @@ def sobol_inputs(bounds: dict, log2_n: int, seed: int) -> pd.DataFrame:
     first, second = topology["values"]
     sample["gpus_in_series"] = np.where(x[:, -1] < topology["weights"][0], first, second)
     return sample.astype(float)
+
+
+def uniform_inputs(bounds: dict, n: int, seed: int) -> pd.DataFrame:
+    """Independent uniform draws of the ``solve_rack`` inputs over the sampling box (D34).
+
+    Independent points, unlike ``sobol_inputs``, so binomial intervals apply to counts on them.
+
+    Args:
+        bounds: ``config/sampling_bounds.json``; units per entry.
+        n: number of rows [-].
+        seed: seed [-].
+
+    Returns:
+        DataFrame: one row per case, columns ``REQUIRED_INPUTS``, all float64 [units as in
+        ``solve_rack``]. ``gpus_in_series`` is drawn with its weights.
+    """
+    rng = np.random.default_rng(seed)
+    sample = pd.DataFrame({k: rng.uniform(bounds[k]["min"], bounds[k]["max"], n)
+                           for k in REQUIRED_INPUTS[:-1]})
+    topology = bounds["gpus_in_series"]
+    sample["gpus_in_series"] = rng.choice(topology["values"], n, p=topology["weights"])
+    return sample.astype(float)

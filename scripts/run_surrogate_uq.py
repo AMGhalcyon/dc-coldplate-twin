@@ -1,6 +1,9 @@
-"""Per-point uncertainty of T_j_max on validation rows only (SPEC §10 model 5; decisions.md D34).
+"""Per-point uncertainty of T_j_max on validation rows, or on new solver points near the limit.
 
-    python scripts/run_surrogate_uq.py     # needs the torch extra
+    python scripts/run_surrogate_uq.py                 # needs the torch extra
+    python scripts/run_surrogate_uq.py --near-limit    # new solver points near T_j_lim
+
+SPEC §10 model 5; decisions.md D34.
 
 Writes reports/surrogate_uq_validation_v{N}.csv and reports/figures/surrogate_uncertainty.png:
 the five-member ``ridge_mlp`` ensemble, the quantile GBM on the ridge residual and one constant σ
@@ -8,8 +11,15 @@ on the ensemble mean, each raw and recalibrated. On the random split the factors
 half of the validation rows and scored on the other, both ways. The stress splits' validation
 bands are information only, scored without the rows that helped to fit the random split's factors.
 No test row is read and no model file is saved.
+
+``--near-limit`` writes reports/surrogate_uq_near_limit_v{N}.csv: new uniform points over the
+sampling box (not dataset rows) that the random split's ensemble predicts near T_j_lim, solved
+with the Python solver, and each method scored on those whose true T_j_max is within the boundary
+band, with the random split's all-rows factors, plus a paired exact McNemar test of the
+recalibrated ensemble against the recalibrated constant σ.
 """
 
+import argparse
 import sys
 import time
 
@@ -21,8 +31,10 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from scipy.stats import norm, spearmanr  # noqa: E402
 
-from dcct.data.io import load_dataset  # noqa: E402
+from dcct.data.io import load_dataset, stored_table  # noqa: E402
+from dcct.data.sampling import uniform_inputs  # noqa: E402
 from dcct.physics.config import REPO_ROOT, load_config  # noqa: E402
+from dcct.physics.solve_rack import solve_rack_batch  # noqa: E402
 from dcct.surrogate.evaluate import error_metrics  # noqa: E402
 from dcct.surrogate.features import build_features  # noqa: E402
 from dcct.surrogate.hybrid import comparison_splits  # noqa: E402
@@ -30,10 +42,14 @@ from dcct.surrogate.mlp import fit_ensemble  # noqa: E402
 from dcct.surrogate.train import _rmse, _solved, load_surrogate_config  # noqa: E402
 from dcct.surrogate.uncertainty import (  # noqa: E402
     SIDES,
+    calibration_factors,
+    covered,
     cross_calibrate,
     ensemble_predict,
     fit_quantile_gbm,
     interval_report,
+    limit_report,
+    mcnemar_exact,
     train_distance,
 )
 from run_surrogate import BLUE, GRID, INK, ORANGE  # noqa: E402
@@ -90,6 +106,22 @@ def coverage_curve(truth: np.ndarray, pred: np.ndarray, sigma: np.ndarray,
     return values
 
 
+def predict_methods(members: list, quantile, truth: pd.DataFrame,
+                    constant_sigma: float | None = None) -> tuple[dict, float, np.ndarray]:
+    """({method: (prediction [°C], σ [K])}, the constant σ [K], True where quantiles crossed).
+
+    Without ``constant_sigma`` it is the RMSE of the ensemble mean on ``truth``.
+    """
+    mean, spread = ensemble_predict(members, truth)
+    mid, half, crossed = quantile.predict(truth)
+    if constant_sigma is None:
+        constant_sigma = _rmse(pd.Series(mean - truth["T_j_max"].to_numpy(float)))
+    methods = {"ensemble": (mean, spread),
+               "constant": (mean, np.full(len(truth), constant_sigma)),
+               "quantile_gbm": (mid, half)}
+    return methods, constant_sigma, crossed
+
+
 def split_report(name: str, df, features, split, random_val, shared: dict, cfg, scfg,
                  n_jobs: int) -> list[pd.DataFrame]:
     """Fit both methods on one split's train rows and score its validation rows.
@@ -104,13 +136,9 @@ def split_report(name: str, df, features, split, random_val, shared: dict, cfg, 
     quantile = fit_quantile_gbm(features, df, split, cfg, scfg)
     truth = df.iloc[scored]
     t = truth["T_j_max"].to_numpy(float)
-    mean, spread = ensemble_predict(members, truth)
-    mid, half, crossed = quantile.predict(truth)
-    if random:
-        shared["sigma"] = _rmse(pd.Series(mean - t))
-    methods = {"ensemble": (mean, spread),
-               "constant": (mean, np.full(len(t), shared["sigma"])),
-               "quantile_gbm": (mid, half)}
+    methods, shared["sigma"], crossed = predict_methods(members, quantile, truth,
+                                                        None if random else shared["sigma"])
+    mean, mid = methods["ensemble"][0], methods["quantile_gbm"][0]
 
     single = members[0].predict_t_j(truth)
     frames = [long_rows(m, "T_j_max", error_metrics(t, p)) for m, p in
@@ -204,15 +232,76 @@ def validation_stage(df, features, cfg, scfg, path, figure, n_jobs: int = -1) ->
     print(f"wrote {path.relative_to(REPO_ROOT)} and {figure.relative_to(REPO_ROOT)}")
 
 
+def near_limit_stage(df, features, cfg, scfg, bounds, path, n_jobs: int = -1) -> None:
+    """Score each method on new solver points within the boundary band of T_j_lim (D34)."""
+    near, z, coverage = scfg["uq"]["near_limit"], scfg["z"], scfg["uq"]["coverage"]
+    split = comparison_splits(df, scfg)["random"]
+    members = fit_ensemble(features, df, split, cfg, scfg, n_jobs=n_jobs)
+    quantile = fit_quantile_gbm(features, df, split, cfg, scfg)
+    val = df.iloc[_solved(df, split["val"])]
+    methods, constant_sigma, _ = predict_methods(members, quantile, val)
+    t_val = val["T_j_max"].to_numpy(float)
+    factors = {m: calibration_factors(t_val, p, s, z=z, coverage=coverage)
+               for m, (p, s) in methods.items()}
+
+    lim = cfg["T_j_lim_C"]
+    pool = uniform_inputs(bounds, near["n_pool"], near["seed"])
+    close = pool[np.abs(ensemble_predict(members, pool)[0] - lim) <= near["window_K"]]
+    if len(close) < near["n_solve"]:
+        raise ValueError(f"near_limit_stage: {len(close)} of {len(pool)} draws are within "
+                         f"{near['window_K']} K, {near['n_solve']} wanted; raise n_pool")
+    solved = stored_table(solve_rack_batch(close.iloc[:near["n_solve"]], cfg))
+    ok = solved["status"] == "ok"
+    truth = solved[ok & (np.abs(solved["T_j_max"] - lim) <= scfg["boundary_band_K"])]
+    if truth.empty:
+        raise ValueError("near_limit_stage: no solved point is within the boundary band")
+
+    frames = [long_rows("data", "sample", {
+        "n_pool": len(pool), "n_within_window": len(close), "n_solved": len(solved),
+        "n_not_ok": (~ok).sum(), "n_scored": len(truth)})]
+    predicted = predict_methods(members, quantile, truth, constant_sigma)[0]
+    t = truth["T_j_max"].to_numpy(float)
+    for method, (pred, sigma) in predicted.items():
+        for kind, k, factor in (("raw", {"two": 1.0, "up": 1.0}, "= 1 (raw)"),
+                                ("recalibrated", factors[method],
+                                 "from all random-split validation rows")):
+            note = f"bound = prediction + {z}·k_up·σ; σ: {SIGMA_NOTE[method]}; k_up {factor}"
+            values = limit_report(truth, pred, sigma, k["two"], k["up"], cfg, scfg)
+            frames.append(long_rows(method, f"limit_{kind}",
+                                    values | {"k_two": k["two"], "k_up": k["up"]}, note))
+    hits = {m: covered(t, *predicted[m], factors[m]["two"], factors[m]["up"], z=z)
+            for m in ("ensemble", "constant")}
+    paired = {}
+    for side in SIDES:
+        a, b, p = mcnemar_exact(hits["ensemble"][side], hits["constant"][side])
+        paired |= {f"{side}_only_ensemble": a, f"{side}_only_constant": b, f"{side}_p_value": p}
+    frames.append(long_rows("ensemble_vs_constant", "mcnemar_recalibrated", paired,
+                            "exact McNemar, two-sided p, the same scored points"))
+    table = pd.concat(frames, ignore_index=True)
+    table.to_csv(path, index=False)
+    print(table.drop(columns="note").to_string(index=False, float_format=lambda v: f"{v:.5g}"))
+    print(f"wrote {path.relative_to(REPO_ROOT)}")
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")  # σ is not in cp1252, the default when piped
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--near-limit", action="store_true",
+                        help="score new solver points near T_j_lim instead of the validation rows")
+    near_limit = parser.parse_args().near_limit
     cfg, scfg = load_config(), load_surrogate_config()
     version = scfg["dataset_version"]
     df = load_dataset(version)[0].reset_index(drop=True)
     start = time.perf_counter()
-    validation_stage(df, build_features(df, cfg), cfg, scfg,
-                     REPO_ROOT / "reports" / f"surrogate_uq_validation_v{version}.csv",
-                     REPO_ROOT / "reports" / "figures" / "surrogate_uncertainty.png")
+    features = build_features(df, cfg)
+    if near_limit:
+        bounds = load_config(REPO_ROOT / "config" / "sampling_bounds.json")
+        near_limit_stage(df, features, cfg, scfg, bounds,
+                         REPO_ROOT / "reports" / f"surrogate_uq_near_limit_v{version}.csv")
+    else:
+        validation_stage(df, features, cfg, scfg,
+                         REPO_ROOT / "reports" / f"surrogate_uq_validation_v{version}.csv",
+                         REPO_ROOT / "reports" / "figures" / "surrogate_uncertainty.png")
     print(f"total {time.perf_counter() - start:.0f} s")
 
 

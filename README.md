@@ -29,6 +29,7 @@ python scripts/run_surrogate_hybrid.py           # residual-hybrid T_j (D33), va
 pip install -e ".[dev,torch]"     # only needed for the MLP
 python scripts/run_surrogate_mlp.py              # MLPs (D33), validation rows only: metrics CSV, ~5 min
 python scripts/run_surrogate_uq.py               # per-point uncertainty of T_j (D34), validation rows only: metrics CSV and figure, ~5 min
+python scripts/run_surrogate_uq.py --near-limit  # D34: the same methods on new solver points near the 90 °C limit: CSV, ~4 min
 pip install -e ".[dev,notebook]"   # only needed to run notebooks/
 PYTHONUTF8=1 jupyter execute --inplace notebooks/02_eda.ipynb   # needs the dataset; in cmd: set PYTHONUTF8=1 first
 ```

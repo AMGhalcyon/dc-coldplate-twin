@@ -9,11 +9,12 @@ import importlib
 import numpy as np
 import pandas as pd
 import pytest
+from scipy.stats import binomtest
 
 from dcct.data.io import stored_table
-from dcct.data.sampling import DATASET_SEED, sobol_inputs
+from dcct.data.sampling import DATASET_SEED, sobol_inputs, uniform_inputs
 from dcct.physics.config import REPO_ROOT, load_config
-from dcct.physics.solve_rack import solve_rack_batch
+from dcct.physics.solve_rack import REQUIRED_INPUTS, solve_rack_batch
 from dcct.surrogate.features import INPUT_COLUMNS, build_features
 from dcct.surrogate.gbm import T_J_FEATURES
 from dcct.surrogate.hybrid import comparison_splits
@@ -22,10 +23,13 @@ from dcct.surrogate.train import SPLIT_NAMES, load_surrogate_config, make_splits
 from dcct.surrogate.uncertainty import (
     calibration_factors,
     conformal_quantile,
+    covered,
     cross_calibrate,
     ensemble_predict,
     fit_quantile_gbm,
     interval_report,
+    limit_report,
+    mcnemar_exact,
     train_distance,
 )
 
@@ -260,3 +264,86 @@ def test_the_script_writes_every_split_both_factors_and_the_figure(mlp, sample, 
     n = table[(table.split == "extrap_u") & (table.model == "ensemble")
               & (table.quantity == "interval_recalibrated") & (table.metric == "all_n_rows")]
     assert n.value.item() == len(used)
+
+
+# --- near-limit check on new points ------------------------------------------------------------
+
+
+def test_the_uniform_sample_is_seeded_and_inside_the_sampling_box():
+    bounds = load_config(REPO_ROOT / "config" / "sampling_bounds.json")
+    got = uniform_inputs(bounds, 500, 5)
+    assert list(got.columns) == list(REQUIRED_INPUTS)
+    for column in REQUIRED_INPUTS[:-1]:
+        assert got[column].between(bounds[column]["min"], bounds[column]["max"]).all()
+    assert set(got.gpus_in_series) == {1.0, 2.0}
+    pd.testing.assert_frame_equal(got, uniform_inputs(bounds, 500, 5), check_exact=True)
+    assert not np.allclose(got.u, uniform_inputs(bounds, 500, 6).u)
+
+
+def test_the_limit_report_gives_binomial_intervals_and_the_rejected_safe_rows(cfg, scfg):
+    truth = pd.DataFrame({"T_j_max": [88.5, 89.0, 89.8, 91.0], "C1": [0.0, 0.0, 0.0, 1.0]})
+    pred = np.array([88.5, 89.0, 89.8, 91.0])
+    sigma = np.full(4, 0.5)  # upper bound = pred + 0.82: only 89.8 and 91.0 are above 90
+    got = limit_report(truth, pred, sigma, 1.0, 1.0, cfg, scfg)
+    ci = binomtest(4, 4).proportion_ci(method="exact")
+    assert got["n_rows"] == 4
+    assert got["coverage_two"] == 1.0
+    assert got["coverage_two_low"] == pytest.approx(ci.low)
+    assert got["coverage_up_high"] == 1.0
+    assert got["n_pred_safe"] == 2
+    assert got["n_false_safe"] == 0
+    assert got["false_safe_rate_upper95"] == pytest.approx(1 - 0.05 ** (1 / 2))
+    assert got["n_safe"] == 3
+    assert got["n_safe_rejected"] == 1  # 89.8 is safe but its bound is 90.6
+    assert got["safe_rejected_share"] == pytest.approx(1 / 3)
+
+
+def test_covered_gives_the_rows_each_interval_holds():
+    got = covered(np.array([90.0, 91.0, 87.0]), np.full(3, 89.0), np.full(3, 1.0), 1.0, 1.0, z=Z)
+    assert got["two"].tolist() == [True, False, False]  # |error| <= 1.645
+    assert got["up"].tolist() == [True, False, True]  # only an error above the bound misses
+
+
+def test_the_exact_mcnemar_test_counts_the_discordant_rows():
+    a = np.array([True] * 9 + [False] * 2 + [True, False])
+    b = np.array([False] * 9 + [True] * 2 + [True, False])
+    only_a, only_b, p = mcnemar_exact(a, b)
+    assert (only_a, only_b) == (9, 2)
+    assert p == pytest.approx(2 * (1 + 11 + 55) / 2**11)  # two-sided binomial on 11 rows
+    assert mcnemar_exact(a, a) == (0, 0, 1.0)
+
+
+def test_the_near_limit_stage_scores_new_points_and_reads_no_test_row(mlp, sample, features, cfg,
+                                                                      scfg, tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(REPO_ROOT / "scripts"))
+    script = importlib.import_module("run_surrogate_uq")
+    monkeypatch.setattr(script, "REPO_ROOT", tmp_path)
+    bounds = load_config(REPO_ROOT / "config" / "sampling_bounds.json")
+    small = scfg | {"uq": scfg["uq"] | {"near_limit": {"seed": 3, "window_K": 6.0,
+                                                       "n_solve": 60, "n_pool": 3000}}}
+    solved, solve = [], script.solve_rack_batch
+    monkeypatch.setattr(script, "solve_rack_batch",
+                        lambda table, config: solved.append(solve(table, config)) or solved[-1])
+    tables = []
+    for name, data in (("a", sample), ("b", _changed_test_rows(sample, scfg))):
+        path = tmp_path / f"{name}.csv"
+        script.near_limit_stage(data, features, cfg, small, bounds, path, n_jobs=1)
+        tables.append(pd.read_csv(path))
+    pd.testing.assert_frame_equal(*tables, check_exact=True)
+    value = tables[0].set_index(["model", "quantity", "metric"]).value
+    assert value["data", "sample", "n_solved"] == 60
+    n = value["data", "sample", "n_scored"]
+    # the window (6 K) is wider than the band: only the solved points inside the band are scored
+    rows = solved[0]
+    in_band = np.abs(rows.T_j_max - cfg["T_j_lim_C"]) <= scfg["boundary_band_K"]
+    assert n == ((rows.status == "ok") & in_band).sum()
+    assert 0 < n < value["data", "sample", "n_solved"]
+    for side in ("two", "up"):
+        only = [value["ensemble_vs_constant", "mcnemar_recalibrated", f"{side}_only_{m}"]
+                for m in ("ensemble", "constant")]
+        share = [value[m, "limit_recalibrated", f"coverage_{side}"]
+                 for m in ("ensemble", "constant")]
+        assert only[0] - only[1] == pytest.approx(n * (share[0] - share[1]))
+    for method in ("ensemble", "constant", "quantile_gbm"):
+        for kind in ("raw", "recalibrated"):
+            assert value[method, f"limit_{kind}", "n_rows"] == n

@@ -14,7 +14,8 @@
   "mlp": {"hidden_layers": 3, "width": 128, "learning_rate": 0.001, "lr_factor": 0.5,
           "lr_patience": 15, "weight_decay": 0.0001, "batch_size": 256, "max_epochs": 1000,
           "stop_patience": 50},
-  "uq": {"n_members": 5, "coverage": 0.90, "hot_above_C": 85.0, "n_distance_bins": 10},
+  "uq": {"n_members": 5, "coverage": 0.90, "hot_above_C": 85.0, "n_distance_bins": 10,
+         "near_limit": {"seed": 20261224, "window_K": 2.1, "n_solve": 2600, "n_pool": 100000}},
   "targets": ["T_j_max", "T_tcs_sup", "T_tcs_ret", "P_IT_W", "W_pump_tcs_W", "W_fan_W",
               "W_chiller_W", "V_tcs_lpm", "Re_max"],
   "splits": {

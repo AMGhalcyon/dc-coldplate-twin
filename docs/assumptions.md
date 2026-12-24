@@ -110,6 +110,8 @@ Config keys refer to `config/reference_rack.json`. Sobol columns are total-order
 | Interval level | `uq.coverage` (`config/surrogate.json`) | 0.90 (upper bound 0.95) | – | ASSUMED | SPEC §10: 90 % prediction interval; the quantile GBM fits 5 % and 95 % (D34) | — | — | — |
 | Hot-row threshold of the coverage report | `uq.hot_above_C` (`config/surrogate.json`) | 85 | °C | ASSUMED | owner's report definition (D34); reporting only | — | — | — |
 | Distance bins | `uq.n_distance_bins` (`config/surrogate.json`) | 10 | – | ASSUMED | proposed with AI assistance (D34); figure and report only | — | — | — |
+| Near-limit draws | `uq.near_limit.seed`, `uq.near_limit.n_pool` (`config/surrogate.json`) | 20261224; 100 000 | – | ASSUMED | proposed with AI assistance (D34): a seed not used elsewhere; enough uniform draws to fill the sample | — | — | — |
+| Near-limit sample | `uq.near_limit.window_K`, `uq.near_limit.n_solve` (`config/surrogate.json`) | 2.1 K; 2 600 | K; – | ASSUMED | owner's check definition (D34): ensemble prediction within 2.1 K of the limit, about 2 600 solved | — | — | — |
 | FWS fluid | `fws_fluid` | water | – | ASSUMED | SPEC §4/§5.1 (FWS = water); enthalpy and density of the FWS stream (decisions.md D20) | — | — | — |
 | CDU UA flow exponent | `cdu.UA_flow_exponent` | 0.7 | – | ASSUMED | SPEC §5.5 (plate HX, both sides turbulent, equal resistance split at design) | 0.6–0.8 | — | — |
 | CDU Prandtl exponent | `cdu.Pr_exponent` | 1/3 (0.3333333333333333) | – | ASSUMED | Nu ∝ Re^0.7·Pr^(1/3), h = Nu·k/D (owner, decisions.md D21): each side's film resistance ∝ μ^(0.7−1/3)·c_p^(−1/3)·k^(−2/3), relative to the properties at the design-point stream means (TCS 39.99 °C, FWS 37.77 °C, derived in `size_cdu`, no key) | 0.3–0.4 | — | — |
