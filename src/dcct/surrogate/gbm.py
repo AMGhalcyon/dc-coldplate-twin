@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
-from sklearn.metrics import log_loss
+from sklearn.metrics import log_loss, mean_pinball_loss
 
 from dcct.physics.chiller import chiller
 from dcct.surrogate.evaluate import evaluate_predictions, mode_accuracy
@@ -143,11 +143,12 @@ class GbmSurrogate:
 
 def _fit_one(X: pd.DataFrame, y: np.ndarray, train: np.ndarray, val: np.ndarray,
              constraints: dict | None, classify: bool, gbm: dict, seed: int,
-             y_refit: np.ndarray | None = None):
+             y_refit: np.ndarray | None = None, quantile: float | None = None):
     """Choose leaves and tree count on the validation rows; fit on train and on train + val.
 
     ``y_refit`` is the target of the refit where it differs from ``y``: the residual on a base
-    model that is itself refit (D33).
+    model that is itself refit (D33). ``quantile`` [-] fits that quantile of ``y`` instead of its
+    mean, with the pinball loss for early stopping and the leaf choice (D34).
 
     Returns:
         (estimator refit on train + validation, estimator fitted on train only).
@@ -158,13 +159,19 @@ def _fit_one(X: pd.DataFrame, y: np.ndarray, train: np.ndarray, val: np.ndarray,
     common = {"learning_rate": gbm["learning_rate"], "random_state": seed}
     if constraints is not None:
         common["monotonic_cst"] = constraints
+    if quantile is not None:
+        common |= {"loss": "quantile", "quantile": quantile}
     best = None
     for leaves in gbm["max_leaf_nodes"]:
         probe = cls(max_leaf_nodes=leaves, max_iter=gbm["max_iter"], early_stopping=True,
                     n_iter_no_change=gbm["n_iter_no_change"], **common)
         probe.fit(X.iloc[train], y[train], X_val=X.iloc[val], y_val=y[val])
-        score = (log_loss(y[val], probe.predict_proba(X.iloc[val]), labels=probe.classes_)
-                 if classify else _rmse(pd.Series(probe.predict(X.iloc[val]) - y[val])))
+        if classify:
+            score = log_loss(y[val], probe.predict_proba(X.iloc[val]), labels=probe.classes_)
+        elif quantile is not None:
+            score = mean_pinball_loss(y[val], probe.predict(X.iloc[val]), alpha=quantile)
+        else:
+            score = _rmse(pd.Series(probe.predict(X.iloc[val]) - y[val]))
         if best is None or score < best[0]:
             best = score, leaves, probe
     _, leaves, probe = best

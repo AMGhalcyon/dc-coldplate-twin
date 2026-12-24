@@ -106,6 +106,10 @@ Config keys refer to `config/reference_rack.json`. Sobol columns are total-order
 | MLP learning rate | `mlp.learning_rate`, `mlp.lr_factor`, `mlp.lr_patience` (`config/surrogate.json`) | 1e-3; × 0.5 after 15 epochs without a better validation loss | – | ASSUMED | proposed with AI assistance (D33), fixed before the first run | — | — | — |
 | MLP regularisation and batch | `mlp.weight_decay`, `mlp.batch_size` (`config/surrogate.json`) | 1e-4; 256 | – | ASSUMED | proposed with AI assistance (D33), fixed before the first run | — | — | — |
 | MLP stopping | `mlp.max_epochs`, `mlp.stop_patience` (`config/surrogate.json`) | 1 000; 50 | – | ASSUMED | SPEC §10: early stopping on validation loss; values proposed with AI assistance (D33) | — | — | — |
+| Ensemble size | `uq.n_members` (`config/surrogate.json`) | 5 | – | ASSUMED | SPEC §10 model 5: deep ensemble of 5 MLPs (D34) | — | — | — |
+| Interval level | `uq.coverage` (`config/surrogate.json`) | 0.90 (upper bound 0.95) | – | ASSUMED | SPEC §10: 90 % prediction interval; the quantile GBM fits 5 % and 95 % (D34) | — | — | — |
+| Hot-row threshold of the coverage report | `uq.hot_above_C` (`config/surrogate.json`) | 85 | °C | ASSUMED | owner's report definition (D34); reporting only | — | — | — |
+| Distance bins | `uq.n_distance_bins` (`config/surrogate.json`) | 10 | – | ASSUMED | proposed with AI assistance (D34); figure and report only | — | — | — |
 | FWS fluid | `fws_fluid` | water | – | ASSUMED | SPEC §4/§5.1 (FWS = water); enthalpy and density of the FWS stream (decisions.md D20) | — | — | — |
 | CDU UA flow exponent | `cdu.UA_flow_exponent` | 0.7 | – | ASSUMED | SPEC §5.5 (plate HX, both sides turbulent, equal resistance split at design) | 0.6–0.8 | — | — |
 | CDU Prandtl exponent | `cdu.Pr_exponent` | 1/3 (0.3333333333333333) | – | ASSUMED | Nu ∝ Re^0.7·Pr^(1/3), h = Nu·k/D (owner, decisions.md D21): each side's film resistance ∝ μ^(0.7−1/3)·c_p^(−1/3)·k^(−2/3), relative to the properties at the design-point stream means (TCS 39.99 °C, FWS 37.77 °C, derived in `size_cdu`, no key) | 0.3–0.4 | — | — |

@@ -145,8 +145,9 @@ def _train(X: np.ndarray, Y: np.ndarray, X_val: np.ndarray, Y_val: np.ndarray, s
 
 
 def fit_mlp(features: pd.DataFrame, df: pd.DataFrame, split: dict[str, np.ndarray], cfg: dict,
-            scfg: dict, n_jobs: int = 1) -> tuple[dict[str, MlpModel], dict[str, float]]:
-    """The three MLP candidates on one split (solved rows only).
+            scfg: dict, n_jobs: int = 1,
+            names: tuple[str, ...] = CANDIDATES) -> tuple[dict[str, MlpModel], dict[str, float]]:
+    """The three MLP candidates, or those in ``names``, on one split (solved rows only).
 
     Args:
         features: ``build_features(df)``, every row [-].
@@ -169,6 +170,7 @@ def fit_mlp(features: pd.DataFrame, df: pd.DataFrame, split: dict[str, np.ndarra
     specs = {"mlp_multi": (FEATURE_COLUMNS, targets, df[targets].to_numpy(float), None),
              "mlp_t_j": (T_J_FEATURES, ["T_j_max"], T_j[:, None], None),
              "ridge_mlp": (T_J_FEATURES, ["T_j_max"], (T_j - base)[:, None], ridge)}
+    specs = {name: specs[name] for name in names}
     jobs, scalers = [], []
     for columns, _, Y, _ in specs.values():
         X = features[list(columns)].to_numpy(float)
@@ -184,3 +186,24 @@ def fit_mlp(features: pd.DataFrame, df: pd.DataFrame, split: dict[str, np.ndarra
     sigma_K = {name: _rmse(pd.Series(model.predict_t_j(df.iloc[val]) - T_j[val]))
                for name, model in models.items()}
     return models, sigma_K
+
+
+def fit_ensemble(features: pd.DataFrame, df: pd.DataFrame, split: dict[str, np.ndarray],
+                 cfg: dict, scfg: dict, n_jobs: int = 1) -> list[MlpModel]:
+    """The deep ensemble: ``ridge_mlp`` once per seed on the same train rows (SPEC §10; D34).
+
+    Members differ in the initialization and batch order only; member 0 has the config seed, so
+    it is the D33 ``ridge_mlp``.
+
+    Args:
+        features, df, split, cfg, scfg: as ``fit_mlp``; ``scfg["uq"]["n_members"]`` members [-].
+        n_jobs: members trained at once [-].
+
+    Returns:
+        The fitted members, in seed order.
+    """
+    seeds = [scfg["seed"] + i for i in range(scfg["uq"]["n_members"])]
+    fits = Parallel(n_jobs=n_jobs)(
+        delayed(fit_mlp)(features, df, split, cfg, scfg | {"seed": seed}, names=("ridge_mlp",))
+        for seed in seeds)
+    return [models["ridge_mlp"] for models, _ in fits]

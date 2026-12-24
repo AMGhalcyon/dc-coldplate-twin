@@ -760,3 +760,67 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
 - **Open for Week 4 (not solved now):** the D32 chiller hurdle is piecewise constant, so its slope in s_tcs and V_fws_frac is zero almost everywhere, and its slope in T_fws_set comes only from the COP. P_total therefore has no usable gradient for SLSQP (SPEC §11.1) when the chiller runs. Options: a smooth chiller model, or Optuna only.
 - **Code changes to earlier code:** `_fit_one` takes an optional refit target; `monotonicity_sweeps` also returns `wrong_step_share`; `features.py` gains `feature_jacobian` (`build_features` unchanged). The D32 validation CSV reproduces byte for byte.
 - **Not changed:** the solver, its tolerances, MATLAB, `docs/physics.md`, dataset v1, the D31 and D32 results.
+
+## D34 — Day 17: per-point uncertainty of T_j_max
+- **Date:** 2026-12-24 (owner decided the two methods' inputs, the baseline, the calibration scheme and the report; drafted with AI assistance)
+- **Scope:** SPEC §10 model 5 (SPEC's "Day 18"), **on validation rows only**. No test row was used, no final model or z is chosen, no model is refit on train + validation and no model file is saved. No physics, solver, dataset or dependency change; earlier models and their reports are unchanged. Code in `src/dcct/surrogate/uncertainty.py`, `scripts/run_surrogate_uq.py`; `mlp.fit_ensemble` is new, `_fit_one` takes an optional quantile; constants in `config/surrogate.json` → `uq`.
+- **What the intervals cover:** surrogate error against the Python solver. **They do not cover the error of the physics model or of real hardware.** The errors here are about 0.01 K; the known physics bias is far larger (E7 alone adds about +4 K on T_j at the golden case, D12).
+- **Methods.** All give a prediction and a σ per row: two-sided 90 % interval = prediction ± 1.645·k·σ, C1 upper bound = prediction + 1.645·k·σ, k = 1 for raw.
+
+  | Name | Prediction | σ |
+  |---|---|---|
+  | `ensemble` | mean of 5 `ridge_mlp` (D33), same train rows, seeds seed … seed+4 | standard deviation of the 5, ddof 1 |
+  | `constant` (baseline) | the same ensemble mean | one value: the random split's validation RMSE of that mean |
+  | `quantile_gbm` | midpoint of the 5 % and 95 % quantiles on (truth − ridge), sorted where they cross | half their distance / 1.645 |
+
+  - Quantile GBM: seven raw inputs, `gbm` settings of D32, leaf count and early stopping by the pinball loss on validation rows.
+  - **Recalibrating the quantile GBM scales its half-width around the interval midpoint** (prediction ± k·half-width). This is not the additive correction of conformalized quantile regression (Romano et al. 2019), from which the split-conformal quantile is used.
+  - **Departure from deep ensembles as published** (Lakshminarayanan et al. 2017): the members predict a value only, with MSE loss, no variance head and no adversarial training, because the solver has no noise. σ is the member spread alone.
+- **Calibration.** Two factors per model: k_two (90 %, |error| / (1.645·σ)) and k_up (95 %, (truth − prediction) / (1.645·σ)), each the ⌈(n+1)·level⌉-th smallest score. The random split's validation rows are halved at random; each half is scored with the factor of the other. C1 uses k_up.
+- **Reproduces the owner's trial** (raw ensemble coverage 47.0 % against about 47 %; k 4.03 / 4.41 against 4.0 / 4.4; recalibrated 89.8 % against 90 %; raw quantile GBM 76.9 % against 77 %; rank correlation 0.12 against 0.1). Nothing was tuned. The CSV is byte-identical on a repeat run.
+- **Accuracy, random split, validation rows** (n = 4 914), MAE / P99 / max [K]: ensemble 0.0060 / 0.025 / 0.040; single `ridge_mlp` 0.0064 / 0.027 / 0.063; quantile GBM midpoint 0.064 / 0.37 / 1.25. Crossed quantiles: 0.45 % of rows.
+- **Factors** (fitted on half A / half B / all rows):
+
+  | Model | k_two | k_up |
+  |---|---|---|
+  | ensemble | 3.96 / 4.08 / 4.03 | 4.36 / 4.49 / 4.41 |
+  | constant | 0.99 / 1.04 / 1.02 | 1.03 / 1.10 / 1.06 |
+  | quantile GBM | 1.35 / 1.35 / 1.35 | 1.35 / 1.38 / 1.36 |
+
+- **Coverage and width, random split** (`reports/surrogate_uq_validation_v1.csv`). Subsets by true T_j_max: all 4 914 rows, 220 within 2 K of 90 °C, 873 above 85 °C. Target for two-sided coverage 87–93 %.
+
+  | Model | σ factor | Two-sided 90 %: all / band / hot | Upper 95 %: all / band / hot | Mean width [K]: all / band / hot |
+  |---|---|---|---|---|
+  | ensemble | raw | 47.0 / 51.4 / 53.3 % | 75.4 / 75.0 / 78.1 % | 0.0087 / 0.0096 / 0.0115 |
+  | ensemble | recalibrated | 89.8 / **85.0** † / 91.5 % | 95.1 / 91.4 / 95.5 % | 0.035 / 0.039 / 0.046 |
+  | constant | raw | 89.6 / **86.8** † / **85.7** % | 94.1 / 92.7 / 91.9 % | 0.027 / 0.027 / 0.027 |
+  | constant | recalibrated | 90.0 / **86.4** † / **86.0** % | 95.0 / 93.2 / 92.8 % | 0.027 / 0.028 / 0.027 |
+  | quantile GBM | raw | **76.9** / **80.0** / **78.2** % | 87.9 / 91.8 / 89.0 % | 0.19 / 0.25 / 0.34 |
+  | quantile GBM | recalibrated | 90.0 / 90.9 / 90.5 % | 94.9 / 95.0 / 95.1 % | 0.26 / 0.34 / 0.45 |
+
+  Bold: outside 87–93 %. The raw constant σ is the RMSE of the rows it is scored on, so it is slightly optimistic; the recalibrated one is not affected.
+  † The band has only 220 rows, so each band coverage has a 95 % binomial interval of about ±5 points (85.0 %: 79.6–89.4; 86.4 %: 81.1–90.6). **The band does not separate the ensemble from the constant σ**, and does not show that either misses 87 %.
+- **Does σ track the error?** Spearman rank correlations, random split:
+
+  | Model | \|error\| and σ | \|error\| and distance | σ and distance |
+  |---|---|---|---|
+  | ensemble | **0.12** | 0.07 | 0.13 |
+  | quantile GBM | 0.60 | 0.07 | 0.07 |
+
+  **The ensemble's σ does not track its error.** Distance is to the nearest train row in the seven raw inputs, standardized; in-range rows are all close, and error hardly rises with it.
+- **C1 false-safe** (D31 definition), random split: **0 false-safe rows for every model, raw and recalibrated.** Predicted safe, all rows / ±2 K band: ensemble 4 320 / 109 raw and 4 319 / 108 recalibrated; constant 4 319 / 108 both; quantile GBM 4 311 / 100 and 4 307 / 96. Zero of about 100 band rows still allows a true rate near 3 %, so this does not settle z.
+- **Answer: on the random split, per-point ensemble σ does not beat one constant σ.** Both reach 90 % overall after recalibration, but the ensemble's mean interval is 28 % wider (0.035 against 0.027 K) and C1 is the same. The band does not separate them (85.0 against 86.4 %, both ±5 points on 220 rows). It is better only on rows above 85 °C (91.5 against 86.0 %). The quantile GBM's σ does track its error and it is the only model whose point estimates are inside 87–93 % on all three subsets, but its error is about 10 times larger and its intervals 7–10 times wider.
+- **Stress bands, validation rows, information only**, scored without rows that helped to fit the random split's factor (2 502 / 2 502 / 1 708 rows). Two-sided coverage, raw → with the random-split factor:
+
+  | Model | extrap_T_amb | extrap_u (0.8 < u ≤ 0.9) | topology |
+  |---|---|---|---|
+  | ensemble | 43 → 93 % | 50 → 95 % | 38 → 82 % |
+  | constant | 74 → 74 % | 71 → 72 % | 67 → 67 % |
+  | quantile GBM | 73 → 88 % | 48 → 71 % | 72 → 89 % |
+
+  C1: the quantile GBM has 2 false-safe rows raw on extrap_u (both in the band); every other count, raw and recalibrated, is 0.
+  - **The ensemble's factor transfers better than the constant σ**, and its σ rises with distance on the u band (rank correlation 0.45).
+  - **Read with care:** each stress split fits its own models, on 19 756 / 21 675 / 11 836 train rows against 22 929, and their ensemble MAE is higher (0.0097 / 0.0103 / 0.013 K against 0.0060 K). The constant σ is borrowed from the random split, so it cannot follow. T_j_max does not depend on T_amb (D26), so the extrap_T_amb band is no extrapolation for these inputs: its change is the refit. The topology band holds 1-GPU-in-series rows only (D31). Only the u band is a real extrapolation test.
+- **Also read with care:** one dataset, one halving, one set of five seeds. Validation rows also stop the members' training, choose the ridge alpha and the tree counts, so coverage is slightly optimistic. A factor guarantees average coverage only, not coverage near 90 °C. An error shared by all members (for example from the common ridge base) is invisible to the spread.
+- **Open:** which σ (and z) the optimizer uses is decided with the final model (SPEC Day 20–21). For SLSQP: a constant σ has zero gradient and works as it is; the ensemble spread is differentiable through the members (each has `t_j_gradient`), but its gradient is not implemented; only the quantile GBM's σ is piecewise constant. Uncertainty of P_total is not estimated.
+- **Not changed:** the solver, its tolerances, MATLAB, `docs/physics.md`, dataset v1, the D31–D33 results.

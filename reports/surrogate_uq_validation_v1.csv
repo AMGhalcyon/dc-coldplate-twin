@@ -1,0 +1,1125 @@
+split,model,quantity,metric,value,note
+random,ensemble,T_j_max,n,4914.0,
+random,ensemble,T_j_max,MAE,0.005960568004616812,
+random,ensemble,T_j_max,P99,0.025417050854550975,
+random,ensemble,T_j_max,max_abs,0.0398675632022929,
+random,ridge_mlp_single,T_j_max,n,4914.0,
+random,ridge_mlp_single,T_j_max,MAE,0.00644035560283149,
+random,ridge_mlp_single,T_j_max,P99,0.027292454988222865,
+random,ridge_mlp_single,T_j_max,max_abs,0.06342721801095763,
+random,quantile_gbm,T_j_max,n,4914.0,
+random,quantile_gbm,T_j_max,MAE,0.0642570886313193,
+random,quantile_gbm,T_j_max,P99,0.3658335390228966,
+random,quantile_gbm,T_j_max,max_abs,1.2480592764788412,
+random,quantile_gbm,T_j_max,crossed_share,0.004477004477004477,
+random,quantile_gbm,T_j_max,n_trees_lower,2856.0,
+random,quantile_gbm,T_j_max,n_trees_upper,1563.0,
+random,ensemble,sigma,mean_K,0.0026549859321254765,
+random,ensemble,sigma,median_K,0.002252044774833491,
+random,ensemble,interval_raw,all_n_rows,4914.0,
+random,ensemble,interval_raw,all_coverage_two,0.4698819698819699,
+random,ensemble,interval_raw,all_coverage_up,0.7535612535612536,
+random,ensemble,interval_raw,all_mean_width_K,0.008734903716692818,
+random,ensemble,interval_raw,band_n_rows,220.0,
+random,ensemble,interval_raw,band_coverage_two,0.5136363636363637,
+random,ensemble,interval_raw,band_coverage_up,0.75,
+random,ensemble,interval_raw,band_mean_width_K,0.009581522492057463,
+random,ensemble,interval_raw,hot_n_rows,873.0,
+random,ensemble,interval_raw,hot_coverage_two,0.5326460481099656,
+random,ensemble,interval_raw,hot_coverage_up,0.7812142038946163,
+random,ensemble,interval_raw,hot_mean_width_K,0.011474167075488382,
+random,ensemble,C1_raw,n_excluded,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+random,ensemble,C1_raw,n_rows,4914.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+random,ensemble,C1_raw,n_unsafe,594.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+random,ensemble,C1_raw,n_pred_safe,4320.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+random,ensemble,C1_raw,n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+random,ensemble,C1_raw,rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+random,ensemble,C1_raw,rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+random,ensemble,C1_raw,rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+random,ensemble,C1_raw,band_n_rows,220.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+random,ensemble,C1_raw,band_n_unsafe,111.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+random,ensemble,C1_raw,band_n_pred_safe,109.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+random,ensemble,C1_raw,band_n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+random,ensemble,C1_raw,band_rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+random,ensemble,C1_raw,band_rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+random,ensemble,C1_raw,band_rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+random,ensemble,factor,k_two_fit_A,3.9625245483128126,
+random,ensemble,factor,k_two_fit_B,4.07662417045198,
+random,ensemble,factor,k_two_all,4.025495882844489,
+random,ensemble,factor,k_up_fit_A,4.362753498201693,
+random,ensemble,factor,k_up_fit_B,4.4933710819326125,
+random,ensemble,factor,k_up_all,4.408902077032915,
+random,ensemble,coverage_curve,raw_0.50,0.22140822140822142,
+random,ensemble,coverage_curve,recalibrated_0.50,0.5006105006105006,
+random,ensemble,coverage_curve,raw_0.60,0.2684167684167684,
+random,ensemble,coverage_curve,recalibrated_0.60,0.6017501017501018,
+random,ensemble,coverage_curve,raw_0.70,0.3209198209198209,
+random,ensemble,coverage_curve,recalibrated_0.70,0.701058201058201,
+random,ensemble,coverage_curve,raw_0.80,0.3835978835978836,
+random,ensemble,coverage_curve,recalibrated_0.80,0.7997557997557998,
+random,ensemble,coverage_curve,raw_0.90,0.4698819698819699,
+random,ensemble,coverage_curve,recalibrated_0.90,0.8984533984533984,
+random,ensemble,interval_recalibrated,all_n_rows,4914.0,
+random,ensemble,interval_recalibrated,all_coverage_two,0.8984533984533984,
+random,ensemble,interval_recalibrated,all_coverage_up,0.950956450956451,
+random,ensemble,interval_recalibrated,all_mean_width_K,0.03512134624397145,
+random,ensemble,interval_recalibrated,band_n_rows,220.0,
+random,ensemble,interval_recalibrated,band_coverage_two,0.85,
+random,ensemble,interval_recalibrated,band_coverage_up,0.9136363636363637,
+random,ensemble,interval_recalibrated,band_mean_width_K,0.03860012845752906,
+random,ensemble,interval_recalibrated,hot_n_rows,873.0,
+random,ensemble,interval_recalibrated,hot_coverage_two,0.9152348224513173,
+random,ensemble,interval_recalibrated,hot_coverage_up,0.9553264604810997,
+random,ensemble,interval_recalibrated,hot_mean_width_K,0.04618299441418779,
+random,ensemble,C1_recalibrated,n_excluded,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up cross-fitted on the other half
+random,ensemble,C1_recalibrated,n_rows,4914.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up cross-fitted on the other half
+random,ensemble,C1_recalibrated,n_unsafe,594.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up cross-fitted on the other half
+random,ensemble,C1_recalibrated,n_pred_safe,4319.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up cross-fitted on the other half
+random,ensemble,C1_recalibrated,n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up cross-fitted on the other half
+random,ensemble,C1_recalibrated,rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up cross-fitted on the other half
+random,ensemble,C1_recalibrated,rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up cross-fitted on the other half
+random,ensemble,C1_recalibrated,rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up cross-fitted on the other half
+random,ensemble,C1_recalibrated,band_n_rows,220.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up cross-fitted on the other half
+random,ensemble,C1_recalibrated,band_n_unsafe,111.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up cross-fitted on the other half
+random,ensemble,C1_recalibrated,band_n_pred_safe,108.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up cross-fitted on the other half
+random,ensemble,C1_recalibrated,band_n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up cross-fitted on the other half
+random,ensemble,C1_recalibrated,band_rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up cross-fitted on the other half
+random,ensemble,C1_recalibrated,band_rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up cross-fitted on the other half
+random,ensemble,C1_recalibrated,band_rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up cross-fitted on the other half
+random,ensemble,rank_correlation,error_vs_sigma,0.11660451998778346,
+random,ensemble,rank_correlation,error_vs_distance,0.06989044044043144,
+random,ensemble,rank_correlation,sigma_vs_distance,0.13142521885990902,
+random,ensemble,distance_bin_00,n_rows,492.0,
+random,ensemble,distance_bin_00,mean_distance,0.37690620052042606,
+random,ensemble,distance_bin_00,mean_abs_error,0.005306472974611769,
+random,ensemble,distance_bin_00,mean_sigma_K,0.002399561578965885,
+random,ensemble,distance_bin_01,n_rows,492.0,
+random,ensemble,distance_bin_01,mean_distance,0.4378684860212409,
+random,ensemble,distance_bin_01,mean_abs_error,0.005564166722907442,
+random,ensemble,distance_bin_01,mean_sigma_K,0.002465943730889976,
+random,ensemble,distance_bin_02,n_rows,492.0,
+random,ensemble,distance_bin_02,mean_distance,0.464912288376276,
+random,ensemble,distance_bin_02,mean_abs_error,0.005805533760090282,
+random,ensemble,distance_bin_02,mean_sigma_K,0.0024676403798264404,
+random,ensemble,distance_bin_03,n_rows,492.0,
+random,ensemble,distance_bin_03,mean_distance,0.48959177900029344,
+random,ensemble,distance_bin_03,mean_abs_error,0.0054305087693594396,
+random,ensemble,distance_bin_03,mean_sigma_K,0.0024759819196318203,
+random,ensemble,distance_bin_04,n_rows,491.0,
+random,ensemble,distance_bin_04,mean_distance,0.5150424446984073,
+random,ensemble,distance_bin_04,mean_abs_error,0.005732974656536987,
+random,ensemble,distance_bin_04,mean_sigma_K,0.0024138387731206957,
+random,ensemble,distance_bin_05,n_rows,491.0,
+random,ensemble,distance_bin_05,mean_distance,0.5423199315317078,
+random,ensemble,distance_bin_05,mean_abs_error,0.006265433976039929,
+random,ensemble,distance_bin_05,mean_sigma_K,0.0026871235981669713,
+random,ensemble,distance_bin_06,n_rows,491.0,
+random,ensemble,distance_bin_06,mean_distance,0.5733426767677162,
+random,ensemble,distance_bin_06,mean_abs_error,0.005947535905688419,
+random,ensemble,distance_bin_06,mean_sigma_K,0.002628142947378516,
+random,ensemble,distance_bin_07,n_rows,491.0,
+random,ensemble,distance_bin_07,mean_distance,0.6104127631944365,
+random,ensemble,distance_bin_07,mean_abs_error,0.0062993266667388725,
+random,ensemble,distance_bin_07,mean_sigma_K,0.0026528607251019875,
+random,ensemble,distance_bin_08,n_rows,491.0,
+random,ensemble,distance_bin_08,mean_distance,0.6492356767345623,
+random,ensemble,distance_bin_08,mean_abs_error,0.006169303837315518,
+random,ensemble,distance_bin_08,mean_sigma_K,0.002853864826665083,
+random,ensemble,distance_bin_09,n_rows,491.0,
+random,ensemble,distance_bin_09,mean_distance,0.7345094857790739,
+random,ensemble,distance_bin_09,mean_abs_error,0.007087957582972129,
+random,ensemble,distance_bin_09,mean_sigma_K,0.0035065521981656146,
+random,constant,sigma,mean_K,0.008210263845573842,
+random,constant,sigma,median_K,0.008210263845573844,
+random,constant,interval_raw,all_n_rows,4914.0,
+random,constant,interval_raw,all_coverage_two,0.8958078958078958,
+random,constant,interval_raw,all_coverage_up,0.940984940984941,
+random,constant,interval_raw,all_mean_width_K,0.02701176805193795,
+random,constant,interval_raw,band_n_rows,220.0,
+random,constant,interval_raw,band_coverage_two,0.8681818181818182,
+random,constant,interval_raw,band_coverage_up,0.9272727272727272,
+random,constant,interval_raw,band_mean_width_K,0.02701176805193795,
+random,constant,interval_raw,hot_n_rows,873.0,
+random,constant,interval_raw,hot_coverage_two,0.856815578465063,
+random,constant,interval_raw,hot_coverage_up,0.9186712485681557,
+random,constant,interval_raw,hot_mean_width_K,0.027011768051937946,
+random,constant,C1_raw,n_excluded,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+random,constant,C1_raw,n_rows,4914.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+random,constant,C1_raw,n_unsafe,594.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+random,constant,C1_raw,n_pred_safe,4319.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+random,constant,C1_raw,n_false_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+random,constant,C1_raw,rate_of_pred_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+random,constant,C1_raw,rate_of_all,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+random,constant,C1_raw,rate_of_unsafe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+random,constant,C1_raw,band_n_rows,220.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+random,constant,C1_raw,band_n_unsafe,111.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+random,constant,C1_raw,band_n_pred_safe,108.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+random,constant,C1_raw,band_n_false_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+random,constant,C1_raw,band_rate_of_pred_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+random,constant,C1_raw,band_rate_of_all,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+random,constant,C1_raw,band_rate_of_unsafe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+random,constant,factor,k_two_fit_A,0.9939670475657589,
+random,constant,factor,k_two_fit_B,1.035623757333009,
+random,constant,factor,k_two_all,1.0166604258401355,
+random,constant,factor,k_up_fit_A,1.0286571549554069,
+random,constant,factor,k_up_fit_B,1.100757669734742,
+random,constant,factor,k_up_all,1.0635860807627349,
+random,constant,coverage_curve,raw_0.50,0.5999185999186,
+random,constant,coverage_curve,recalibrated_0.50,0.4995929995929996,
+random,constant,coverage_curve,raw_0.60,0.679080179080179,
+random,constant,coverage_curve,recalibrated_0.60,0.6001221001221001,
+random,constant,coverage_curve,raw_0.70,0.7553927553927554,
+random,constant,coverage_curve,recalibrated_0.70,0.7022792022792023,
+random,constant,coverage_curve,raw_0.80,0.8290598290598291,
+random,constant,coverage_curve,recalibrated_0.80,0.7985347985347986,
+random,constant,coverage_curve,raw_0.90,0.8958078958078958,
+random,constant,coverage_curve,recalibrated_0.90,0.8998778998778999,
+random,constant,interval_recalibrated,all_n_rows,4914.0,
+random,constant,interval_recalibrated,all_coverage_two,0.8998778998778999,
+random,constant,interval_recalibrated,all_coverage_up,0.9495319495319495,
+random,constant,interval_recalibrated,all_mean_width_K,0.02741141803113578,
+random,constant,interval_recalibrated,band_n_rows,220.0,
+random,constant,interval_recalibrated,band_coverage_two,0.8636363636363636,
+random,constant,interval_recalibrated,band_coverage_up,0.9318181818181818,
+random,constant,interval_recalibrated,band_mean_width_K,0.02750859624140286,
+random,constant,interval_recalibrated,hot_n_rows,873.0,
+random,constant,interval_recalibrated,hot_coverage_two,0.8602520045819015,
+random,constant,interval_recalibrated,hot_coverage_up,0.9278350515463918,
+random,constant,interval_recalibrated,hot_mean_width_K,0.02745588554279715,
+random,constant,C1_recalibrated,n_excluded,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up cross-fitted on the other half"
+random,constant,C1_recalibrated,n_rows,4914.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up cross-fitted on the other half"
+random,constant,C1_recalibrated,n_unsafe,594.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up cross-fitted on the other half"
+random,constant,C1_recalibrated,n_pred_safe,4319.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up cross-fitted on the other half"
+random,constant,C1_recalibrated,n_false_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up cross-fitted on the other half"
+random,constant,C1_recalibrated,rate_of_pred_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up cross-fitted on the other half"
+random,constant,C1_recalibrated,rate_of_all,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up cross-fitted on the other half"
+random,constant,C1_recalibrated,rate_of_unsafe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up cross-fitted on the other half"
+random,constant,C1_recalibrated,band_n_rows,220.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up cross-fitted on the other half"
+random,constant,C1_recalibrated,band_n_unsafe,111.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up cross-fitted on the other half"
+random,constant,C1_recalibrated,band_n_pred_safe,108.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up cross-fitted on the other half"
+random,constant,C1_recalibrated,band_n_false_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up cross-fitted on the other half"
+random,constant,C1_recalibrated,band_rate_of_pred_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up cross-fitted on the other half"
+random,constant,C1_recalibrated,band_rate_of_all,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up cross-fitted on the other half"
+random,constant,C1_recalibrated,band_rate_of_unsafe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up cross-fitted on the other half"
+random,quantile_gbm,sigma,mean_K,0.05845543551087561,
+random,quantile_gbm,sigma,median_K,0.04328530699822798,
+random,quantile_gbm,interval_raw,all_n_rows,4914.0,
+random,quantile_gbm,interval_raw,all_coverage_two,0.7686202686202687,
+random,quantile_gbm,interval_raw,all_coverage_up,0.8793243793243793,
+random,quantile_gbm,interval_raw,all_mean_width_K,0.19231838283078076,
+random,quantile_gbm,interval_raw,band_n_rows,220.0,
+random,quantile_gbm,interval_raw,band_coverage_two,0.8,
+random,quantile_gbm,interval_raw,band_coverage_up,0.9181818181818182,
+random,quantile_gbm,interval_raw,band_mean_width_K,0.24818541134179925,
+random,quantile_gbm,interval_raw,hot_n_rows,873.0,
+random,quantile_gbm,interval_raw,hot_coverage_two,0.7823596792668958,
+random,quantile_gbm,interval_raw,hot_coverage_up,0.8900343642611683,
+random,quantile_gbm,interval_raw,hot_mean_width_K,0.33620746942154167,
+random,quantile_gbm,C1_raw,n_excluded,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+random,quantile_gbm,C1_raw,n_rows,4914.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+random,quantile_gbm,C1_raw,n_unsafe,594.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+random,quantile_gbm,C1_raw,n_pred_safe,4311.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+random,quantile_gbm,C1_raw,n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+random,quantile_gbm,C1_raw,rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+random,quantile_gbm,C1_raw,rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+random,quantile_gbm,C1_raw,rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+random,quantile_gbm,C1_raw,band_n_rows,220.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+random,quantile_gbm,C1_raw,band_n_unsafe,111.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+random,quantile_gbm,C1_raw,band_n_pred_safe,100.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+random,quantile_gbm,C1_raw,band_n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+random,quantile_gbm,C1_raw,band_rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+random,quantile_gbm,C1_raw,band_rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+random,quantile_gbm,C1_raw,band_rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+random,quantile_gbm,factor,k_two_fit_A,1.3453466102386589,
+random,quantile_gbm,factor,k_two_fit_B,1.3532691313998644,
+random,quantile_gbm,factor,k_two_all,1.3495566870697273,
+random,quantile_gbm,factor,k_up_fit_A,1.350215149769618,
+random,quantile_gbm,factor,k_up_fit_B,1.378966448364455,
+random,quantile_gbm,factor,k_up_all,1.3635531793688234,
+random,quantile_gbm,coverage_curve,raw_0.50,0.3034188034188034,
+random,quantile_gbm,coverage_curve,recalibrated_0.50,0.4993894993894994,
+random,quantile_gbm,coverage_curve,raw_0.60,0.393976393976394,
+random,quantile_gbm,coverage_curve,recalibrated_0.60,0.5997150997150997,
+random,quantile_gbm,coverage_curve,raw_0.70,0.4940984940984941,
+random,quantile_gbm,coverage_curve,recalibrated_0.70,0.7004477004477004,
+random,quantile_gbm,coverage_curve,raw_0.80,0.6113146113146113,
+random,quantile_gbm,coverage_curve,recalibrated_0.80,0.7985347985347986,
+random,quantile_gbm,coverage_curve,raw_0.90,0.7686202686202687,
+random,quantile_gbm,coverage_curve,recalibrated_0.90,0.9004884004884005,
+random,quantile_gbm,interval_recalibrated,all_n_rows,4914.0,
+random,quantile_gbm,interval_recalibrated,all_coverage_two,0.9004884004884005,
+random,quantile_gbm,interval_recalibrated,all_coverage_up,0.9491249491249492,
+random,quantile_gbm,interval_recalibrated,all_mean_width_K,0.25951891470430455,
+random,quantile_gbm,interval_recalibrated,band_n_rows,220.0,
+random,quantile_gbm,interval_recalibrated,band_coverage_two,0.9090909090909091,
+random,quantile_gbm,interval_recalibrated,band_coverage_up,0.95,
+random,quantile_gbm,interval_recalibrated,band_mean_width_K,0.3351641628632764,
+random,quantile_gbm,interval_recalibrated,hot_n_rows,873.0,
+random,quantile_gbm,interval_recalibrated,hot_coverage_two,0.9049255441008018,
+random,quantile_gbm,interval_recalibrated,hot_coverage_up,0.9507445589919816,
+random,quantile_gbm,interval_recalibrated,hot_mean_width_K,0.453799551531562,
+random,quantile_gbm,C1_recalibrated,n_excluded,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up cross-fitted on the other half
+random,quantile_gbm,C1_recalibrated,n_rows,4914.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up cross-fitted on the other half
+random,quantile_gbm,C1_recalibrated,n_unsafe,594.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up cross-fitted on the other half
+random,quantile_gbm,C1_recalibrated,n_pred_safe,4307.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up cross-fitted on the other half
+random,quantile_gbm,C1_recalibrated,n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up cross-fitted on the other half
+random,quantile_gbm,C1_recalibrated,rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up cross-fitted on the other half
+random,quantile_gbm,C1_recalibrated,rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up cross-fitted on the other half
+random,quantile_gbm,C1_recalibrated,rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up cross-fitted on the other half
+random,quantile_gbm,C1_recalibrated,band_n_rows,220.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up cross-fitted on the other half
+random,quantile_gbm,C1_recalibrated,band_n_unsafe,111.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up cross-fitted on the other half
+random,quantile_gbm,C1_recalibrated,band_n_pred_safe,96.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up cross-fitted on the other half
+random,quantile_gbm,C1_recalibrated,band_n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up cross-fitted on the other half
+random,quantile_gbm,C1_recalibrated,band_rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up cross-fitted on the other half
+random,quantile_gbm,C1_recalibrated,band_rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up cross-fitted on the other half
+random,quantile_gbm,C1_recalibrated,band_rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up cross-fitted on the other half
+random,quantile_gbm,rank_correlation,error_vs_sigma,0.6026811020922808,
+random,quantile_gbm,rank_correlation,error_vs_distance,0.0722608716486731,
+random,quantile_gbm,rank_correlation,sigma_vs_distance,0.06949651063929228,
+random,quantile_gbm,distance_bin_00,n_rows,492.0,
+random,quantile_gbm,distance_bin_00,mean_distance,0.37690620052042606,
+random,quantile_gbm,distance_bin_00,mean_abs_error,0.05933840394653308,
+random,quantile_gbm,distance_bin_00,mean_sigma_K,0.055257409587237225,
+random,quantile_gbm,distance_bin_01,n_rows,492.0,
+random,quantile_gbm,distance_bin_01,mean_distance,0.4378684860212409,
+random,quantile_gbm,distance_bin_01,mean_abs_error,0.061360683986835945,
+random,quantile_gbm,distance_bin_01,mean_sigma_K,0.054857435134233336,
+random,quantile_gbm,distance_bin_02,n_rows,492.0,
+random,quantile_gbm,distance_bin_02,mean_distance,0.464912288376276,
+random,quantile_gbm,distance_bin_02,mean_abs_error,0.05918780342634537,
+random,quantile_gbm,distance_bin_02,mean_sigma_K,0.05613725930028853,
+random,quantile_gbm,distance_bin_03,n_rows,492.0,
+random,quantile_gbm,distance_bin_03,mean_distance,0.48959177900029344,
+random,quantile_gbm,distance_bin_03,mean_abs_error,0.05960234852188306,
+random,quantile_gbm,distance_bin_03,mean_sigma_K,0.05579675626467831,
+random,quantile_gbm,distance_bin_04,n_rows,491.0,
+random,quantile_gbm,distance_bin_04,mean_distance,0.5150424446984073,
+random,quantile_gbm,distance_bin_04,mean_abs_error,0.06433973601713198,
+random,quantile_gbm,distance_bin_04,mean_sigma_K,0.05750771926137253,
+random,quantile_gbm,distance_bin_05,n_rows,491.0,
+random,quantile_gbm,distance_bin_05,mean_distance,0.5423199315317078,
+random,quantile_gbm,distance_bin_05,mean_abs_error,0.06406058971333062,
+random,quantile_gbm,distance_bin_05,mean_sigma_K,0.05811058928568484,
+random,quantile_gbm,distance_bin_06,n_rows,491.0,
+random,quantile_gbm,distance_bin_06,mean_distance,0.5733426767677162,
+random,quantile_gbm,distance_bin_06,mean_abs_error,0.061468802221331525,
+random,quantile_gbm,distance_bin_06,mean_sigma_K,0.05583053683612948,
+random,quantile_gbm,distance_bin_07,n_rows,491.0,
+random,quantile_gbm,distance_bin_07,mean_distance,0.6104127631944365,
+random,quantile_gbm,distance_bin_07,mean_abs_error,0.06647927322116194,
+random,quantile_gbm,distance_bin_07,mean_sigma_K,0.059461007239920274,
+random,quantile_gbm,distance_bin_08,n_rows,491.0,
+random,quantile_gbm,distance_bin_08,mean_distance,0.6492356767345623,
+random,quantile_gbm,distance_bin_08,mean_abs_error,0.06760766882535421,
+random,quantile_gbm,distance_bin_08,mean_sigma_K,0.059746451928623996,
+random,quantile_gbm,distance_bin_09,n_rows,491.0,
+random,quantile_gbm,distance_bin_09,mean_distance,0.7345094857790739,
+random,quantile_gbm,distance_bin_09,mean_abs_error,0.07916129764437223,
+random,quantile_gbm,distance_bin_09,mean_sigma_K,0.07187316762650835,
+extrap_T_amb,ensemble,T_j_max,n,2502.0,
+extrap_T_amb,ensemble,T_j_max,MAE,0.00972882289461766,
+extrap_T_amb,ensemble,T_j_max,P99,0.03334606060348134,
+extrap_T_amb,ensemble,T_j_max,max_abs,0.08832840832677391,
+extrap_T_amb,ridge_mlp_single,T_j_max,n,2502.0,
+extrap_T_amb,ridge_mlp_single,T_j_max,MAE,0.009469305067944078,
+extrap_T_amb,ridge_mlp_single,T_j_max,P99,0.03641138466651396,
+extrap_T_amb,ridge_mlp_single,T_j_max,max_abs,0.07869917777604485,
+extrap_T_amb,quantile_gbm,T_j_max,n,2502.0,
+extrap_T_amb,quantile_gbm,T_j_max,MAE,0.07096020039334942,
+extrap_T_amb,quantile_gbm,T_j_max,P99,0.46079433941145403,
+extrap_T_amb,quantile_gbm,T_j_max,max_abs,1.5798514684993137,
+extrap_T_amb,quantile_gbm,T_j_max,crossed_share,0.008792965627498001,
+extrap_T_amb,quantile_gbm,T_j_max,n_trees_lower,865.0,
+extrap_T_amb,quantile_gbm,T_j_max,n_trees_upper,1542.0,
+extrap_T_amb,ensemble,sigma,mean_K,0.004643435980131511,
+extrap_T_amb,ensemble,sigma,median_K,0.003864215080361333,
+extrap_T_amb,ensemble,interval_raw,all_n_rows,2502.0,
+extrap_T_amb,ensemble,interval_raw,all_coverage_two,0.4336530775379696,
+extrap_T_amb,ensemble,interval_raw,all_coverage_up,0.9176658673061551,
+extrap_T_amb,ensemble,interval_raw,all_mean_width_K,0.015276904374632675,
+extrap_T_amb,ensemble,interval_raw,band_n_rows,106.0,
+extrap_T_amb,ensemble,interval_raw,band_coverage_two,0.5660377358490566,
+extrap_T_amb,ensemble,interval_raw,band_coverage_up,0.9339622641509434,
+extrap_T_amb,ensemble,interval_raw,band_mean_width_K,0.016829199271582766,
+extrap_T_amb,ensemble,interval_raw,hot_n_rows,439.0,
+extrap_T_amb,ensemble,interval_raw,hot_coverage_two,0.4783599088838269,
+extrap_T_amb,ensemble,interval_raw,hot_coverage_up,0.8929384965831435,
+extrap_T_amb,ensemble,interval_raw,hot_mean_width_K,0.020845261070321506,
+extrap_T_amb,ensemble,C1_raw,n_excluded,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_T_amb,ensemble,C1_raw,n_rows,2502.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_T_amb,ensemble,C1_raw,n_unsafe,293.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_T_amb,ensemble,C1_raw,n_pred_safe,2209.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_T_amb,ensemble,C1_raw,n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_T_amb,ensemble,C1_raw,rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_T_amb,ensemble,C1_raw,rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_T_amb,ensemble,C1_raw,rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_T_amb,ensemble,C1_raw,band_n_rows,106.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_T_amb,ensemble,C1_raw,band_n_unsafe,51.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_T_amb,ensemble,C1_raw,band_n_pred_safe,55.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_T_amb,ensemble,C1_raw,band_n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_T_amb,ensemble,C1_raw,band_rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_T_amb,ensemble,C1_raw,band_rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_T_amb,ensemble,C1_raw,band_rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_T_amb,ensemble,interval_recalibrated,all_n_rows,2502.0,
+extrap_T_amb,ensemble,interval_recalibrated,all_coverage_two,0.9328537170263789,
+extrap_T_amb,ensemble,interval_recalibrated,all_coverage_up,0.9984012789768185,
+extrap_T_amb,ensemble,interval_recalibrated,all_mean_width_K,0.061497115662692795,
+extrap_T_amb,ensemble,interval_recalibrated,band_n_rows,106.0,
+extrap_T_amb,ensemble,interval_recalibrated,band_coverage_two,0.9245283018867925,
+extrap_T_amb,ensemble,interval_recalibrated,band_coverage_up,1.0,
+extrap_T_amb,ensemble,interval_recalibrated,band_mean_width_K,0.0677458723793259,
+extrap_T_amb,ensemble,interval_recalibrated,hot_n_rows,439.0,
+extrap_T_amb,ensemble,interval_recalibrated,hot_coverage_two,0.9339407744874715,
+extrap_T_amb,ensemble,interval_recalibrated,hot_coverage_up,0.9977220956719818,
+extrap_T_amb,ensemble,interval_recalibrated,hot_mean_width_K,0.08391251261539774,
+extrap_T_amb,ensemble,C1_recalibrated,n_excluded,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_T_amb,ensemble,C1_recalibrated,n_rows,2502.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_T_amb,ensemble,C1_recalibrated,n_unsafe,293.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_T_amb,ensemble,C1_recalibrated,n_pred_safe,2209.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_T_amb,ensemble,C1_recalibrated,n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_T_amb,ensemble,C1_recalibrated,rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_T_amb,ensemble,C1_recalibrated,rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_T_amb,ensemble,C1_recalibrated,rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_T_amb,ensemble,C1_recalibrated,band_n_rows,106.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_T_amb,ensemble,C1_recalibrated,band_n_unsafe,51.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_T_amb,ensemble,C1_recalibrated,band_n_pred_safe,55.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_T_amb,ensemble,C1_recalibrated,band_n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_T_amb,ensemble,C1_recalibrated,band_rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_T_amb,ensemble,C1_recalibrated,band_rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_T_amb,ensemble,C1_recalibrated,band_rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_T_amb,ensemble,rank_correlation,error_vs_sigma,0.1126918618545984,
+extrap_T_amb,ensemble,rank_correlation,error_vs_distance,0.005354084898997016,
+extrap_T_amb,ensemble,rank_correlation,sigma_vs_distance,0.11755731718872679,
+extrap_T_amb,ensemble,distance_bin_00,n_rows,251.0,
+extrap_T_amb,ensemble,distance_bin_00,mean_distance,0.38288812554203316,
+extrap_T_amb,ensemble,distance_bin_00,mean_abs_error,0.009312990385840748,
+extrap_T_amb,ensemble,distance_bin_00,mean_sigma_K,0.0043902186053346014,
+extrap_T_amb,ensemble,distance_bin_01,n_rows,251.0,
+extrap_T_amb,ensemble,distance_bin_01,mean_distance,0.44050003352480904,
+extrap_T_amb,ensemble,distance_bin_01,mean_abs_error,0.010119651535494649,
+extrap_T_amb,ensemble,distance_bin_01,mean_sigma_K,0.004374005522521978,
+extrap_T_amb,ensemble,distance_bin_02,n_rows,250.0,
+extrap_T_amb,ensemble,distance_bin_02,mean_distance,0.4682000599820253,
+extrap_T_amb,ensemble,distance_bin_02,mean_abs_error,0.00961655995780643,
+extrap_T_amb,ensemble,distance_bin_02,mean_sigma_K,0.004279575023013891,
+extrap_T_amb,ensemble,distance_bin_03,n_rows,250.0,
+extrap_T_amb,ensemble,distance_bin_03,mean_distance,0.49343822134702614,
+extrap_T_amb,ensemble,distance_bin_03,mean_abs_error,0.0096992757603998,
+extrap_T_amb,ensemble,distance_bin_03,mean_sigma_K,0.004407607106897028,
+extrap_T_amb,ensemble,distance_bin_04,n_rows,250.0,
+extrap_T_amb,ensemble,distance_bin_04,mean_distance,0.5197981056723074,
+extrap_T_amb,ensemble,distance_bin_04,mean_abs_error,0.009780007625181497,
+extrap_T_amb,ensemble,distance_bin_04,mean_sigma_K,0.004361119069282326,
+extrap_T_amb,ensemble,distance_bin_05,n_rows,250.0,
+extrap_T_amb,ensemble,distance_bin_05,mean_distance,0.5527788009930507,
+extrap_T_amb,ensemble,distance_bin_05,mean_abs_error,0.009504463070793093,
+extrap_T_amb,ensemble,distance_bin_05,mean_sigma_K,0.004332048217213654,
+extrap_T_amb,ensemble,distance_bin_06,n_rows,250.0,
+extrap_T_amb,ensemble,distance_bin_06,mean_distance,0.5909591248285551,
+extrap_T_amb,ensemble,distance_bin_06,mean_abs_error,0.008831396861609619,
+extrap_T_amb,ensemble,distance_bin_06,mean_sigma_K,0.004609907736158883,
+extrap_T_amb,ensemble,distance_bin_07,n_rows,250.0,
+extrap_T_amb,ensemble,distance_bin_07,mean_distance,0.6297890186474342,
+extrap_T_amb,ensemble,distance_bin_07,mean_abs_error,0.009388622423993638,
+extrap_T_amb,ensemble,distance_bin_07,mean_sigma_K,0.004379906119393255,
+extrap_T_amb,ensemble,distance_bin_08,n_rows,250.0,
+extrap_T_amb,ensemble,distance_bin_08,mean_distance,0.6681080727130286,
+extrap_T_amb,ensemble,distance_bin_08,mean_abs_error,0.010296733197049832,
+extrap_T_amb,ensemble,distance_bin_08,mean_sigma_K,0.004886485600887427,
+extrap_T_amb,ensemble,distance_bin_09,n_rows,250.0,
+extrap_T_amb,ensemble,distance_bin_09,mean_distance,0.7605725757449148,
+extrap_T_amb,ensemble,distance_bin_09,mean_abs_error,0.010738628143478892,
+extrap_T_amb,ensemble,distance_bin_09,mean_sigma_K,0.006415577391941698,
+extrap_T_amb,constant,sigma,mean_K,0.008210263845573844,
+extrap_T_amb,constant,sigma,median_K,0.008210263845573844,
+extrap_T_amb,constant,interval_raw,all_n_rows,2502.0,
+extrap_T_amb,constant,interval_raw,all_coverage_two,0.7362110311750599,
+extrap_T_amb,constant,interval_raw,all_coverage_up,0.9680255795363709,
+extrap_T_amb,constant,interval_raw,all_mean_width_K,0.02701176805193795,
+extrap_T_amb,constant,interval_raw,band_n_rows,106.0,
+extrap_T_amb,constant,interval_raw,band_coverage_two,0.7641509433962265,
+extrap_T_amb,constant,interval_raw,band_coverage_up,0.9811320754716981,
+extrap_T_amb,constant,interval_raw,band_mean_width_K,0.02701176805193795,
+extrap_T_amb,constant,interval_raw,hot_n_rows,439.0,
+extrap_T_amb,constant,interval_raw,hot_coverage_two,0.6583143507972665,
+extrap_T_amb,constant,interval_raw,hot_coverage_up,0.9362186788154897,
+extrap_T_amb,constant,interval_raw,hot_mean_width_K,0.027011768051937952,
+extrap_T_amb,constant,C1_raw,n_excluded,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_T_amb,constant,C1_raw,n_rows,2502.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_T_amb,constant,C1_raw,n_unsafe,293.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_T_amb,constant,C1_raw,n_pred_safe,2209.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_T_amb,constant,C1_raw,n_false_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_T_amb,constant,C1_raw,rate_of_pred_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_T_amb,constant,C1_raw,rate_of_all,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_T_amb,constant,C1_raw,rate_of_unsafe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_T_amb,constant,C1_raw,band_n_rows,106.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_T_amb,constant,C1_raw,band_n_unsafe,51.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_T_amb,constant,C1_raw,band_n_pred_safe,55.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_T_amb,constant,C1_raw,band_n_false_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_T_amb,constant,C1_raw,band_rate_of_pred_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_T_amb,constant,C1_raw,band_rate_of_all,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_T_amb,constant,C1_raw,band_rate_of_unsafe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_T_amb,constant,interval_recalibrated,all_n_rows,2502.0,
+extrap_T_amb,constant,interval_recalibrated,all_coverage_two,0.7430055955235811,
+extrap_T_amb,constant,interval_recalibrated,all_coverage_up,0.9724220623501199,
+extrap_T_amb,constant,interval_recalibrated,all_mean_width_K,0.027461795610378197,
+extrap_T_amb,constant,interval_recalibrated,band_n_rows,106.0,
+extrap_T_amb,constant,interval_recalibrated,band_coverage_two,0.7641509433962265,
+extrap_T_amb,constant,interval_recalibrated,band_coverage_up,0.9811320754716981,
+extrap_T_amb,constant,interval_recalibrated,band_mean_width_K,0.0274617956103782,
+extrap_T_amb,constant,interval_recalibrated,hot_n_rows,439.0,
+extrap_T_amb,constant,interval_recalibrated,hot_coverage_two,0.662870159453303,
+extrap_T_amb,constant,interval_recalibrated,hot_coverage_up,0.9362186788154897,
+extrap_T_amb,constant,interval_recalibrated,hot_mean_width_K,0.0274617956103782,
+extrap_T_amb,constant,C1_recalibrated,n_excluded,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_T_amb,constant,C1_recalibrated,n_rows,2502.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_T_amb,constant,C1_recalibrated,n_unsafe,293.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_T_amb,constant,C1_recalibrated,n_pred_safe,2209.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_T_amb,constant,C1_recalibrated,n_false_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_T_amb,constant,C1_recalibrated,rate_of_pred_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_T_amb,constant,C1_recalibrated,rate_of_all,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_T_amb,constant,C1_recalibrated,rate_of_unsafe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_T_amb,constant,C1_recalibrated,band_n_rows,106.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_T_amb,constant,C1_recalibrated,band_n_unsafe,51.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_T_amb,constant,C1_recalibrated,band_n_pred_safe,55.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_T_amb,constant,C1_recalibrated,band_n_false_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_T_amb,constant,C1_recalibrated,band_rate_of_pred_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_T_amb,constant,C1_recalibrated,band_rate_of_all,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_T_amb,constant,C1_recalibrated,band_rate_of_unsafe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_T_amb,quantile_gbm,sigma,mean_K,0.05944512481112757,
+extrap_T_amb,quantile_gbm,sigma,median_K,0.043128117152647166,
+extrap_T_amb,quantile_gbm,interval_raw,all_n_rows,2502.0,
+extrap_T_amb,quantile_gbm,interval_raw,all_coverage_two,0.7278177458033573,
+extrap_T_amb,quantile_gbm,interval_raw,all_coverage_up,0.8996802557953637,
+extrap_T_amb,quantile_gbm,interval_raw,all_mean_width_K,0.19557446062860973,
+extrap_T_amb,quantile_gbm,interval_raw,band_n_rows,106.0,
+extrap_T_amb,quantile_gbm,interval_raw,band_coverage_two,0.7547169811320755,
+extrap_T_amb,quantile_gbm,interval_raw,band_coverage_up,0.9339622641509434,
+extrap_T_amb,quantile_gbm,interval_raw,band_mean_width_K,0.29869443758232306,
+extrap_T_amb,quantile_gbm,interval_raw,hot_n_rows,439.0,
+extrap_T_amb,quantile_gbm,interval_raw,hot_coverage_two,0.7289293849658315,
+extrap_T_amb,quantile_gbm,interval_raw,hot_coverage_up,0.9066059225512528,
+extrap_T_amb,quantile_gbm,interval_raw,hot_mean_width_K,0.3557732744135831,
+extrap_T_amb,quantile_gbm,C1_raw,n_excluded,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_T_amb,quantile_gbm,C1_raw,n_rows,2502.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_T_amb,quantile_gbm,C1_raw,n_unsafe,293.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_T_amb,quantile_gbm,C1_raw,n_pred_safe,2206.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_T_amb,quantile_gbm,C1_raw,n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_T_amb,quantile_gbm,C1_raw,rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_T_amb,quantile_gbm,C1_raw,rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_T_amb,quantile_gbm,C1_raw,rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_T_amb,quantile_gbm,C1_raw,band_n_rows,106.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_T_amb,quantile_gbm,C1_raw,band_n_unsafe,51.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_T_amb,quantile_gbm,C1_raw,band_n_pred_safe,52.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_T_amb,quantile_gbm,C1_raw,band_n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_T_amb,quantile_gbm,C1_raw,band_rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_T_amb,quantile_gbm,C1_raw,band_rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_T_amb,quantile_gbm,C1_raw,band_rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_T_amb,quantile_gbm,interval_recalibrated,all_n_rows,2502.0,
+extrap_T_amb,quantile_gbm,interval_recalibrated,all_coverage_two,0.8784972022382095,
+extrap_T_amb,quantile_gbm,interval_recalibrated,all_coverage_up,0.9644284572342127,
+extrap_T_amb,quantile_gbm,interval_recalibrated,all_mean_width_K,0.26393882116139533,
+extrap_T_amb,quantile_gbm,interval_recalibrated,band_n_rows,106.0,
+extrap_T_amb,quantile_gbm,interval_recalibrated,band_coverage_two,0.9245283018867925,
+extrap_T_amb,quantile_gbm,interval_recalibrated,band_coverage_up,0.9716981132075472,
+extrap_T_amb,quantile_gbm,interval_recalibrated,band_mean_width_K,0.40310507562975534,
+extrap_T_amb,quantile_gbm,interval_recalibrated,hot_n_rows,439.0,
+extrap_T_amb,quantile_gbm,interval_recalibrated,hot_coverage_two,0.8952164009111617,
+extrap_T_amb,quantile_gbm,interval_recalibrated,hot_coverage_up,0.9703872437357631,
+extrap_T_amb,quantile_gbm,interval_recalibrated,hot_mean_width_K,0.48013620156554404,
+extrap_T_amb,quantile_gbm,C1_recalibrated,n_excluded,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_T_amb,quantile_gbm,C1_recalibrated,n_rows,2502.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_T_amb,quantile_gbm,C1_recalibrated,n_unsafe,293.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_T_amb,quantile_gbm,C1_recalibrated,n_pred_safe,2204.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_T_amb,quantile_gbm,C1_recalibrated,n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_T_amb,quantile_gbm,C1_recalibrated,rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_T_amb,quantile_gbm,C1_recalibrated,rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_T_amb,quantile_gbm,C1_recalibrated,rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_T_amb,quantile_gbm,C1_recalibrated,band_n_rows,106.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_T_amb,quantile_gbm,C1_recalibrated,band_n_unsafe,51.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_T_amb,quantile_gbm,C1_recalibrated,band_n_pred_safe,50.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_T_amb,quantile_gbm,C1_recalibrated,band_n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_T_amb,quantile_gbm,C1_recalibrated,band_rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_T_amb,quantile_gbm,C1_recalibrated,band_rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_T_amb,quantile_gbm,C1_recalibrated,band_rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_T_amb,quantile_gbm,rank_correlation,error_vs_sigma,0.609153114421991,
+extrap_T_amb,quantile_gbm,rank_correlation,error_vs_distance,0.055235809524904915,
+extrap_T_amb,quantile_gbm,rank_correlation,sigma_vs_distance,0.08676891628630094,
+extrap_T_amb,quantile_gbm,distance_bin_00,n_rows,251.0,
+extrap_T_amb,quantile_gbm,distance_bin_00,mean_distance,0.38288812554203316,
+extrap_T_amb,quantile_gbm,distance_bin_00,mean_abs_error,0.06519692731559586,
+extrap_T_amb,quantile_gbm,distance_bin_00,mean_sigma_K,0.05517480265534259,
+extrap_T_amb,quantile_gbm,distance_bin_01,n_rows,251.0,
+extrap_T_amb,quantile_gbm,distance_bin_01,mean_distance,0.44050003352480904,
+extrap_T_amb,quantile_gbm,distance_bin_01,mean_abs_error,0.06526642690314105,
+extrap_T_amb,quantile_gbm,distance_bin_01,mean_sigma_K,0.053925417611067124,
+extrap_T_amb,quantile_gbm,distance_bin_02,n_rows,250.0,
+extrap_T_amb,quantile_gbm,distance_bin_02,mean_distance,0.4682000599820253,
+extrap_T_amb,quantile_gbm,distance_bin_02,mean_abs_error,0.06101992721538399,
+extrap_T_amb,quantile_gbm,distance_bin_02,mean_sigma_K,0.05292943852187838,
+extrap_T_amb,quantile_gbm,distance_bin_03,n_rows,250.0,
+extrap_T_amb,quantile_gbm,distance_bin_03,mean_distance,0.49343822134702614,
+extrap_T_amb,quantile_gbm,distance_bin_03,mean_abs_error,0.0704630728392711,
+extrap_T_amb,quantile_gbm,distance_bin_03,mean_sigma_K,0.058496256599778605,
+extrap_T_amb,quantile_gbm,distance_bin_04,n_rows,250.0,
+extrap_T_amb,quantile_gbm,distance_bin_04,mean_distance,0.5197981056723074,
+extrap_T_amb,quantile_gbm,distance_bin_04,mean_abs_error,0.08209914934062568,
+extrap_T_amb,quantile_gbm,distance_bin_04,mean_sigma_K,0.06488596161554815,
+extrap_T_amb,quantile_gbm,distance_bin_05,n_rows,250.0,
+extrap_T_amb,quantile_gbm,distance_bin_05,mean_distance,0.5527788009930507,
+extrap_T_amb,quantile_gbm,distance_bin_05,mean_abs_error,0.06965171026061388,
+extrap_T_amb,quantile_gbm,distance_bin_05,mean_sigma_K,0.06010983801386918,
+extrap_T_amb,quantile_gbm,distance_bin_06,n_rows,250.0,
+extrap_T_amb,quantile_gbm,distance_bin_06,mean_distance,0.5909591248285551,
+extrap_T_amb,quantile_gbm,distance_bin_06,mean_abs_error,0.06419761497454415,
+extrap_T_amb,quantile_gbm,distance_bin_06,mean_sigma_K,0.05770556880373689,
+extrap_T_amb,quantile_gbm,distance_bin_07,n_rows,250.0,
+extrap_T_amb,quantile_gbm,distance_bin_07,mean_distance,0.6297890186474342,
+extrap_T_amb,quantile_gbm,distance_bin_07,mean_abs_error,0.06498546955295884,
+extrap_T_amb,quantile_gbm,distance_bin_07,mean_sigma_K,0.053653538975262614,
+extrap_T_amb,quantile_gbm,distance_bin_08,n_rows,250.0,
+extrap_T_amb,quantile_gbm,distance_bin_08,mean_distance,0.6681080727130286,
+extrap_T_amb,quantile_gbm,distance_bin_08,mean_abs_error,0.0763079581709223,
+extrap_T_amb,quantile_gbm,distance_bin_08,mean_sigma_K,0.06232777611131482,
+extrap_T_amb,quantile_gbm,distance_bin_09,n_rows,250.0,
+extrap_T_amb,quantile_gbm,distance_bin_09,mean_distance,0.7605725757449148,
+extrap_T_amb,quantile_gbm,distance_bin_09,mean_abs_error,0.09045957554670918,
+extrap_T_amb,quantile_gbm,distance_bin_09,mean_sigma_K,0.07528180932090076,
+extrap_u,ensemble,T_j_max,n,2502.0,
+extrap_u,ensemble,T_j_max,MAE,0.010309388428108414,
+extrap_u,ensemble,T_j_max,P99,0.038216254431061254,
+extrap_u,ensemble,T_j_max,max_abs,0.10827463770748125,
+extrap_u,ridge_mlp_single,T_j_max,n,2502.0,
+extrap_u,ridge_mlp_single,T_j_max,MAE,0.011147144389419068,
+extrap_u,ridge_mlp_single,T_j_max,P99,0.04328627364830701,
+extrap_u,ridge_mlp_single,T_j_max,max_abs,0.12403897207391879,
+extrap_u,quantile_gbm,T_j_max,n,2502.0,
+extrap_u,quantile_gbm,T_j_max,MAE,0.2340307523603084,
+extrap_u,quantile_gbm,T_j_max,P99,1.3561871997720476,
+extrap_u,quantile_gbm,T_j_max,max_abs,2.014208789440616,
+extrap_u,quantile_gbm,T_j_max,crossed_share,0.0003996802557953637,
+extrap_u,quantile_gbm,T_j_max,n_trees_lower,569.0,
+extrap_u,quantile_gbm,T_j_max,n_trees_upper,299.0,
+extrap_u,ensemble,sigma,mean_K,0.006142813100397628,
+extrap_u,ensemble,sigma,median_K,0.00506524274195903,
+extrap_u,ensemble,interval_raw,all_n_rows,2502.0,
+extrap_u,ensemble,interval_raw,all_coverage_two,0.5007993605115907,
+extrap_u,ensemble,interval_raw,all_coverage_up,0.7721822541966427,
+extrap_u,ensemble,interval_raw,all_mean_width_K,0.020209855100308195,
+extrap_u,ensemble,interval_raw,band_n_rows,316.0,
+extrap_u,ensemble,interval_raw,band_coverage_two,0.4873417721518987,
+extrap_u,ensemble,interval_raw,band_coverage_up,0.7848101265822784,
+extrap_u,ensemble,interval_raw,band_mean_width_K,0.01971301097584539,
+extrap_u,ensemble,interval_raw,hot_n_rows,1204.0,
+extrap_u,ensemble,interval_raw,hot_coverage_two,0.5373754152823921,
+extrap_u,ensemble,interval_raw,hot_coverage_up,0.7915282392026578,
+extrap_u,ensemble,interval_raw,hot_mean_width_K,0.023699390356866246,
+extrap_u,ensemble,C1_raw,n_excluded,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_u,ensemble,C1_raw,n_rows,2502.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_u,ensemble,C1_raw,n_unsafe,811.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_u,ensemble,C1_raw,n_pred_safe,1689.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_u,ensemble,C1_raw,n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_u,ensemble,C1_raw,rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_u,ensemble,C1_raw,rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_u,ensemble,C1_raw,rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_u,ensemble,C1_raw,band_n_rows,316.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_u,ensemble,C1_raw,band_n_unsafe,163.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_u,ensemble,C1_raw,band_n_pred_safe,151.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_u,ensemble,C1_raw,band_n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_u,ensemble,C1_raw,band_rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_u,ensemble,C1_raw,band_rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_u,ensemble,C1_raw,band_rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+extrap_u,ensemble,interval_recalibrated,all_n_rows,2502.0,
+extrap_u,ensemble,interval_recalibrated,all_coverage_two,0.9524380495603517,
+extrap_u,ensemble,interval_recalibrated,all_coverage_up,0.9808153477218226,
+extrap_u,ensemble,interval_recalibrated,all_mean_width_K,0.08135468849917434,
+extrap_u,ensemble,interval_recalibrated,band_n_rows,316.0,
+extrap_u,ensemble,interval_recalibrated,band_coverage_two,0.9588607594936709,
+extrap_u,ensemble,interval_recalibrated,band_coverage_up,0.9810126582278481,
+extrap_u,ensemble,interval_recalibrated,band_mean_width_K,0.07935464452173384,
+extrap_u,ensemble,interval_recalibrated,hot_n_rows,1204.0,
+extrap_u,ensemble,interval_recalibrated,hot_coverage_two,0.973421926910299,
+extrap_u,ensemble,interval_recalibrated,hot_coverage_up,0.9883720930232558,
+extrap_u,ensemble,interval_recalibrated,hot_mean_width_K,0.09540179830748946,
+extrap_u,ensemble,C1_recalibrated,n_excluded,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_u,ensemble,C1_recalibrated,n_rows,2502.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_u,ensemble,C1_recalibrated,n_unsafe,811.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_u,ensemble,C1_recalibrated,n_pred_safe,1689.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_u,ensemble,C1_recalibrated,n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_u,ensemble,C1_recalibrated,rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_u,ensemble,C1_recalibrated,rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_u,ensemble,C1_recalibrated,rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_u,ensemble,C1_recalibrated,band_n_rows,316.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_u,ensemble,C1_recalibrated,band_n_unsafe,163.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_u,ensemble,C1_recalibrated,band_n_pred_safe,151.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_u,ensemble,C1_recalibrated,band_n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_u,ensemble,C1_recalibrated,band_rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_u,ensemble,C1_recalibrated,band_rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_u,ensemble,C1_recalibrated,band_rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+extrap_u,ensemble,rank_correlation,error_vs_sigma,0.13503003274470354,
+extrap_u,ensemble,rank_correlation,error_vs_distance,0.10767353694057098,
+extrap_u,ensemble,rank_correlation,sigma_vs_distance,0.45064798509028064,
+extrap_u,ensemble,distance_bin_00,n_rows,251.0,
+extrap_u,ensemble,distance_bin_00,mean_distance,0.4892716127598881,
+extrap_u,ensemble,distance_bin_00,mean_abs_error,0.009226514138841015,
+extrap_u,ensemble,distance_bin_00,mean_sigma_K,0.003820268030975101,
+extrap_u,ensemble,distance_bin_01,n_rows,251.0,
+extrap_u,ensemble,distance_bin_01,mean_distance,0.6068294605812677,
+extrap_u,ensemble,distance_bin_01,mean_abs_error,0.008285068947226948,
+extrap_u,ensemble,distance_bin_01,mean_sigma_K,0.004350533969543853,
+extrap_u,ensemble,distance_bin_02,n_rows,250.0,
+extrap_u,ensemble,distance_bin_02,mean_distance,0.6708644259925287,
+extrap_u,ensemble,distance_bin_02,mean_abs_error,0.009170248806861394,
+extrap_u,ensemble,distance_bin_02,mean_sigma_K,0.004935115698874443,
+extrap_u,ensemble,distance_bin_03,n_rows,250.0,
+extrap_u,ensemble,distance_bin_03,mean_distance,0.7241845272400872,
+extrap_u,ensemble,distance_bin_03,mean_abs_error,0.01034509165214365,
+extrap_u,ensemble,distance_bin_03,mean_sigma_K,0.005165189658109797,
+extrap_u,ensemble,distance_bin_04,n_rows,250.0,
+extrap_u,ensemble,distance_bin_04,mean_distance,0.7668607642850006,
+extrap_u,ensemble,distance_bin_04,mean_abs_error,0.009498296163812994,
+extrap_u,ensemble,distance_bin_04,mean_sigma_K,0.005716405609076655,
+extrap_u,ensemble,distance_bin_05,n_rows,250.0,
+extrap_u,ensemble,distance_bin_05,mean_distance,0.8033033743381297,
+extrap_u,ensemble,distance_bin_05,mean_abs_error,0.010810786799303059,
+extrap_u,ensemble,distance_bin_05,mean_sigma_K,0.006107512905220404,
+extrap_u,ensemble,distance_bin_06,n_rows,250.0,
+extrap_u,ensemble,distance_bin_06,mean_distance,0.8390042584045236,
+extrap_u,ensemble,distance_bin_06,mean_abs_error,0.010220382099124634,
+extrap_u,ensemble,distance_bin_06,mean_sigma_K,0.006263876814262472,
+extrap_u,ensemble,distance_bin_07,n_rows,250.0,
+extrap_u,ensemble,distance_bin_07,mean_distance,0.8751671522612648,
+extrap_u,ensemble,distance_bin_07,mean_abs_error,0.010754116164530814,
+extrap_u,ensemble,distance_bin_07,mean_sigma_K,0.006762777455738776,
+extrap_u,ensemble,distance_bin_08,n_rows,250.0,
+extrap_u,ensemble,distance_bin_08,mean_distance,0.916267184929589,
+extrap_u,ensemble,distance_bin_08,mean_abs_error,0.011493143821203887,
+extrap_u,ensemble,distance_bin_08,mean_sigma_K,0.008374101748478873,
+extrap_u,ensemble,distance_bin_09,n_rows,250.0,
+extrap_u,ensemble,distance_bin_09,mean_distance,0.9986766379716255,
+extrap_u,ensemble,distance_bin_09,mean_abs_error,0.013302664463116344,
+extrap_u,ensemble,distance_bin_09,mean_sigma_K,0.009948808410497008,
+extrap_u,constant,sigma,mean_K,0.008210263845573844,
+extrap_u,constant,sigma,median_K,0.008210263845573844,
+extrap_u,constant,interval_raw,all_n_rows,2502.0,
+extrap_u,constant,interval_raw,all_coverage_two,0.7078337330135891,
+extrap_u,constant,interval_raw,all_coverage_up,0.8593125499600319,
+extrap_u,constant,interval_raw,all_mean_width_K,0.02701176805193795,
+extrap_u,constant,interval_raw,band_n_rows,316.0,
+extrap_u,constant,interval_raw,band_coverage_two,0.6962025316455697,
+extrap_u,constant,interval_raw,band_coverage_up,0.870253164556962,
+extrap_u,constant,interval_raw,band_mean_width_K,0.027011768051937952,
+extrap_u,constant,interval_raw,hot_n_rows,1204.0,
+extrap_u,constant,interval_raw,hot_coverage_two,0.6818936877076412,
+extrap_u,constant,interval_raw,hot_coverage_up,0.8438538205980066,
+extrap_u,constant,interval_raw,hot_mean_width_K,0.027011768051937952,
+extrap_u,constant,C1_raw,n_excluded,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_u,constant,C1_raw,n_rows,2502.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_u,constant,C1_raw,n_unsafe,811.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_u,constant,C1_raw,n_pred_safe,1689.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_u,constant,C1_raw,n_false_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_u,constant,C1_raw,rate_of_pred_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_u,constant,C1_raw,rate_of_all,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_u,constant,C1_raw,rate_of_unsafe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_u,constant,C1_raw,band_n_rows,316.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_u,constant,C1_raw,band_n_unsafe,163.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_u,constant,C1_raw,band_n_pred_safe,151.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_u,constant,C1_raw,band_n_false_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_u,constant,C1_raw,band_rate_of_pred_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_u,constant,C1_raw,band_rate_of_all,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_u,constant,C1_raw,band_rate_of_unsafe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+extrap_u,constant,interval_recalibrated,all_n_rows,2502.0,
+extrap_u,constant,interval_recalibrated,all_coverage_two,0.7182254196642686,
+extrap_u,constant,interval_recalibrated,all_coverage_up,0.8760991207034372,
+extrap_u,constant,interval_recalibrated,all_mean_width_K,0.027461795610378197,
+extrap_u,constant,interval_recalibrated,band_n_rows,316.0,
+extrap_u,constant,interval_recalibrated,band_coverage_two,0.7120253164556962,
+extrap_u,constant,interval_recalibrated,band_coverage_up,0.8892405063291139,
+extrap_u,constant,interval_recalibrated,band_mean_width_K,0.027461795610378197,
+extrap_u,constant,interval_recalibrated,hot_n_rows,1204.0,
+extrap_u,constant,interval_recalibrated,hot_coverage_two,0.6943521594684385,
+extrap_u,constant,interval_recalibrated,hot_coverage_up,0.8646179401993356,
+extrap_u,constant,interval_recalibrated,hot_mean_width_K,0.027461795610378197,
+extrap_u,constant,C1_recalibrated,n_excluded,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_u,constant,C1_recalibrated,n_rows,2502.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_u,constant,C1_recalibrated,n_unsafe,811.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_u,constant,C1_recalibrated,n_pred_safe,1688.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_u,constant,C1_recalibrated,n_false_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_u,constant,C1_recalibrated,rate_of_pred_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_u,constant,C1_recalibrated,rate_of_all,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_u,constant,C1_recalibrated,rate_of_unsafe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_u,constant,C1_recalibrated,band_n_rows,316.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_u,constant,C1_recalibrated,band_n_unsafe,163.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_u,constant,C1_recalibrated,band_n_pred_safe,150.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_u,constant,C1_recalibrated,band_n_false_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_u,constant,C1_recalibrated,band_rate_of_pred_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_u,constant,C1_recalibrated,band_rate_of_all,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_u,constant,C1_recalibrated,band_rate_of_unsafe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+extrap_u,quantile_gbm,sigma,mean_K,0.13834550802367274,
+extrap_u,quantile_gbm,sigma,median_K,0.10600998758426569,
+extrap_u,quantile_gbm,interval_raw,all_n_rows,2502.0,
+extrap_u,quantile_gbm,interval_raw,all_coverage_two,0.4828137490007994,
+extrap_u,quantile_gbm,interval_raw,all_coverage_up,0.759392486011191,
+extrap_u,quantile_gbm,interval_raw,all_mean_width_K,0.4551567213978832,
+extrap_u,quantile_gbm,interval_raw,band_n_rows,316.0,
+extrap_u,quantile_gbm,interval_raw,band_coverage_two,0.5569620253164557,
+extrap_u,quantile_gbm,interval_raw,band_coverage_up,0.7943037974683544,
+extrap_u,quantile_gbm,interval_raw,band_mean_width_K,0.4537047709181554,
+extrap_u,quantile_gbm,interval_raw,hot_n_rows,1204.0,
+extrap_u,quantile_gbm,interval_raw,hot_coverage_two,0.5357142857142857,
+extrap_u,quantile_gbm,interval_raw,hot_coverage_up,0.7300664451827242,
+extrap_u,quantile_gbm,interval_raw,hot_mean_width_K,0.5511067255112468,
+extrap_u,quantile_gbm,C1_raw,n_excluded,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_u,quantile_gbm,C1_raw,n_rows,2502.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_u,quantile_gbm,C1_raw,n_unsafe,811.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_u,quantile_gbm,C1_raw,n_pred_safe,1671.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_u,quantile_gbm,C1_raw,n_false_safe,2.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_u,quantile_gbm,C1_raw,rate_of_pred_safe,0.0011968880909634949,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_u,quantile_gbm,C1_raw,rate_of_all,0.0007993605115907274,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_u,quantile_gbm,C1_raw,rate_of_unsafe,0.002466091245376079,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_u,quantile_gbm,C1_raw,band_n_rows,316.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_u,quantile_gbm,C1_raw,band_n_unsafe,163.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_u,quantile_gbm,C1_raw,band_n_pred_safe,133.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_u,quantile_gbm,C1_raw,band_n_false_safe,2.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_u,quantile_gbm,C1_raw,band_rate_of_pred_safe,0.015037593984962405,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_u,quantile_gbm,C1_raw,band_rate_of_all,0.006329113924050633,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_u,quantile_gbm,C1_raw,band_rate_of_unsafe,0.012269938650306749,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+extrap_u,quantile_gbm,interval_recalibrated,all_n_rows,2502.0,
+extrap_u,quantile_gbm,interval_recalibrated,all_coverage_two,0.706634692246203,
+extrap_u,quantile_gbm,interval_recalibrated,all_coverage_up,0.8629096722621903,
+extrap_u,quantile_gbm,interval_recalibrated,all_mean_width_K,0.6142597970272461,
+extrap_u,quantile_gbm,interval_recalibrated,band_n_rows,316.0,
+extrap_u,quantile_gbm,interval_recalibrated,band_coverage_two,0.7689873417721519,
+extrap_u,quantile_gbm,interval_recalibrated,band_coverage_up,0.8924050632911392,
+extrap_u,quantile_gbm,interval_recalibrated,band_mean_width_K,0.6123003075480354,
+extrap_u,quantile_gbm,interval_recalibrated,hot_n_rows,1204.0,
+extrap_u,quantile_gbm,interval_recalibrated,hot_coverage_two,0.7533222591362126,
+extrap_u,quantile_gbm,interval_recalibrated,hot_coverage_up,0.8513289036544851,
+extrap_u,quantile_gbm,interval_recalibrated,hot_mean_width_K,0.7437497667028038,
+extrap_u,quantile_gbm,C1_recalibrated,n_excluded,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_u,quantile_gbm,C1_recalibrated,n_rows,2502.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_u,quantile_gbm,C1_recalibrated,n_unsafe,811.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_u,quantile_gbm,C1_recalibrated,n_pred_safe,1667.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_u,quantile_gbm,C1_recalibrated,n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_u,quantile_gbm,C1_recalibrated,rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_u,quantile_gbm,C1_recalibrated,rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_u,quantile_gbm,C1_recalibrated,rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_u,quantile_gbm,C1_recalibrated,band_n_rows,316.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_u,quantile_gbm,C1_recalibrated,band_n_unsafe,163.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_u,quantile_gbm,C1_recalibrated,band_n_pred_safe,129.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_u,quantile_gbm,C1_recalibrated,band_n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_u,quantile_gbm,C1_recalibrated,band_rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_u,quantile_gbm,C1_recalibrated,band_rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_u,quantile_gbm,C1_recalibrated,band_rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+extrap_u,quantile_gbm,rank_correlation,error_vs_sigma,0.6342660328733281,
+extrap_u,quantile_gbm,rank_correlation,error_vs_distance,0.11789758640759701,
+extrap_u,quantile_gbm,rank_correlation,sigma_vs_distance,0.08438945435171068,
+extrap_u,quantile_gbm,distance_bin_00,n_rows,251.0,
+extrap_u,quantile_gbm,distance_bin_00,mean_distance,0.4892716127598881,
+extrap_u,quantile_gbm,distance_bin_00,mean_abs_error,0.20487893313360983,
+extrap_u,quantile_gbm,distance_bin_00,mean_sigma_K,0.13717852177133266,
+extrap_u,quantile_gbm,distance_bin_01,n_rows,251.0,
+extrap_u,quantile_gbm,distance_bin_01,mean_distance,0.6068294605812677,
+extrap_u,quantile_gbm,distance_bin_01,mean_abs_error,0.18346496395461528,
+extrap_u,quantile_gbm,distance_bin_01,mean_sigma_K,0.11803404810255429,
+extrap_u,quantile_gbm,distance_bin_02,n_rows,250.0,
+extrap_u,quantile_gbm,distance_bin_02,mean_distance,0.6708644259925287,
+extrap_u,quantile_gbm,distance_bin_02,mean_abs_error,0.20408256725863505,
+extrap_u,quantile_gbm,distance_bin_02,mean_sigma_K,0.13220134155949628,
+extrap_u,quantile_gbm,distance_bin_03,n_rows,250.0,
+extrap_u,quantile_gbm,distance_bin_03,mean_distance,0.7241845272400872,
+extrap_u,quantile_gbm,distance_bin_03,mean_abs_error,0.21596612409223262,
+extrap_u,quantile_gbm,distance_bin_03,mean_sigma_K,0.13213466316702252,
+extrap_u,quantile_gbm,distance_bin_04,n_rows,250.0,
+extrap_u,quantile_gbm,distance_bin_04,mean_distance,0.7668607642850006,
+extrap_u,quantile_gbm,distance_bin_04,mean_abs_error,0.2270036635804064,
+extrap_u,quantile_gbm,distance_bin_04,mean_sigma_K,0.13292022576431023,
+extrap_u,quantile_gbm,distance_bin_05,n_rows,250.0,
+extrap_u,quantile_gbm,distance_bin_05,mean_distance,0.8033033743381297,
+extrap_u,quantile_gbm,distance_bin_05,mean_abs_error,0.24175336569205394,
+extrap_u,quantile_gbm,distance_bin_05,mean_sigma_K,0.13654492250264805,
+extrap_u,quantile_gbm,distance_bin_06,n_rows,250.0,
+extrap_u,quantile_gbm,distance_bin_06,mean_distance,0.8390042584045236,
+extrap_u,quantile_gbm,distance_bin_06,mean_abs_error,0.226998309457557,
+extrap_u,quantile_gbm,distance_bin_06,mean_sigma_K,0.12821581030565404,
+extrap_u,quantile_gbm,distance_bin_07,n_rows,250.0,
+extrap_u,quantile_gbm,distance_bin_07,mean_distance,0.8751671522612648,
+extrap_u,quantile_gbm,distance_bin_07,mean_abs_error,0.2578321019785582,
+extrap_u,quantile_gbm,distance_bin_07,mean_sigma_K,0.1353916116004806,
+extrap_u,quantile_gbm,distance_bin_08,n_rows,250.0,
+extrap_u,quantile_gbm,distance_bin_08,mean_distance,0.916267184929589,
+extrap_u,quantile_gbm,distance_bin_08,mean_abs_error,0.26702743182602123,
+extrap_u,quantile_gbm,distance_bin_08,mean_sigma_K,0.15130776534112825,
+extrap_u,quantile_gbm,distance_bin_09,n_rows,250.0,
+extrap_u,quantile_gbm,distance_bin_09,mean_distance,0.9986766379716255,
+extrap_u,quantile_gbm,distance_bin_09,mean_abs_error,0.31161893305992383,
+extrap_u,quantile_gbm,distance_bin_09,mean_sigma_K,0.1796120839067942,
+topology,ensemble,T_j_max,n,1708.0,
+topology,ensemble,T_j_max,MAE,0.012989846127512299,
+topology,ensemble,T_j_max,P99,0.06307251646054882,
+topology,ensemble,T_j_max,max_abs,0.1303014566131111,
+topology,ridge_mlp_single,T_j_max,n,1708.0,
+topology,ridge_mlp_single,T_j_max,MAE,0.013052121476940914,
+topology,ridge_mlp_single,T_j_max,P99,0.06270718863328045,
+topology,ridge_mlp_single,T_j_max,max_abs,0.15595397890322715,
+topology,quantile_gbm,T_j_max,n,1708.0,
+topology,quantile_gbm,T_j_max,MAE,0.07700585158334976,
+topology,quantile_gbm,T_j_max,P99,0.5145244817181539,
+topology,quantile_gbm,T_j_max,max_abs,1.2947153723660847,
+topology,quantile_gbm,T_j_max,crossed_share,0.00936768149882904,
+topology,quantile_gbm,T_j_max,n_trees_lower,1383.0,
+topology,quantile_gbm,T_j_max,n_trees_upper,845.0,
+topology,ensemble,sigma,mean_K,0.004017502520070532,
+topology,ensemble,sigma,median_K,0.003428984513239409,
+topology,ensemble,interval_raw,all_n_rows,1708.0,
+topology,ensemble,interval_raw,all_coverage_two,0.38466042154566743,
+topology,ensemble,interval_raw,all_coverage_up,0.7254098360655737,
+topology,ensemble,interval_raw,all_mean_width_K,0.01321758329103205,
+topology,ensemble,interval_raw,band_n_rows,74.0,
+topology,ensemble,interval_raw,band_coverage_two,0.4594594594594595,
+topology,ensemble,interval_raw,band_coverage_up,0.7837837837837838,
+topology,ensemble,interval_raw,band_mean_width_K,0.016657819146332162,
+topology,ensemble,interval_raw,hot_n_rows,269.0,
+topology,ensemble,interval_raw,hot_coverage_two,0.39776951672862454,
+topology,ensemble,interval_raw,hot_coverage_up,0.724907063197026,
+topology,ensemble,interval_raw,hot_mean_width_K,0.018795752105692943,
+topology,ensemble,C1_raw,n_excluded,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+topology,ensemble,C1_raw,n_rows,1708.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+topology,ensemble,C1_raw,n_unsafe,153.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+topology,ensemble,C1_raw,n_pred_safe,1555.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+topology,ensemble,C1_raw,n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+topology,ensemble,C1_raw,rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+topology,ensemble,C1_raw,rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+topology,ensemble,C1_raw,rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+topology,ensemble,C1_raw,band_n_rows,74.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+topology,ensemble,C1_raw,band_n_unsafe,29.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+topology,ensemble,C1_raw,band_n_pred_safe,45.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+topology,ensemble,C1_raw,band_n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+topology,ensemble,C1_raw,band_rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+topology,ensemble,C1_raw,band_rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+topology,ensemble,C1_raw,band_rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+topology,ensemble,interval_recalibrated,all_n_rows,1708.0,
+topology,ensemble,interval_recalibrated,all_coverage_two,0.8220140515222483,
+topology,ensemble,interval_recalibrated,all_coverage_up,0.9197892271662763,
+topology,ensemble,interval_recalibrated,all_mean_width_K,0.05320732711920363,
+topology,ensemble,interval_recalibrated,band_n_rows,74.0,
+topology,ensemble,interval_recalibrated,band_coverage_two,0.8378378378378378,
+topology,ensemble,interval_recalibrated,band_coverage_up,0.918918918918919,
+topology,ensemble,interval_recalibrated,band_mean_width_K,0.06705598239072823,
+topology,ensemble,interval_recalibrated,hot_n_rows,269.0,
+topology,ensemble,interval_recalibrated,hot_coverage_two,0.8401486988847584,
+topology,ensemble,interval_recalibrated,hot_coverage_up,0.9144981412639405,
+topology,ensemble,interval_recalibrated,hot_mean_width_K,0.0756622227164326,
+topology,ensemble,C1_recalibrated,n_excluded,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+topology,ensemble,C1_recalibrated,n_rows,1708.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+topology,ensemble,C1_recalibrated,n_unsafe,153.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+topology,ensemble,C1_recalibrated,n_pred_safe,1555.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+topology,ensemble,C1_recalibrated,n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+topology,ensemble,C1_recalibrated,rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+topology,ensemble,C1_recalibrated,rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+topology,ensemble,C1_recalibrated,rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+topology,ensemble,C1_recalibrated,band_n_rows,74.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+topology,ensemble,C1_recalibrated,band_n_unsafe,29.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+topology,ensemble,C1_recalibrated,band_n_pred_safe,45.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+topology,ensemble,C1_recalibrated,band_n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+topology,ensemble,C1_recalibrated,band_rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+topology,ensemble,C1_recalibrated,band_rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+topology,ensemble,C1_recalibrated,band_rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+topology,ensemble,rank_correlation,error_vs_sigma,0.14695055979298027,
+topology,ensemble,rank_correlation,error_vs_distance,0.03494529011389659,
+topology,ensemble,rank_correlation,sigma_vs_distance,0.052615742971186916,
+topology,ensemble,distance_bin_00,n_rows,171.0,
+topology,ensemble,distance_bin_00,mean_distance,0.37842330252990947,
+topology,ensemble,distance_bin_00,mean_abs_error,0.012087493164308849,
+topology,ensemble,distance_bin_00,mean_sigma_K,0.0038107487627053486,
+topology,ensemble,distance_bin_01,n_rows,171.0,
+topology,ensemble,distance_bin_01,mean_distance,0.4399237104884217,
+topology,ensemble,distance_bin_01,mean_abs_error,0.01221668831159653,
+topology,ensemble,distance_bin_01,mean_sigma_K,0.003842085547555446,
+topology,ensemble,distance_bin_02,n_rows,171.0,
+topology,ensemble,distance_bin_02,mean_distance,0.4649426741043231,
+topology,ensemble,distance_bin_02,mean_abs_error,0.012201246095503916,
+topology,ensemble,distance_bin_02,mean_sigma_K,0.004094568928226104,
+topology,ensemble,distance_bin_03,n_rows,171.0,
+topology,ensemble,distance_bin_03,mean_distance,0.4916284604534736,
+topology,ensemble,distance_bin_03,mean_abs_error,0.013164334589133507,
+topology,ensemble,distance_bin_03,mean_sigma_K,0.003991443346592338,
+topology,ensemble,distance_bin_04,n_rows,171.0,
+topology,ensemble,distance_bin_04,mean_distance,0.5161820950165908,
+topology,ensemble,distance_bin_04,mean_abs_error,0.013650882076295811,
+topology,ensemble,distance_bin_04,mean_sigma_K,0.0038792105343176627,
+topology,ensemble,distance_bin_05,n_rows,171.0,
+topology,ensemble,distance_bin_05,mean_distance,0.5431836924332455,
+topology,ensemble,distance_bin_05,mean_abs_error,0.01313220160216372,
+topology,ensemble,distance_bin_05,mean_sigma_K,0.0037570655572366513,
+topology,ensemble,distance_bin_06,n_rows,171.0,
+topology,ensemble,distance_bin_06,mean_distance,0.56999323920816,
+topology,ensemble,distance_bin_06,mean_abs_error,0.01308857392740885,
+topology,ensemble,distance_bin_06,mean_sigma_K,0.004069956327573222,
+topology,ensemble,distance_bin_07,n_rows,171.0,
+topology,ensemble,distance_bin_07,mean_distance,0.6039567797168646,
+topology,ensemble,distance_bin_07,mean_abs_error,0.011951913908002697,
+topology,ensemble,distance_bin_07,mean_sigma_K,0.00360989376127676,
+topology,ensemble,distance_bin_08,n_rows,170.0,
+topology,ensemble,distance_bin_08,mean_distance,0.6417331466820919,
+topology,ensemble,distance_bin_08,mean_abs_error,0.013414755488330786,
+topology,ensemble,distance_bin_08,mean_sigma_K,0.004118021941678716,
+topology,ensemble,distance_bin_09,n_rows,170.0,
+topology,ensemble,distance_bin_09,mean_distance,0.7255321413615003,
+topology,ensemble,distance_bin_09,mean_abs_error,0.015004639379117638,
+topology,ensemble,distance_bin_09,mean_sigma_K,0.005008413125278838,
+topology,constant,sigma,mean_K,0.008210263845573842,
+topology,constant,sigma,median_K,0.008210263845573844,
+topology,constant,interval_raw,all_n_rows,1708.0,
+topology,constant,interval_raw,all_coverage_two,0.6721311475409836,
+topology,constant,interval_raw,all_coverage_up,0.8395784543325527,
+topology,constant,interval_raw,all_mean_width_K,0.02701176805193795,
+topology,constant,interval_raw,band_n_rows,74.0,
+topology,constant,interval_raw,band_coverage_two,0.6486486486486487,
+topology,constant,interval_raw,band_coverage_up,0.8513513513513513,
+topology,constant,interval_raw,band_mean_width_K,0.02701176805193795,
+topology,constant,interval_raw,hot_n_rows,269.0,
+topology,constant,interval_raw,hot_coverage_two,0.5910780669144982,
+topology,constant,interval_raw,hot_coverage_up,0.7992565055762082,
+topology,constant,interval_raw,hot_mean_width_K,0.027011768051937946,
+topology,constant,C1_raw,n_excluded,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+topology,constant,C1_raw,n_rows,1708.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+topology,constant,C1_raw,n_unsafe,153.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+topology,constant,C1_raw,n_pred_safe,1555.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+topology,constant,C1_raw,n_false_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+topology,constant,C1_raw,rate_of_pred_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+topology,constant,C1_raw,rate_of_all,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+topology,constant,C1_raw,rate_of_unsafe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+topology,constant,C1_raw,band_n_rows,74.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+topology,constant,C1_raw,band_n_unsafe,29.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+topology,constant,C1_raw,band_n_pred_safe,45.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+topology,constant,C1_raw,band_n_false_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+topology,constant,C1_raw,band_rate_of_pred_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+topology,constant,C1_raw,band_rate_of_all,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+topology,constant,C1_raw,band_rate_of_unsafe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+topology,constant,interval_recalibrated,all_n_rows,1708.0,
+topology,constant,interval_recalibrated,all_coverage_two,0.6738875878220141,
+topology,constant,interval_recalibrated,all_coverage_up,0.8442622950819673,
+topology,constant,interval_recalibrated,all_mean_width_K,0.0274617956103782,
+topology,constant,interval_recalibrated,band_n_rows,74.0,
+topology,constant,interval_recalibrated,band_coverage_two,0.6621621621621622,
+topology,constant,interval_recalibrated,band_coverage_up,0.8648648648648649,
+topology,constant,interval_recalibrated,band_mean_width_K,0.027461795610378197,
+topology,constant,interval_recalibrated,hot_n_rows,269.0,
+topology,constant,interval_recalibrated,hot_coverage_two,0.5947955390334573,
+topology,constant,interval_recalibrated,hot_coverage_up,0.8104089219330854,
+topology,constant,interval_recalibrated,hot_mean_width_K,0.027461795610378197,
+topology,constant,C1_recalibrated,n_excluded,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+topology,constant,C1_recalibrated,n_rows,1708.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+topology,constant,C1_recalibrated,n_unsafe,153.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+topology,constant,C1_recalibrated,n_pred_safe,1555.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+topology,constant,C1_recalibrated,n_false_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+topology,constant,C1_recalibrated,rate_of_pred_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+topology,constant,C1_recalibrated,rate_of_all,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+topology,constant,C1_recalibrated,rate_of_unsafe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+topology,constant,C1_recalibrated,band_n_rows,74.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+topology,constant,C1_recalibrated,band_n_unsafe,29.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+topology,constant,C1_recalibrated,band_n_pred_safe,45.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+topology,constant,C1_recalibrated,band_n_false_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+topology,constant,C1_recalibrated,band_rate_of_pred_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+topology,constant,C1_recalibrated,band_rate_of_all,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+topology,constant,C1_recalibrated,band_rate_of_unsafe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+topology,quantile_gbm,sigma,mean_K,0.06265195679204329,
+topology,quantile_gbm,sigma,median_K,0.047464081092026406,
+topology,quantile_gbm,interval_raw,all_n_rows,1708.0,
+topology,quantile_gbm,interval_raw,all_coverage_two,0.7236533957845434,
+topology,quantile_gbm,interval_raw,all_coverage_up,0.8565573770491803,
+topology,quantile_gbm,interval_raw,all_mean_width_K,0.2061249378458224,
+topology,quantile_gbm,interval_raw,band_n_rows,74.0,
+topology,quantile_gbm,interval_raw,band_coverage_two,0.6351351351351351,
+topology,quantile_gbm,interval_raw,band_coverage_up,0.8648648648648649,
+topology,quantile_gbm,interval_raw,band_mean_width_K,0.2718032756245934,
+topology,quantile_gbm,interval_raw,hot_n_rows,269.0,
+topology,quantile_gbm,interval_raw,hot_coverage_two,0.7211895910780669,
+topology,quantile_gbm,interval_raw,hot_coverage_up,0.8438661710037175,
+topology,quantile_gbm,interval_raw,hot_mean_width_K,0.38182887532259113,
+topology,quantile_gbm,C1_raw,n_excluded,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+topology,quantile_gbm,C1_raw,n_rows,1708.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+topology,quantile_gbm,C1_raw,n_unsafe,153.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+topology,quantile_gbm,C1_raw,n_pred_safe,1553.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+topology,quantile_gbm,C1_raw,n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+topology,quantile_gbm,C1_raw,rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+topology,quantile_gbm,C1_raw,rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+topology,quantile_gbm,C1_raw,rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+topology,quantile_gbm,C1_raw,band_n_rows,74.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+topology,quantile_gbm,C1_raw,band_n_unsafe,29.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+topology,quantile_gbm,C1_raw,band_n_pred_safe,43.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+topology,quantile_gbm,C1_raw,band_n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+topology,quantile_gbm,C1_raw,band_rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+topology,quantile_gbm,C1_raw,band_rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+topology,quantile_gbm,C1_raw,band_rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up = 1 (raw)
+topology,quantile_gbm,interval_recalibrated,all_n_rows,1708.0,
+topology,quantile_gbm,interval_recalibrated,all_coverage_two,0.8899297423887588,
+topology,quantile_gbm,interval_recalibrated,all_coverage_up,0.9408665105386417,
+topology,quantile_gbm,interval_recalibrated,all_mean_width_K,0.27817728824166155,
+topology,quantile_gbm,interval_recalibrated,band_n_rows,74.0,
+topology,quantile_gbm,interval_recalibrated,band_coverage_two,0.8648648648648649,
+topology,quantile_gbm,interval_recalibrated,band_coverage_up,0.9594594594594594,
+topology,quantile_gbm,interval_recalibrated,band_mean_width_K,0.3668139281866262,
+topology,quantile_gbm,interval_recalibrated,hot_n_rows,269.0,
+topology,quantile_gbm,interval_recalibrated,hot_coverage_two,0.8736059479553904,
+topology,quantile_gbm,interval_recalibrated,hot_coverage_up,0.929368029739777,
+topology,quantile_gbm,interval_recalibrated,hot_mean_width_K,0.5152997120079161,
+topology,quantile_gbm,C1_recalibrated,n_excluded,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+topology,quantile_gbm,C1_recalibrated,n_rows,1708.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+topology,quantile_gbm,C1_recalibrated,n_unsafe,153.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+topology,quantile_gbm,C1_recalibrated,n_pred_safe,1552.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+topology,quantile_gbm,C1_recalibrated,n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+topology,quantile_gbm,C1_recalibrated,rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+topology,quantile_gbm,C1_recalibrated,rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+topology,quantile_gbm,C1_recalibrated,rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+topology,quantile_gbm,C1_recalibrated,band_n_rows,74.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+topology,quantile_gbm,C1_recalibrated,band_n_unsafe,29.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+topology,quantile_gbm,C1_recalibrated,band_n_pred_safe,42.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+topology,quantile_gbm,C1_recalibrated,band_n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+topology,quantile_gbm,C1_recalibrated,band_rate_of_pred_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+topology,quantile_gbm,C1_recalibrated,band_rate_of_all,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+topology,quantile_gbm,C1_recalibrated,band_rate_of_unsafe,0.0,bound = prediction + 1.645·k_up·σ; σ: quantile half-width / z; k_up from all random-split validation rows
+topology,quantile_gbm,rank_correlation,error_vs_sigma,0.626582579508268,
+topology,quantile_gbm,rank_correlation,error_vs_distance,0.011204840304818102,
+topology,quantile_gbm,rank_correlation,sigma_vs_distance,-0.000767371777155521,
+topology,quantile_gbm,distance_bin_00,n_rows,171.0,
+topology,quantile_gbm,distance_bin_00,mean_distance,0.37842330252990947,
+topology,quantile_gbm,distance_bin_00,mean_abs_error,0.06858193251066286,
+topology,quantile_gbm,distance_bin_00,mean_sigma_K,0.058139198323898675,
+topology,quantile_gbm,distance_bin_01,n_rows,171.0,
+topology,quantile_gbm,distance_bin_01,mean_distance,0.4399237104884217,
+topology,quantile_gbm,distance_bin_01,mean_abs_error,0.08224270755394839,
+topology,quantile_gbm,distance_bin_01,mean_sigma_K,0.06843722039909923,
+topology,quantile_gbm,distance_bin_02,n_rows,171.0,
+topology,quantile_gbm,distance_bin_02,mean_distance,0.4649426741043231,
+topology,quantile_gbm,distance_bin_02,mean_abs_error,0.0865796244516572,
+topology,quantile_gbm,distance_bin_02,mean_sigma_K,0.06967761259262828,
+topology,quantile_gbm,distance_bin_03,n_rows,171.0,
+topology,quantile_gbm,distance_bin_03,mean_distance,0.4916284604534736,
+topology,quantile_gbm,distance_bin_03,mean_abs_error,0.0795855282481893,
+topology,quantile_gbm,distance_bin_03,mean_sigma_K,0.06767390187652117,
+topology,quantile_gbm,distance_bin_04,n_rows,171.0,
+topology,quantile_gbm,distance_bin_04,mean_distance,0.5161820950165908,
+topology,quantile_gbm,distance_bin_04,mean_abs_error,0.07738991579240188,
+topology,quantile_gbm,distance_bin_04,mean_sigma_K,0.06399384953546282,
+topology,quantile_gbm,distance_bin_05,n_rows,171.0,
+topology,quantile_gbm,distance_bin_05,mean_distance,0.5431836924332455,
+topology,quantile_gbm,distance_bin_05,mean_abs_error,0.06436706876722663,
+topology,quantile_gbm,distance_bin_05,mean_sigma_K,0.05447504647040079,
+topology,quantile_gbm,distance_bin_06,n_rows,171.0,
+topology,quantile_gbm,distance_bin_06,mean_distance,0.56999323920816,
+topology,quantile_gbm,distance_bin_06,mean_abs_error,0.08092039681034247,
+topology,quantile_gbm,distance_bin_06,mean_sigma_K,0.059144901099136574,
+topology,quantile_gbm,distance_bin_07,n_rows,171.0,
+topology,quantile_gbm,distance_bin_07,mean_distance,0.6039567797168646,
+topology,quantile_gbm,distance_bin_07,mean_abs_error,0.05833330117326347,
+topology,quantile_gbm,distance_bin_07,mean_sigma_K,0.05283732715064579,
+topology,quantile_gbm,distance_bin_08,n_rows,170.0,
+topology,quantile_gbm,distance_bin_08,mean_distance,0.6417331466820919,
+topology,quantile_gbm,distance_bin_08,mean_abs_error,0.08917327813913892,
+topology,quantile_gbm,distance_bin_08,mean_sigma_K,0.06719711820102318,
+topology,quantile_gbm,distance_bin_09,n_rows,170.0,
+topology,quantile_gbm,distance_bin_09,mean_distance,0.7255321413615003,
+topology,quantile_gbm,distance_bin_09,mean_abs_error,0.08299091731230838,
+topology,quantile_gbm,distance_bin_09,mean_sigma_K,0.06498360754743131,
