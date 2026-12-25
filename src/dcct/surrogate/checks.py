@@ -1,8 +1,9 @@
-"""Physics-consistency checks and Shapley values of the candidate surrogate (SPEC §10; D35).
+"""Physics-consistency checks and Shapley values of the candidate surrogate (SPEC §10; D35, D37).
 
 No final surrogate is chosen. The candidate system checked here is
 
-- T_j_max: mean of the five ``ridge_mlp`` ensemble members (D34);
+- T_j_max: mean of the five ``ridge_mlp_no_amb`` ensemble members, whose ridge base does not see
+  T_amb (D36, D37);
 - W_chiller: the ``per_mode`` hurdle of the gradient-boosted surrogate (D32);
 - W_pump_fws: closed form (D31);
 - every other learned target: ``mlp_multi`` (D33),
@@ -37,7 +38,7 @@ OUTPUTS = ("T_j_max", "P_total_W")  # the two quantities SPEC §10 asks SHAP for
 class Candidate:
     """The fitted parts of the candidate system (see the module docstring)."""
 
-    members: list  # ridge_mlp models of the ensemble
+    members: list  # ridge_mlp_no_amb models of the ensemble
     multi: object  # mlp_multi
     hurdle: GbmSurrogate
     cfg: dict
@@ -60,7 +61,7 @@ def fit_candidate(features: pd.DataFrame, df: pd.DataFrame, split: dict[str, np.
     if scfg["chiller_variant"] != "per_mode":
         raise ValueError(f"fit_candidate: the candidate uses the per_mode chiller, the config "
                          f"says {scfg['chiller_variant']!r}")
-    members = fit_ensemble(features, df, split, cfg, scfg, n_jobs=n_jobs)
+    members = fit_ensemble(features, df, split, cfg, scfg, n_jobs=n_jobs, name="ridge_mlp_no_amb")
     multi = fit_mlp(features, df, split, cfg, scfg, names=("mlp_multi",))[0]["mlp_multi"]
     hurdle = fit_gbm(features, df, split, cfg, scfg, n_jobs=n_jobs)[1]  # train rows only
     return Candidate(members, multi, hurdle, cfg)
@@ -86,6 +87,25 @@ def chiller_power_W(hurdle: GbmSurrogate, inputs: pd.DataFrame) -> np.ndarray:
                                   hurdle.estimators["Q_chiller"].predict(X), COP, hard=False)
 
 
+def t_j_max_C(members: list, inputs: pd.DataFrame) -> np.ndarray:
+    """The ensemble mean T_j_max [°C], each distinct row of what the members see evaluated once.
+
+    The members see every input but T_amb. A float32 network returns values that differ by about
+    1e-8 K with a row's place in the batch, so without this, rows that differ in T_amb alone would
+    not get exactly the same T_j_max and T_amb would get a Shapley value of about 1e-10 K, not 0.
+    Rows that are all distinct are evaluated as ``ensemble_predict`` would.
+
+    Args:
+        members: ``ridge_mlp_no_amb`` models.
+        inputs: ``INPUT_COLUMNS`` [units as in ``solve_rack``].
+    """
+    seen = inputs[[c for c in INPUT_COLUMNS if c != "T_amb"]].to_numpy(float)
+    _, first, inverse = np.unique(seen, axis=0, return_index=True, return_inverse=True)
+    order = np.argsort(first)  # keep the rows' own order, so distinct rows are unchanged
+    mean = ensemble_predict(members, inputs.iloc[first[order]])[0]
+    return mean[np.argsort(order)][inverse.ravel()]
+
+
 def predict_candidate(model: Candidate, inputs: pd.DataFrame) -> pd.DataFrame:
     """Every output of the candidate system from the raw solver inputs.
 
@@ -100,7 +120,7 @@ def predict_candidate(model: Candidate, inputs: pd.DataFrame) -> pd.DataFrame:
     """
     X = inputs.loc[:, list(INPUT_COLUMNS)].astype(float)
     pred = model.multi.predict(X)
-    pred["T_j_max"] = ensemble_predict(model.members, X)[0]
+    pred["T_j_max"] = t_j_max_C(model.members, X)
     pred["W_chiller_W"] = chiller_power_W(model.hurdle, X)
     pred["W_pump_fws_W"] = w_pump_fws_W(X["V_fws_frac"].to_numpy(), model.cfg)
     pred["P_total_W"] = pred[list(PARTS_OF_P_TOTAL)].sum(axis=1)

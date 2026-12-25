@@ -1,20 +1,25 @@
-"""Physics-consistency checks, SHAP and timings of the candidate surrogate (SPEC §10; D35).
+"""Physics-consistency checks, SHAP and timings of the candidate surrogate (SPEC §10; D35, D37).
 
     python scripts/run_surrogate_checks.py     # needs the torch extra and shap (the ml extra)
 
 The candidate system (``dcct.surrogate.checks``) is fitted once on the random split's train rows.
 No dataset test row is read and no model file is saved. Writes, for dataset v{N}:
 
-- reports/surrogate_checks_validation_v{N}.csv and figures/surrogate_physics_checks.png:
+- reports/surrogate_checks_no_amb_validation_v{N}.csv and
+  figures/surrogate_physics_checks_no_amb.png:
   validation-row metrics, monotonicity sweeps, the coolant energy balance, negative powers and
   the T_j_max residual by input;
-- reports/surrogate_shap_v{N}.csv and figures/surrogate_shap.png: Shapley values of T_j_max and
-  P_total over the sampling box for two background samples, and a brute-force check against the
-  Python solver on a few rows;
-- reports/surrogate_timing_v{N}.csv: surrogate time per row, one row per call and batched, and
+- reports/surrogate_shap_no_amb_v{N}.csv and figures/surrogate_shap_no_amb.png: Shapley values of
+  T_j_max and P_total over the sampling box for two background samples, and a brute-force check
+  against the Python solver on a few rows;
+- reports/surrogate_timing_no_amb_v{N}.csv: surrogate time per row, one row per call and batched,
+  and
   solver time on one process and on several. Timings differ between runs.
 
 The first two CSVs are reproduced byte for byte by a repeat run.
+
+The D35 files (the same names without ``_no_amb``) describe the candidate with the D31 ridge base.
+The D36 rules compare with them, so they are kept and never written again (D37).
 """
 
 import math
@@ -48,6 +53,7 @@ from dcct.surrogate.checks import (  # noqa: E402
     shap_values,
     shapley_brute_force,
     t_j_and_p_total,
+    t_j_max_C,
 )
 from dcct.surrogate.evaluate import (  # noqa: E402
     SIGMA_LABEL,
@@ -311,7 +317,7 @@ def timing_stage(model, df, split, cfg, scfg, bounds, path) -> None:
                     for m, v in values.items())
 
     parts = {"features": partial(build_features, cfg=cfg),
-             "ensemble": partial(ensemble_predict, model.members),
+             "ensemble": partial(t_j_max_C, model.members),
              "mlp_multi": model.multi.predict,
              "chiller_hurdle": partial(chiller_power_W, model.hurdle),
              "total": partial(predict_candidate, model)}
@@ -371,6 +377,16 @@ def timing_stage(model, df, split, cfg, scfg, bounds, path) -> None:
     print(out.drop(columns="note").to_string(index=False, float_format=lambda v: f"{v:.5g}"))
 
 
+def output_paths(reports, version: int) -> dict:
+    """Where ``main`` writes; none of these is a D35 file, which the D36 rules read (D37)."""
+    figures = reports / "figures"
+    return {"checks": reports / f"surrogate_checks_no_amb_validation_v{version}.csv",
+            "checks_figure": figures / "surrogate_physics_checks_no_amb.png",
+            "shap": reports / f"surrogate_shap_no_amb_v{version}.csv",
+            "shap_figure": figures / "surrogate_shap_no_amb.png",
+            "timing": reports / f"surrogate_timing_no_amb_v{version}.csv"}
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")  # σ̂ is not in cp1252, the default when piped
     import torch
@@ -381,7 +397,7 @@ def main() -> None:
     df = load_dataset(version)[0].reset_index(drop=True)
     bounds = load_config(REPO_ROOT / "config" / "sampling_bounds.json")
     split = comparison_splits(df, scfg)["random"]
-    reports = REPO_ROOT / "reports"
+    paths = output_paths(REPO_ROOT / "reports", version)
     start = time.perf_counter()
 
     def done(stage: str) -> None:
@@ -389,16 +405,12 @@ def main() -> None:
 
     model = fit_candidate(build_features(df, cfg), df, split, cfg, scfg, n_jobs=-1)
     done("fit")
-    checks_stage(model, df, split, cfg, scfg, bounds,
-                 reports / f"surrogate_checks_validation_v{version}.csv",
-                 reports / "figures" / "surrogate_physics_checks.png")
+    checks_stage(model, df, split, cfg, scfg, bounds, paths["checks"], paths["checks_figure"])
     done("checks")
-    shap_stage(model, df, split, cfg, scfg, reports / f"surrogate_shap_v{version}.csv",
-               reports / "figures" / "surrogate_shap.png")
+    shap_stage(model, df, split, cfg, scfg, paths["shap"], paths["shap_figure"])
     done("shap")
     torch.set_num_threads(threads)  # time with the library's default
-    timing_stage(model, df, split, cfg, scfg, bounds,
-                 reports / f"surrogate_timing_v{version}.csv")
+    timing_stage(model, df, split, cfg, scfg, bounds, paths["timing"])
     done("timing")
 
 

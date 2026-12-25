@@ -27,6 +27,7 @@ compare with the committed D34 and D35 CSVs of the current ensemble.
 """
 
 import argparse
+import math
 import sys
 import time
 
@@ -431,10 +432,16 @@ def d36_rules(validation: pd.DataFrame, near: pd.DataFrame, current: dict,
 
 
 def current_values(reports, version: int) -> dict[str, float]:
-    """The current ensemble's numbers the D36 rules compare with (D34 and D35 CSVs)."""
+    """The numbers the D36 rules compare with: those of the ensemble on the D31 ridge base, from
+    the D34 and D35 CSVs. Raises ValueError if the D35 file no longer describes that ensemble.
+    """
     uq = pd.read_csv(reports / f"surrogate_uq_validation_v{version}.csv")
     uq = uq[(uq.split == "random") & (uq.model == "ensemble") & (uq.quantity == "T_j_max")]
     checks = pd.read_csv(reports / f"surrogate_checks_validation_v{version}.csv")
+    mae = checks[(checks.quantity == "T_j_max") & (checks.metric == "MAE")].value.iloc[0]
+    if not math.isclose(mae, uq.set_index("metric").value["MAE"], rel_tol=1e-6):
+        raise ValueError(f"current_values: the D35 checks file has T_j_max MAE {mae:.4g} K, not "
+                         "the D34 ensemble's: it was overwritten by another model's results")
     checks = checks[checks.quantity == "sweep_V_fws_frac"]
     both = pd.concat([uq, checks]).set_index("metric").value
     return {k: float(both[k]) for k in ("MAE", "P99", "violation_rate", "max_violation")}

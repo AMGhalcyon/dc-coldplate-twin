@@ -11,13 +11,13 @@ repository (direct-to-chip liquid cooling of an AI rack).
 
 | Output | Model |
 |---|---|
-| Peak junction temperature `T_j_max` [°C] | mean of 5 MLPs, each a correction on a ridge regression |
+| Peak junction temperature `T_j_max` [°C] | mean of 5 MLPs, each a correction on a ridge regression that does not see `T_amb` |
 | Chiller power `W_chiller_W` | gradient-boosted mode classifier and per-mode regressors |
 | Facility-water pump power `W_pump_fws_W` | closed form (cube of the flow fraction) |
 | `T_tcs_sup`, `T_tcs_ret`, `P_IT_W`, `W_pump_tcs_W`, `W_fan_W`, `V_tcs_lpm`, `Re_max` | one multi-output MLP |
 | `P_total_W` | sum of the five power parts |
 
-The design choices are recorded in `docs/decisions.md` (D31–D35).
+The design choices are recorded in `docs/decisions.md` (D31–D37).
 
 ## Intended use
 
@@ -57,13 +57,14 @@ was the ridge baseline (D31).
 
 | Quantity | Target | Validation | Test |
 |---|---|---|---|
-| `T_j_max` mean absolute error | ≤ 0.3 K | 0.0060 K | pending |
-| `T_j_max` 99th percentile error | ≤ 1.0 K | 0.025 K (max 0.040 K) | pending |
+| `T_j_max` mean absolute error | ≤ 0.3 K | 0.0013 K | pending |
+| `T_j_max` 99th percentile error | ≤ 1.0 K | 0.0070 K (max 0.021 K) | pending |
 | `P_total_W` mean relative error | ≤ 1 % | 0.24 % | pending |
 | Chiller power mean relative error, chiller on | ≤ 5 % | **5.8 %, missed** | pending |
 | Chiller on/off accuracy | ≥ 99 % | 99.6 % | pending |
-| False-safe rate, constant σ (validation RMSE) | ≤ 0.5 % | 0 of 4 319 rows predicted safe | pending |
-| 90 % interval coverage (recalibrated) | 87 – 93 % | 89.8 % | pending |
+| False-safe rate, constant σ | ≤ 0.5 % | 0 of 4 320 rows predicted safe | pending |
+| False-safe rate near the limit (2 479 new solver points) | ≤ 0.5 % | 0 of 1 308, 95 % upper limit 0.23 % | — |
+| 90 % interval coverage, constant σ | 87 – 93 % | 92.9 % (hot rows 86.0 %) | pending |
 
 A row is **false-safe** if the model calls it safe (`T_j_max` + 1.645·σ ≤ 90 °C) although it is not.
 
@@ -73,15 +74,28 @@ over all rows is 1.4 % of the total chiller power; the 5.8 % mean is driven by s
 
 ## Uncertainty
 
-The interval of `T_j_max` is the spread of the 5 MLPs, scaled by a factor fitted on validation rows.
-Without the factor it covers only 47 %. A per-point spread gave **no clear benefit over one constant
-σ** (D34). Within 2 K of the 90 °C limit the coverage was 85.0 % on 220 rows (±5 points) and 89.8 %
-on 2 481 new solver points. The intervals cover the surrogate's error only.
+**Proposed, to be confirmed with the final model:** one constant σ = 0.0020 K (the validation RMSE of
+`T_j_max`), unscaled, with z = 1.645. It was picked after seeing the near-limit points; it only
+widens the margin against the alternative fitted on validation rows.
+
+- On the 2 479 new solver points within 2 K of the 90 °C limit its two-sided 90 % interval covers
+  91.2 % and its 95 % upper bound, the side the safety rule uses, 95.6 % (94.8 – 96.4 %).
+  With the scale fitted on validation rows instead, the upper bound covers 93.3 % (constant σ) and
+  93.8 % (per point), slightly short of 95 %.
+- The spread of the 5 MLPs, a per-point σ, was compared with it (D36): 89.4 % coverage unscaled on validation rows. The
+  difference in the near-limit interval score was not clearly in its favour, so the simpler constant
+  was kept, by a very narrow margin.
+- **The constant σ does not follow the model into less familiar inputs.** With models fitted on
+  `u` ≤ 0.8, scored on 0.8 < `u` ≤ 0.9 with σ kept from the random split, it covers 56 %.
+  This is a stress test: the candidate itself is trained on `u` from 0.10 to 1.00, so loads up to
+  1.00 are inside its range.
+
+The intervals cover the surrogate's error only, not the solver's or real hardware's.
 
 ## Physics checks
 
 - **Monotonicity** (10 000 one-dimensional sweeps): no wrong step in `u`, `T_fws_set` or
-  `R_tim_Kcm2W`. 1.1 % of the `V_fws_frac` sweeps have a wrong step, the largest 0.019 K. Nothing
+  `R_tim_Kcm2W`. 1.0 % of the `V_fws_frac` sweeps have a wrong step, the largest 0.013 K. Nothing
   guarantees monotonicity.
 - **Coolant energy balance:** the predicted return temperature differs from the one implied by the
   predicted IT power, flow and supply temperature by 0.04 K on average, 0.20 K at the 99th
@@ -90,7 +104,7 @@ on 2 481 new solver points. The intervals cover the surrogate's error only.
 - **Negative power:** fan power is below zero on 14.4 % of rows, down to −379 W. The solver's
   minimum is 0 W.
 
-![Physics checks](reports/figures/surrogate_physics_checks.png)
+![Physics checks](reports/figures/surrogate_physics_checks_no_amb.png)
 
 ## What drives the outputs (SHAP)
 
@@ -103,20 +117,23 @@ be compared.
 |---|---|---|
 | `u` | 13.9 | 25 978 |
 | `T_fws_set` | 7.8 | 1 090 |
-| `V_fws_frac` | 1.98 | 296 |
+| `V_fws_frac` | 1.97 | 296 |
 | `s_tcs` | 1.89 | 193 |
 | `gpus_in_series` | 1.39 | 36 |
 | `R_tim_Kcm2W` | 1.30 | 213 |
 | `phi_UA` | 0.14 | 16 |
-| `T_amb` | 0.003 | 3 869 |
+| `T_amb` | 0 | 3 869 |
+
+`T_amb` cannot move `T_j_max`: the model does not see it, and brute-force Shapley values give
+exactly 0 (the `shap` library leaves below 1e-9 K of rounding).
 
 With a second background sample the order is the same, except that `s_tcs` and `V_fws_frac` swap
 places for `T_j_max` (a near tie). Against brute-force Shapley values of the solver itself (4 rows,
-5 background rows) the largest difference is 0.007 K for `T_j_max` and 287 W for `P_total_W`. On
+5 background rows) the largest difference is 0.0015 K for `T_j_max` and 287 W for `P_total_W`. On
 the 4 solver-check rows, single `P_total_W` values differed by up to 287 W and the averages per
 input by up to about 80 W.
 
-![SHAP summary](reports/figures/surrogate_shap.png)
+![SHAP summary](reports/figures/surrogate_shap_no_amb.png)
 
 ## Speed
 
@@ -125,33 +142,32 @@ about two-fold between sessions, so treat these as rough.
 
 | | Per row | 15.8 million calls (annual study) |
 |---|---|---|
-| Surrogate, **one row per call** | 55 ms (median) | about 300 h |
-| Surrogate, 100 rows per call | 0.97 ms | about 4 h |
-| Surrogate, 4 096 rows per call | 0.040 ms | about 10 min |
-| Solver, 1 process | 74 ms (median) | about 395 h |
-| Solver, 8 processes | 12 ms | about 53 h |
+| Surrogate, **one row per call** | 45 ms (median) | about 200 h |
+| Surrogate, 100 rows per call | 0.82 ms | about 4 h |
+| Surrogate, 4 096 rows per call | 0.037 ms | about 11 min |
+| Solver, 1 process | 44 ms (median) | about 230 h |
+| Solver, 8 processes | 9.2 ms | about 40 h |
 
-The hour totals use the mean time per row (68 ms for one-row surrogate calls, 90 ms for one solver
+The hour totals use the mean time per row (46 ms for one-row surrogate calls, 52 ms for one solver
 process), which is higher than the median.
 
 **The surrogate is only faster when it is called in batches.** One row at a time it is about as fast
-as one solver process and much slower than the solver on 8 processes; most of that time is the
-chiller model. The solver itself has been measured between 39 and 90 ms per call on this laptop.
+as one solver process and about five times slower than the solver on 8 processes; most of that time
+is the chiller model. The solver itself has been measured between 39 and 90 ms per call on this laptop.
 
 ## Known failure modes and artefacts
 
 - **Valid only at the default leakage parameters** (β = 0.012 K⁻¹, f_leak = 0.15, T_ref = 85 °C).
   Thermal runaway is possible at β = 0.03, which the surrogate cannot represent.
 - **No guaranteed monotonicity, and negative fan power** (see above). An optimizer can exploit both.
-- **`T_amb` leaks into `T_j_max`.** The solver's `T_j_max` does not depend on outdoor air, and the
-  ridge base is the only part of the model that sees `T_amb`. Its SHAP value is small (mean
-  0.003 K), but the `T_j_max` error grows about four-fold away from 15 °C, from 0.0025 K there to
-  0.010 K at the ends of the range. Removing `T_amb` from the ridge base is the next step.
-- **Outside the training ranges or on an unseen topology it is untested.** Simpler models of earlier
-  days degraded clearly there (for example, the ridge baseline trained on 1 GPU in series has a
-  1.8 K mean error on 2). This candidate's results on those splits are pending.
-- **The chiller model** is piecewise constant, so it gives no usable gradient, and its relative error
-  is large at small chiller powers.
+- **The chiller model misses its accuracy target** (5.8 % against 5 %), is piecewise constant, so it
+  gives no usable gradient, and has a large relative error at small chiller powers.
+- **One row at a time it is not faster than the solver** (see Speed). Call it in batches.
+- **Extrapolation is little tested.** The one validation band that is a real extrapolation for
+  `T_j_max` is 0.8 < `u` ≤ 0.9 with models fitted on `u` ≤ 0.8: mean error 0.0044 K, about three
+  times the in-range value, and the constant σ covers only 56 % (see Uncertainty). An unseen
+  topology (two GPUs in series after training on one) has not been evaluated for this candidate;
+  the ridge baseline has a 1.8 K mean error there. Test rows are pending.
 - **The physics model's own bias is not covered.** Two known upward biases of the solver add about
   +10 K to `T_j_max` at the golden case (about +4 K of it from the spreading formula E7); see the
   README's limitations.
@@ -160,11 +176,13 @@ chiller model. The solver itself has been measured between 39 and 90 ms per call
 
 ```bash
 pip install -e ".[dev,ml]"
-python scripts/run_surrogate_checks.py   # needs the dataset; about 10 min
+python scripts/run_surrogate_checks.py      # needs the dataset; about 10 min
+python scripts/run_surrogate_uq.py --no-amb  # uncertainty and the D36 rules; about 10 min
 ```
 
-Tables: `reports/surrogate_checks_validation_v1.csv`, `reports/surrogate_shap_v1.csv`,
-`reports/surrogate_timing_v1.csv`, and for the uncertainty `reports/surrogate_uq_*_v1.csv`.
+Tables: `reports/surrogate_checks_no_amb_validation_v1.csv`, `reports/surrogate_shap_no_amb_v1.csv`,
+`reports/surrogate_timing_no_amb_v1.csv`, and for the uncertainty
+`reports/surrogate_uq_no_amb_*_v1.csv`.
 
 ## References
 

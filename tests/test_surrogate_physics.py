@@ -24,11 +24,13 @@ from dcct.surrogate.checks import (
     shap_values,
     shapley_brute_force,
     t_j_and_p_total,
+    t_j_max_C,
 )
-from dcct.surrogate.features import INPUT_COLUMNS, build_features
+from dcct.surrogate.features import INPUT_COLUMNS, NO_AMB_COLUMNS, build_features
 from dcct.surrogate.hybrid import comparison_splits
 from dcct.surrogate.models import PARTS_OF_P_TOTAL
 from dcct.surrogate.train import load_surrogate_config, make_splits
+from dcct.surrogate.uncertainty import ensemble_predict
 
 SMALL_CHECKS = {"n_background": 8, "n_explained": 6, "solver_rows": 1, "solver_background": 2,
                 "batch_sizes": [1, 8], "batch_repeats": [1, 1], "n_timed_solves": 4,
@@ -75,6 +77,10 @@ def candidate(sample, split, cfg, scfg):
 
 def _inputs(sample, n):
     return sample[sample.status == "ok"][list(INPUT_COLUMNS)].astype(float).iloc[:n]
+
+
+T_AMB = INPUT_COLUMNS.index("T_amb")
+SHAP_NOISE_K = 1e-8  # what shap leaves for an input the model cannot see (D37)
 
 
 def _known(X):
@@ -124,6 +130,17 @@ def test_evaluating_each_cop_pair_once_changes_no_value(candidate, sample, cfg):
     np.testing.assert_array_equal(chiller_power_W(candidate.hurdle, X), want)
 
 
+def test_the_candidate_t_j_does_not_see_t_amb(candidate, sample):
+    assert all(m.ridge.feature_columns == NO_AMB_COLUMNS for m in candidate.members)
+    X = _inputs(sample, 30)
+    want = ensemble_predict(candidate.members, X)[0]
+    np.testing.assert_array_equal(t_j_max_C(candidate.members, X), want)  # distinct rows: unchanged
+    # the same rows elsewhere in a batch and at another outdoor temperature
+    both = pd.concat([X, X.assign(T_amb=X.T_amb + 3.0).iloc[::-1]], ignore_index=True)
+    got = predict_candidate(candidate, both).T_j_max.to_numpy()
+    np.testing.assert_array_equal(got[:30], got[30:][::-1])
+
+
 # --- Shapley values ----------------------------------------------------------------------------
 
 
@@ -168,6 +185,26 @@ def test_shap_agrees_with_the_brute_force_on_the_fitted_candidate(candidate, sam
     np.testing.assert_allclose(base / scale, want_base / scale, atol=1e-5)
     np.testing.assert_allclose((base + values.sum(axis=1)) / scale, predict(rows) / scale,
                                atol=1e-5)
+
+
+def test_the_shapley_value_of_t_amb_for_t_j_is_exactly_zero(candidate, sample):
+    X = _inputs(sample, 40)
+
+    def predict(inputs):
+        return t_j_and_p_total(candidate, inputs)
+
+    values = shapley_brute_force(predict, X.iloc[:3], X.iloc[20:28])[0]
+    assert (values[:, T_AMB, 0] == 0.0).all()
+    assert np.abs(values[:, T_AMB, 1]).max() > 0  # the chiller does see T_amb
+
+
+def test_shap_gives_t_amb_nothing_for_t_j(candidate, sample):
+    pytest.importorskip("shap")
+    X = _inputs(sample, 40)
+    values = shap_values(lambda x: t_j_and_p_total(candidate, x), X.iloc[:3], X.iloc[20:28])[0]
+    # Not 0: shap splits its calls, so paired rows can sit at different places in a batch (about
+    # 1e-8 K each, float32), and it sums signed outputs. The exact value is the brute force's.
+    assert np.abs(values[:, T_AMB, 0]).max() < SHAP_NOISE_K
 
 
 def test_shap_keeps_every_background_row():
@@ -242,6 +279,10 @@ def test_the_shap_stage_reports_both_backgrounds_without_test_rows(script, candi
     solver = table[(table.run == "solver_check") & (table.quantity == "T_j_max")]
     value = solver.set_index(["input", "metric"]).value
     assert value["T_amb", "solver_mean_abs_shap"] == 0.0  # T_j_max does not see T_amb (D26)
+    assert value["T_amb", "surrogate_mean_abs_shap"] == 0.0  # and nor does the candidate (D37)
+    explained = table[(table.run != "solver_check") & (table.quantity == "T_j_max")
+                      & (table.input == "T_amb") & (table.metric == "mean_abs_shap")]
+    assert len(explained) == 2 and (explained.value < SHAP_NOISE_K).all()
 
 
 def test_the_timing_stage_times_both_systems(script, candidate, sample, split, cfg, scfg, bounds,
@@ -254,3 +295,37 @@ def test_the_timing_stage_times_both_systems(script, candidate, sample, split, c
     assert set(per_row[per_row.system == "surrogate"].rows_per_call) == {1, 8}
     assert {"surrogate", "solver"} <= set(per_row.system)
     assert (per_row.value > 0).all()
+
+
+# --- the D35 files the D36 rules read (D37) ----------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def uq_script(script):
+    with pytest.MonkeyPatch.context() as patch:
+        patch.syspath_prepend(str(REPO_ROOT / "scripts"))
+        return importlib.import_module("run_surrogate_uq")
+
+
+def test_the_committed_d35_files_still_give_the_numbers_d36_compared_with(uq_script):
+    got = uq_script.current_values(REPO_ROOT / "reports", 1)
+    want = {"MAE": 0.005961, "P99": 0.025417, "violation_rate": 0.0108, "max_violation": 0.019022}
+    np.testing.assert_allclose([got[k] for k in want], list(want.values()), rtol=1e-3)
+
+
+def test_the_checks_script_writes_none_of_the_d35_names(script):
+    paths = script.output_paths(REPO_ROOT / "reports", 1)
+    d35 = {"surrogate_checks_validation_v1.csv", "surrogate_shap_v1.csv",
+           "surrogate_timing_v1.csv", "surrogate_physics_checks.png", "surrogate_shap.png"}
+    assert len(paths) == 5 and not d35 & {p.name for p in paths.values()}
+
+
+def test_an_overwritten_d35_checks_file_is_refused(uq_script, tmp_path):
+    for name in ("surrogate_uq_validation_v1.csv", "surrogate_checks_validation_v1.csv"):
+        (tmp_path / name).write_bytes((REPO_ROOT / "reports" / name).read_bytes())
+    path = tmp_path / "surrogate_checks_validation_v1.csv"
+    table = pd.read_csv(path)
+    table.loc[(table.quantity == "T_j_max") & (table.metric == "MAE"), "value"] = 0.0013
+    table.to_csv(path, index=False)
+    with pytest.raises(ValueError, match="overwritten"):
+        uq_script.current_values(tmp_path, 1)

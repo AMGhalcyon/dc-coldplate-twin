@@ -882,6 +882,7 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
 - **`run_surrogate.py` was rerun** after the config change, for the sidecar hash of the D31 ridge; it rescored the D31 baselines on the test rows and reproduced `surrogate_metrics_v1.csv` byte for byte.
 - **Draft model card:** `MODEL_CARD.md` marks the test-set results as pending until the final model is chosen.
 - **Not changed:** the solver, its tolerances, MATLAB, `docs/physics.md`, dataset v1, the D31–D34 code paths and results.
+- **Note (2026-12-25):** these results describe the candidate with the D31 ridge base. D37 replaces its T_j_max; the files named here are kept, because the D36 rules read them.
 
 ## D36 — A T_j ridge base without T_amb
 - **Date:** 2026-12-25 (owner decided the candidate, the comparison and the rules; drafted with AI assistance)
@@ -927,3 +928,37 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
 - **Stress bands, information only:** ensemble MAE 0.0016 / 0.0044 / 0.0021 K (D34: 0.0097 / 0.0103 / 0.013).
 - **Earlier results unchanged:** the saved D31 ridge and a refit of it predict identically to before on all 32 768 rows; `run_surrogate.py` (rerun for the sidecar hash) and both D34 stages reproduce their committed files byte for byte. A repeat of both `--no-amb` stages reproduces their two CSVs and figure byte for byte.
 - **Open:** the owner makes this ensemble the T_j candidate (the D35 checks and the model card are still to be refreshed). Proposed for the final model: constant σ 0.0020 K (the new ensemble's validation RMSE), k = 1, z = 1.645. It was picked after seeing the near-limit points, but it only widens the margin. It is confirmed with the final model.
+
+## D37 — The candidate's T_j_max moves to the ridge base without T_amb
+- **Date:** 2026-12-25 (owner decided the switch and the conditions; drafted with AI assistance)
+- **Change:** `checks.fit_candidate` uses the five `ridge_mlp_no_amb` members (D36) for T_j_max. Everything else in the candidate (`mlp_multi`, the `per_mode` chiller, the closed-form FWS pump) is unchanged. No final model is chosen; no dataset test row is used.
+- **The D35 files are kept.** The refreshed outputs have `_no_amb` names (`output_paths`), because `current_values` reads the D35 sweeps for the D36 rules; overwritten, the new model would partly be compared with itself. `current_values` now refuses a D35 checks file whose T_j_max MAE is not the D34 ensemble's, and tests pin the four numbers and the output names.
+- **Evaluate-once for T_j_max** (`checks.t_j_max_C`): rows that differ only in T_amb are evaluated once. A float32 network returns values about 1e-8 K apart with a row's place in a batch; distinct rows are evaluated in their own order and are unchanged bit for bit.
+- **Validation rows, against D35** (`reports/surrogate_checks_no_amb_validation_v1.csv`):
+
+  | Quantity | D35 | D37 |
+  |---|---|---|
+  | T_j_max MAE / P99 / max [K] | 0.0060 / 0.025 / 0.040 | 0.0013 / 0.0070 / 0.021 |
+  | σ̂ constant (validation RMSE) [K] | 0.0082 | 0.0020 |
+  | V_fws_frac sweeps with a wrong step / largest [K] | 1.08 % / 0.019 | 1.00 % / 0.013 |
+  | T_j_max MAE across T_amb bins [K] | 0.0025–0.010 | 0.0012–0.0014 |
+
+  Every other quantity of the checks is unchanged: P_total, the chiller (MAPE 5.77 %, **target missed**), on/off, the energy balance, the negative fan power. No false-safe row (0 of 4 320).
+- **SHAP** (`reports/surrogate_shap_no_amb_v1.csv`):
+  - **T_amb in T_j_max is exactly 0 by brute force**, including the solver-check rows (it was 0.0028 K). **`shap` itself does not return 0:** mean |value| 8e-12 and 3e-10 K for the two backgrounds. It splits its calls, so paired rows can sit at different places in a batch, and it sums signed outputs. The CSV keeps its numbers. The tests require exactly 0 from the brute force and below 1e-8 K from `shap`.
+  - The other mean |SHAP| values of T_j_max over the two backgrounds move by less than 0.001 K and the rankings are as before (s_tcs and V_fws_frac still swap between the two backgrounds). The P_total values are unchanged.
+  - Against the solver: largest difference 0.0015 K for T_j_max (was 0.0071), 287 W for P_total (unchanged).
+- **Timing** (`reports/surrogate_timing_no_amb_v1.csv`; the same laptop, a faster session):
+
+  | | Per row, median (mean) | 15 768 000 calls, from the mean |
+  |---|---|---|
+  | Surrogate, 1 row per call | 44.6 ms (46.4) | 203 h |
+  | Surrogate, 100 rows per call | 0.82 ms | 3.9 h |
+  | Surrogate, 4 096 rows per call | 0.037 ms | 0.18 h |
+  | Solver, 1 process | 44.0 ms (51.8) | 227 h |
+  | Solver, 8 processes | 9.2 ms | 40 h |
+
+  One row at a time the surrogate is still no speed-up.
+- **Repeat:** a second fit writes byte-identical checks and SHAP CSVs.
+- **Open:** the constant σ 0.0020 K, k = 1, z = 1.645 (D36) and the final model.
+
