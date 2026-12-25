@@ -4,6 +4,8 @@
   stays with the D32 hurdle.
 - ``mlp_t_j``: the seven ``T_J_FEATURES`` to T_j_max.
 - ``ridge_mlp``: the ridge (D31) T_j_max plus a T_j-only MLP on (truth − ridge).
+- ``ridge_mlp_no_amb``: the same with a ridge base on ``NO_AMB_COLUMNS``, so that T_j_max cannot
+  depend on T_amb (D36). Fitted only when named.
 
 Inputs and outputs are standardized; SiLU, AdamW, MSE, the learning rate halved on a validation
 plateau, early stopping with the best epoch's weights. The ridge and the scalers see train rows
@@ -18,18 +20,27 @@ import pandas as pd
 import torch
 from joblib import Parallel, delayed
 
-from dcct.surrogate.features import FEATURE_COLUMNS, INPUT_COLUMNS, build_features, feature_jacobian
+from dcct.surrogate.features import (
+    FEATURE_COLUMNS,
+    INPUT_COLUMNS,
+    NO_AMB_COLUMNS,
+    build_features,
+    feature_jacobian,
+)
 from dcct.surrogate.gbm import T_J_FEATURES
 from dcct.surrogate.models import RidgeSurrogate, tune_alphas
 from dcct.surrogate.train import _rmse, _solved
 
 CANDIDATES = ("mlp_multi", "mlp_t_j", "ridge_mlp")
+# the columns of each ridge base
+RIDGE_BASES = {"ridge_mlp": FEATURE_COLUMNS, "ridge_mlp_no_amb": NO_AMB_COLUMNS}
 CONTINUOUS_INPUTS = tuple(c for c in INPUT_COLUMNS if c != "gpus_in_series")
 
 
 def _ridge_torch(ridge: RidgeSurrogate, F: torch.Tensor) -> torch.Tensor:
     """The fitted scikit-learn T_j pipeline (scale, degree 2, scale, ridge) in float64 torch."""
     scale, poly, scale_terms, linear = (step for _, step in ridge.pipelines["T_j_max"].steps)
+    F = F[:, [FEATURE_COLUMNS.index(c) for c in ridge.feature_columns]]
     x = (F - torch.tensor(scale.mean_)) / torch.tensor(scale.scale_)
     one = x.shape[1]
     x1 = torch.cat([x, torch.ones(len(x), 1, dtype=x.dtype)], dim=1)
@@ -147,7 +158,7 @@ def _train(X: np.ndarray, Y: np.ndarray, X_val: np.ndarray, Y_val: np.ndarray, s
 def fit_mlp(features: pd.DataFrame, df: pd.DataFrame, split: dict[str, np.ndarray], cfg: dict,
             scfg: dict, n_jobs: int = 1,
             names: tuple[str, ...] = CANDIDATES) -> tuple[dict[str, MlpModel], dict[str, float]]:
-    """The three MLP candidates, or those in ``names``, on one split (solved rows only).
+    """The three D33 MLP candidates, or those in ``names``, on one split (solved rows only).
 
     Args:
         features: ``build_features(df)``, every row [-].
@@ -161,15 +172,18 @@ def fit_mlp(features: pd.DataFrame, df: pd.DataFrame, split: dict[str, np.ndarra
         ({name: model fitted on train}, {name: σ̂ = validation RMSE of T_j_max [K]}).
     """
     train, val = _solved(df, split["train"]), _solved(df, split["val"])
-    alphas = tune_alphas(features.iloc[train], df.iloc[train], features.iloc[val], df.iloc[val],
-                         scfg["alphas"], ["T_j_max"])
-    ridge = RidgeSurrogate(alphas).fit(features.iloc[train], df.iloc[train])
-    base = ridge.predict(features)["T_j_max"].to_numpy()
     T_j = df["T_j_max"].to_numpy(float)
     targets = [t for t in scfg["targets"] if t != "W_chiller_W"]
     specs = {"mlp_multi": (FEATURE_COLUMNS, targets, df[targets].to_numpy(float), None),
-             "mlp_t_j": (T_J_FEATURES, ["T_j_max"], T_j[:, None], None),
-             "ridge_mlp": (T_J_FEATURES, ["T_j_max"], (T_j - base)[:, None], ridge)}
+             "mlp_t_j": (T_J_FEATURES, ["T_j_max"], T_j[:, None], None)}
+    for name, columns in RIDGE_BASES.items():
+        if name not in names:
+            continue
+        alphas = tune_alphas(features.iloc[train], df.iloc[train], features.iloc[val],
+                             df.iloc[val], scfg["alphas"], ["T_j_max"], columns)
+        ridge = RidgeSurrogate(alphas, columns).fit(features.iloc[train], df.iloc[train])
+        residual = T_j - ridge.predict(features)["T_j_max"].to_numpy()
+        specs[name] = (T_J_FEATURES, ["T_j_max"], residual[:, None], ridge)
     specs = {name: specs[name] for name in names}
     jobs, scalers = [], []
     for columns, _, Y, _ in specs.values():
@@ -189,7 +203,8 @@ def fit_mlp(features: pd.DataFrame, df: pd.DataFrame, split: dict[str, np.ndarra
 
 
 def fit_ensemble(features: pd.DataFrame, df: pd.DataFrame, split: dict[str, np.ndarray],
-                 cfg: dict, scfg: dict, n_jobs: int = 1) -> list[MlpModel]:
+                 cfg: dict, scfg: dict, n_jobs: int = 1,
+                 name: str = "ridge_mlp") -> list[MlpModel]:
     """The deep ensemble: ``ridge_mlp`` once per seed on the same train rows (SPEC §10; D34).
 
     Members differ in the initialization and batch order only; member 0 has the config seed, so
@@ -198,12 +213,13 @@ def fit_ensemble(features: pd.DataFrame, df: pd.DataFrame, split: dict[str, np.n
     Args:
         features, df, split, cfg, scfg: as ``fit_mlp``; ``scfg["uq"]["n_members"]`` members [-].
         n_jobs: members trained at once [-].
+        name: which ridge-plus-MLP candidate, a key of ``RIDGE_BASES`` [-].
 
     Returns:
         The fitted members, in seed order.
     """
     seeds = [scfg["seed"] + i for i in range(scfg["uq"]["n_members"])]
     fits = Parallel(n_jobs=n_jobs)(
-        delayed(fit_mlp)(features, df, split, cfg, scfg | {"seed": seed}, names=("ridge_mlp",))
+        delayed(fit_mlp)(features, df, split, cfg, scfg | {"seed": seed}, names=(name,))
         for seed in seeds)
-    return [models["ridge_mlp"] for models, _ in fits]
+    return [models[name] for models, _ in fits]

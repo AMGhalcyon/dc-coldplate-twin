@@ -24,6 +24,8 @@ INPUT_COLUMNS = ("u", "T_amb", "T_fws_set", "s_tcs", "V_fws_frac", "R_tim_Kcm2W"
                  "gpus_in_series")
 ENGINEERED_COLUMNS = ("mcp_est_WK", "dT_cal_est_K", "T_fws_minus_amb_K", "Re_est")
 FEATURE_COLUMNS = INPUT_COLUMNS + ENGINEERED_COLUMNS
+# D36: what a T_j_max model may see; T_j_max does not depend on T_amb (D26).
+NO_AMB_COLUMNS = tuple(c for c in FEATURE_COLUMNS if c not in ("T_amb", "T_fws_minus_amb_K"))
 
 
 def _props_at(fluid: str, T_C: np.ndarray) -> dict[str, np.ndarray]:

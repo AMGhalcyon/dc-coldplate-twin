@@ -202,6 +202,43 @@ def limit_report(truth: pd.DataFrame, pred: np.ndarray, sigma: np.ndarray, k_two
                   "safe_rejected_share": rejected / (n - unsafe) if n > unsafe else math.nan}
 
 
+def interval_score(truth: np.ndarray, lower: np.ndarray, upper: np.ndarray,
+                   alpha: float) -> np.ndarray:
+    """Negatively oriented interval score of central (1 − α) intervals, per row [K].
+
+    (u − l) + (2/α)·(l − x) if x < l + (2/α)·(x − u) if x > u (Gneiting and Raftery 2007, eq. 43);
+    lower is better.
+
+    Args:
+        truth: x, solver T_j_max [°C].
+        lower, upper: interval ends [°C].
+        alpha: 1 minus the nominal coverage [-].
+    """
+    outside = np.maximum(lower - truth, 0.0) + np.maximum(truth - upper, 0.0)
+    return (upper - lower) + (2 / alpha) * outside
+
+
+def paired_bootstrap_ci(diff: np.ndarray, *, seed: int, n_resamples: int,
+                        level: float = 0.95) -> tuple[float, float, float]:
+    """Mean of paired differences and its percentile bootstrap interval, resampling rows.
+
+    Args:
+        diff: one score difference per scored point [unit of the score].
+        seed: of the resampling [-].
+        n_resamples: resamples [-].
+        level: coverage of the interval [-].
+
+    Returns:
+        (mean, low, high) [unit of the score].
+    """
+    diff = np.asarray(diff, float)
+    rng = np.random.default_rng(seed)
+    means = np.array([diff[rng.integers(0, len(diff), len(diff))].mean()
+                      for _ in range(n_resamples)])
+    low, high = np.quantile(means, [(1 - level) / 2, (1 + level) / 2])
+    return float(diff.mean()), float(low), float(high)
+
+
 def ensemble_predict(members: list, inputs: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     """Mean [°C] and standard deviation (ddof 1) [K] of the members' T_j_max."""
     each = np.stack([member.predict_t_j(inputs) for member in members])

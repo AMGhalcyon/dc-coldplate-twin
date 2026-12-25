@@ -1,0 +1,89 @@
+model,quantity,metric,value,note
+data,sample,n_pool,100000.0,
+data,sample,n_within_window,4679.0,
+data,sample,n_solved,2600.0,
+data,sample,n_not_ok,0.0,
+data,sample,n_scored,2479.0,
+ensemble,limit_raw,n_rows,2479.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+ensemble,limit_raw,coverage_two,0.8777732956837434,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+ensemble,limit_raw,coverage_two_low,0.8642298781804518,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+ensemble,limit_raw,coverage_two_high,0.8904169646067825,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+ensemble,limit_raw,coverage_up,0.936668011294877,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+ensemble,limit_raw,coverage_up_low,0.92635190650433,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+ensemble,limit_raw,coverage_up_high,0.9459369665903922,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+ensemble,limit_raw,mean_width_K,0.007042144476891712,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+ensemble,limit_raw,n_unsafe,1169.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+ensemble,limit_raw,n_pred_safe,1307.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+ensemble,limit_raw,n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+ensemble,limit_raw,false_safe_rate,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+ensemble,limit_raw,false_safe_rate_upper95,0.0022894427579324456,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+ensemble,limit_raw,n_safe,1310.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+ensemble,limit_raw,n_safe_rejected,3.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+ensemble,limit_raw,safe_rejected_share,0.0022900763358778627,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+ensemble,limit_raw,k_two,1.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+ensemble,limit_raw,k_up,1.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up = 1 (raw)
+ensemble,limit_recalibrated,n_rows,2479.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+ensemble,limit_recalibrated,coverage_two,0.8846308995562727,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+ensemble,limit_recalibrated,coverage_two_low,0.8713967400810225,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+ensemble,limit_recalibrated,coverage_two_high,0.8969485153055511,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+ensemble,limit_recalibrated,coverage_up,0.9382815651472368,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+ensemble,limit_recalibrated,coverage_up_low,0.9280779189508704,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+ensemble,limit_recalibrated,coverage_up_high,0.9474338556434463,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+ensemble,limit_recalibrated,mean_width_K,0.007225465517961694,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+ensemble,limit_recalibrated,n_unsafe,1169.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+ensemble,limit_recalibrated,n_pred_safe,1307.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+ensemble,limit_recalibrated,n_false_safe,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+ensemble,limit_recalibrated,false_safe_rate,0.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+ensemble,limit_recalibrated,false_safe_rate_upper95,0.0022894427579324456,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+ensemble,limit_recalibrated,n_safe,1310.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+ensemble,limit_recalibrated,n_safe_rejected,3.0,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+ensemble,limit_recalibrated,safe_rejected_share,0.0022900763358778627,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+ensemble,limit_recalibrated,k_two,1.0260319909186095,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+ensemble,limit_recalibrated,k_up,1.0132066109336393,bound = prediction + 1.645·k_up·σ; σ: std of 5 members (ddof 1); k_up from all random-split validation rows
+constant,limit_raw,n_rows,2479.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+constant,limit_raw,coverage_two,0.9116579265832997,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+constant,limit_raw,coverage_two_low,0.8997925921510497,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+constant,limit_raw,coverage_two_high,0.9225397971115834,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+constant,limit_raw,coverage_up,0.9564340459862848,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+constant,limit_raw,coverage_up_low,0.947640484632681,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+constant,limit_raw,coverage_up_high,0.9641274808924213,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+constant,limit_raw,mean_width_K,0.006652888683706614,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+constant,limit_raw,n_unsafe,1169.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+constant,limit_raw,n_pred_safe,1308.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+constant,limit_raw,n_false_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+constant,limit_raw,false_safe_rate,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+constant,limit_raw,false_safe_rate_upper95,0.002287694423084811,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+constant,limit_raw,n_safe,1310.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+constant,limit_raw,n_safe_rejected,2.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+constant,limit_raw,safe_rejected_share,0.0015267175572519084,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+constant,limit_raw,k_two,1.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+constant,limit_raw,k_up,1.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up = 1 (raw)"
+constant,limit_recalibrated,n_rows,2479.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+constant,limit_recalibrated,coverage_two,0.8632513110125051,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+constant,limit_recalibrated,coverage_two_low,0.8490952367036303,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+constant,limit_recalibrated,coverage_two_high,0.8765430301072488,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+constant,limit_recalibrated,coverage_up,0.9330375151270673,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+constant,limit_recalibrated,coverage_up_low,0.9224747211198283,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+constant,limit_recalibrated,coverage_up_high,0.9425625691890079,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+constant,limit_recalibrated,mean_width_K,0.005604606454625127,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+constant,limit_recalibrated,n_unsafe,1169.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+constant,limit_recalibrated,n_pred_safe,1308.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+constant,limit_recalibrated,n_false_safe,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+constant,limit_recalibrated,false_safe_rate,0.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+constant,limit_recalibrated,false_safe_rate_upper95,0.002287694423084811,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+constant,limit_recalibrated,n_safe,1310.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+constant,limit_recalibrated,n_safe_rejected,2.0,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+constant,limit_recalibrated,safe_rejected_share,0.0015267175572519084,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+constant,limit_recalibrated,k_two,0.8424320202968671,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+constant,limit_recalibrated,k_up,0.8523392896859668,"bound = prediction + 1.645·k_up·σ; σ: one value, the random split's validation RMSE of the ensemble mean; k_up from all random-split validation rows"
+ensemble_vs_constant,mcnemar_recalibrated,two_only_ensemble,184.0,"exact McNemar, two-sided p, the same scored points"
+ensemble_vs_constant,mcnemar_recalibrated,two_only_constant,131.0,"exact McNemar, two-sided p, the same scored points"
+ensemble_vs_constant,mcnemar_recalibrated,two_p_value,0.003326846526535955,"exact McNemar, two-sided p, the same scored points"
+ensemble_vs_constant,mcnemar_recalibrated,up_only_ensemble,88.0,"exact McNemar, two-sided p, the same scored points"
+ensemble_vs_constant,mcnemar_recalibrated,up_only_constant,75.0,"exact McNemar, two-sided p, the same scored points"
+ensemble_vs_constant,mcnemar_recalibrated,up_p_value,0.34729320909675954,"exact McNemar, two-sided p, the same scored points"
+ensemble,interval_score,mean_recalibrated_K,0.009383478541434585,
+constant,interval_score,mean_recalibrated_K,0.009943253959086453,
+ensemble_vs_constant,interval_score,mean_diff_K,-0.0005597754176518696,"ensemble minus constant; paired percentile bootstrap, 95 %"
+ensemble_vs_constant,interval_score,ci_low,-0.0011820709312952199,"ensemble minus constant; paired percentile bootstrap, 95 %"
+ensemble_vs_constant,interval_score,ci_high,5.583570672094194e-06,"ensemble minus constant; paired percentile bootstrap, 95 %"

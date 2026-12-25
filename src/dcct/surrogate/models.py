@@ -41,7 +41,8 @@ def ridge_pipeline(alpha: float) -> Pipeline:
 
 def tune_alphas(features_train: pd.DataFrame, Y_train: pd.DataFrame,
                 features_val: pd.DataFrame, Y_val: pd.DataFrame, alphas: list[float],
-                targets: list[str]) -> dict[str, float]:
+                targets: list[str],
+                columns: tuple[str, ...] = FEATURE_COLUMNS) -> dict[str, float]:
     """The alpha with the lowest validation RMSE, per target (rule 8: no test rows).
 
     Args:
@@ -49,11 +50,12 @@ def tune_alphas(features_train: pd.DataFrame, Y_train: pd.DataFrame,
         Y_train, Y_val: solver rows with a column per target [unit of the target].
         alphas: candidate penalties [-]; the first of equal scores wins.
         targets: columns to fit [-].
+        columns: the features the ridge sees [-].
 
     Returns:
         {target: alpha}.
     """
-    Xt, Xv = (f[list(FEATURE_COLUMNS)].to_numpy(float) for f in (features_train, features_val))
+    Xt, Xv = (f[list(columns)].to_numpy(float) for f in (features_train, features_val))
     best = {}
     for target in targets:
         yt, yv = Y_train[target].to_numpy(float), Y_val[target].to_numpy(float)
@@ -64,12 +66,13 @@ def tune_alphas(features_train: pd.DataFrame, Y_train: pd.DataFrame,
 
 
 class RidgeSurrogate:
-    """One ridge pipeline per target on ``FEATURE_COLUMNS``; unpickling needs this module."""
+    """One ridge pipeline per target on ``feature_columns``; unpickling needs this module."""
 
-    def __init__(self, alphas: dict[str, float]):
+    def __init__(self, alphas: dict[str, float],
+                 feature_columns: tuple[str, ...] = FEATURE_COLUMNS):
         self.alphas = dict(alphas)
         self.targets = tuple(self.alphas)
-        self.feature_columns = FEATURE_COLUMNS
+        self.feature_columns = tuple(feature_columns)
         self.pipelines: dict[str, Pipeline] = {}
 
     def fit(self, features: pd.DataFrame, Y: pd.DataFrame) -> "RidgeSurrogate":

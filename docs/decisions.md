@@ -838,6 +838,7 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
 - **Also read with care:** one dataset, one halving, one set of five seeds. Validation rows also stop the members' training, choose the ridge alpha and the tree counts, so coverage is slightly optimistic. A factor guarantees average coverage only, not coverage near 90 °C. An error shared by all members (for example from the common ridge base) is invisible to the spread.
 - **Open:** which σ (and z) the optimizer uses is decided with the final model (SPEC Day 20–21). For SLSQP: a constant σ has zero gradient and works as it is; the ensemble spread is differentiable through the members (each has `t_j_gradient`), but its gradient is not implemented; only the quantile GBM's σ is piecewise constant. Uncertainty of P_total is not estimated.
 - **Not changed:** the solver, its tolerances, MATLAB, `docs/physics.md`, dataset v1, the D31–D33 results.
+- **Note (2026-12-25):** every comparison above was made with the shared D31 ridge base, which sees T_amb although T_j_max does not depend on it. See D36 before using the answer on per-point against constant σ.
 
 ## D35 — Day 18: physics checks, SHAP, timings and the draft model card
 - **Date:** 2026-12-25 (owner decided the scope, the SHAP method and conditions, the timing report and the draft status of the card; drafted with AI assistance)
@@ -881,3 +882,48 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
 - **`run_surrogate.py` was rerun** after the config change, for the sidecar hash of the D31 ridge; it rescored the D31 baselines on the test rows and reproduced `surrogate_metrics_v1.csv` byte for byte.
 - **Draft model card:** `MODEL_CARD.md` marks the test-set results as pending until the final model is chosen.
 - **Not changed:** the solver, its tolerances, MATLAB, `docs/physics.md`, dataset v1, the D31–D34 code paths and results.
+
+## D36 — A T_j ridge base without T_amb
+- **Date:** 2026-12-25 (owner decided the candidate, the comparison and the rules; drafted with AI assistance)
+- **Why:** T_j_max does not depend on T_amb (D26). The D31 ridge base is the only part of `ridge_mlp` that sees T_amb, and the T_j_max error grows about four-fold away from 15 °C (D35).
+- **Candidate `ridge_mlp_no_amb`:** `ridge_mlp` (D33) with a ridge base on the 10 columns `NO_AMB_COLUMNS` (`FEATURE_COLUMNS` without T_amb and T_fws_minus_amb_K), its alpha retuned on validation rows as in D31. The correction MLP (seven `T_J_FEATURES`), seeds, sizes and five-member ensemble are unchanged. The D31 ridge and all D31–D35 results stay as they are. The quantile GBM keeps its D34 base and is not in this run.
+- **Rules, written before the first run.** A failed rule is reported as failed; no rule is changed and no model is tuned. No dataset test row is used.
+  - **The candidate holds only if all of these pass:**
+    1. **MAE and P99** of T_j_max on the random split's validation rows are below the current ensemble's (D34: 0.00596 and 0.0254 K).
+    2. **Monotonicity:** no wrong step in u, T_fws_set or R''_TIM. For V_fws_frac the share of sweeps with a wrong step is at most the current ensemble's 1.080 % and the largest wrong step at most its 0.0190 K (D35). If only one of these two V_fws_frac limits is missed, the owner decides.
+    3. **Error by T_amb:** over 10 equal-width T_amb bins of the validation rows, the largest MAE is below 1.5 times the smallest.
+    4. **False-safe** (predicted safe by T_j_max + 1.645·k_up·σ ≤ 90 °C, truly above 90 °C), for the recalibrated ensemble and the recalibrated constant σ: on the near-limit points the exact one-sided 95 % upper limit of the rate (of predicted safe) is below 0.5 %; on validation rows the rate is at most 0.5 %. Every false-safe point is listed with its true T_j_max, however small the overshoot.
+  - **Per-point against constant σ** (only if the candidate holds): the mean interval score of the recalibrated 90 % intervals on the near-limit points, width + (2/0.10)·(distance outside the interval), lower is better (Gneiting and Raftery 2007, eq. 43). The per-point σ wins only if the paired percentile bootstrap 95 % interval of the difference (ensemble − constant) lies wholly below zero. Otherwise the constant σ is kept, because it is simpler. Hot rows, coverage and width are reported and do not decide.
+- **Owner's trial, to reproduce:** MAE 0.0013 K, raw 90 % coverage about 89 %, factor about 1.03.
+- **Result: the candidate holds; every rule passed** (`reports/surrogate_uq_no_amb_rules_v1.csv`; `run_surrogate_uq.py --no-amb`; code in `features.py`, `models.py`, `mlp.py`, `uncertainty.py`, `run_surrogate_uq.py`).
+
+  | Check, random split | Current (D34, D35) | `ridge_mlp_no_amb` ensemble | Rule |
+  |---|---|---|---|
+  | T_j_max MAE / P99 / max [K] | 0.0060 / 0.025 / 0.040 | 0.0013 / 0.0070 / 0.021 | MAE, P99 below current: pass |
+  | Wrong steps in u, T_fws_set, R''_TIM | none | none | pass |
+  | V_fws_frac: share of sweeps / largest wrong step | 1.08 % / 0.019 K | 1.00 % / 0.013 K | pass |
+  | T_amb bins: largest over smallest MAE | 4.1 | 1.17 | below 1.5: pass |
+  | False-safe, near-limit: ensemble / constant | — | 0 of 1 307 / 0 of 1 308, upper 95 % limit 0.23 % | below 0.5 %: pass |
+  | False-safe, validation: ensemble / constant | — | 0 of 4 320 / 0 of 4 320 | at most 0.5 %: pass |
+
+  - **No false-safe point** on any split or on the near-limit points, raw or recalibrated, so there is none to list.
+  - **Owner's trial reproduced:** MAE 0.00134 K (0.0013), raw two-sided 90 % coverage 89.4 % (about 89 %), k_two 1.03 (1.03), k_up 1.01. Nothing was tuned.
+- **Per-point against constant σ: the constant is kept, by a very narrow margin.** Mean interval score on the 2 479 near-limit points (the new ensemble picks its own points; D34 scored 2 481): ensemble 0.00938 K, constant 0.00994 K, difference −0.00056 K with a bootstrap 95 % interval of −0.00118 to +0.000006 K. The interval includes zero, so the rule keeps the constant.
+  - **How narrow (description only; the pre-set seed decides):** with seeds 1–20 in place of it the upper end runs from −0.000005 to +0.000026 K and is below zero for 5 of the 20. The data do not separate the two at this level.
+- **Reported, not deciding; several of these favour the per-point σ:**
+
+  | Recalibrated 90 % interval, two-sided coverage | ensemble | constant |
+  |---|---|---|
+  | validation, all rows | 90.3 % | 89.9 % |
+  | validation, hot rows (above 85 °C) | 87.5 % | **80.9 %** |
+  | near-limit points | 88.5 % | **86.3 %** (84.9–87.7) |
+  | mean width, near-limit | 0.0072 K | 0.0056 K |
+  | stress bands: extrap_T_amb / extrap_u / topology | 89 / 88 / 88 % | **86 / 48 / 80 %** |
+
+  - **Upper bound, the side C1 uses** (target 95 %), near-limit points: ensemble recalibrated 93.8 % (92.8–94.7), constant recalibrated 93.3 % (92.2–94.3), constant with k = 1 95.6 % (94.8–96.4). Both recalibrated bounds fall slightly short there.
+  - The constant's recalibration factor is 0.84: its σ is an RMSE, inflated by the error tail, so fitting it to 90 % on all rows narrows it and leaves the hot rows under-covered. Unrecalibrated (k = 1) it covers 91.2 % of the near-limit points.
+  - McNemar on the same near-limit points, two-sided: 184 covered by the ensemble only against 131 by the constant only (p = 0.003); upper bound 88 against 75 (p = 0.35).
+  - **Against D34:** with the shared ridge error gone, raw ensemble coverage is 89.4 % (was 47 %), the factor 1.03 (was 4.0) and the rank correlation of |error| and σ 0.30 (was 0.12).
+- **Stress bands, information only:** ensemble MAE 0.0016 / 0.0044 / 0.0021 K (D34: 0.0097 / 0.0103 / 0.013).
+- **Earlier results unchanged:** the saved D31 ridge and a refit of it predict identically to before on all 32 768 rows; `run_surrogate.py` (rerun for the sidecar hash) and both D34 stages reproduce their committed files byte for byte. A repeat of both `--no-amb` stages reproduces their two CSVs and figure byte for byte.
+- **Open:** the owner makes this ensemble the T_j candidate (the D35 checks and the model card are still to be refreshed). Proposed for the final model: constant σ 0.0020 K (the new ensemble's validation RMSE), k = 1, z = 1.645. It was picked after seeing the near-limit points, but it only widens the margin. It is confirmed with the final model.

@@ -1,0 +1,15 @@
+rule,model,metric,value,limit,passed,note
+MAE,ensemble,MAE,0.0013369220854896806,0.005960568004616812,True,
+P99,ensemble,P99,0.007049170002867266,0.025417050854550975,True,
+monotonicity,ensemble,sweep_u violation_rate,0.0,0.0,True,
+monotonicity,ensemble,sweep_T_fws_set violation_rate,0.0,0.0,True,
+monotonicity,ensemble,sweep_R_tim_Kcm2W violation_rate,0.0,0.0,True,
+monotonicity,ensemble,sweep_V_fws_frac violation_rate,0.01,0.0108,True,
+monotonicity,ensemble,sweep_V_fws_frac max_violation,0.012888231604847533,0.01902201564750783,True,
+t_amb_bins,ensemble,max_over_min_MAE,1.1700947313297418,1.5,True,
+false_safe,ensemble,near_limit_rate_upper95,0.0022894427579324456,0.005,True,
+false_safe,ensemble,validation_rate,0.0,0.005,True,
+false_safe,constant,near_limit_rate_upper95,0.002287694423084811,0.005,True,
+false_safe,constant,validation_rate,0.0,0.005,True,
+verdict,,candidate,,,,holds
+verdict,,sigma,,,,constant
