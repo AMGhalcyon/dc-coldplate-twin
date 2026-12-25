@@ -16,6 +16,11 @@
           "stop_patience": 50},
   "uq": {"n_members": 5, "coverage": 0.90, "hot_above_C": 85.0, "n_distance_bins": 10,
          "near_limit": {"seed": 20261224, "window_K": 2.1, "n_solve": 2600, "n_pool": 100000}},
+  "checks": {"seed": 20261225, "n_background": 100, "n_explained": 200, "solver_rows": 4,
+             "solver_background": 5, "solver_RH_room": 0.45, "n_bins": 10,
+             "batch_sizes": [1, 100, 4096], "batch_repeats": [10, 4, 2], "n_timed_solves": 200,
+             "timing_rounds": 5,
+             "n_parallel_rows": 8192, "workers": 8, "spec_model_calls": 15768000},
   "targets": ["T_j_max", "T_tcs_sup", "T_tcs_ret", "P_IT_W", "W_pump_tcs_W", "W_fan_W",
               "W_chiller_W", "V_tcs_lpm", "Re_max"],
   "splits": {

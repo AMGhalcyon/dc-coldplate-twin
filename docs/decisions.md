@@ -838,3 +838,46 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
 - **Also read with care:** one dataset, one halving, one set of five seeds. Validation rows also stop the members' training, choose the ridge alpha and the tree counts, so coverage is slightly optimistic. A factor guarantees average coverage only, not coverage near 90 °C. An error shared by all members (for example from the common ridge base) is invisible to the spread.
 - **Open:** which σ (and z) the optimizer uses is decided with the final model (SPEC Day 20–21). For SLSQP: a constant σ has zero gradient and works as it is; the ensemble spread is differentiable through the members (each has `t_j_gradient`), but its gradient is not implemented; only the quantile GBM's σ is piecewise constant. Uncertainty of P_total is not estimated.
 - **Not changed:** the solver, its tolerances, MATLAB, `docs/physics.md`, dataset v1, the D31–D33 results.
+
+## D35 — Day 18: physics checks, SHAP, timings and the draft model card
+- **Date:** 2026-12-25 (owner decided the scope, the SHAP method and conditions, the timing report and the draft status of the card; drafted with AI assistance)
+- **Scope:** SPEC §10 (SPEC's "Day 19"): physics-consistency checks, SHAP for T_j_max and P_total, "residual vs each input", a timing benchmark and `MODEL_CARD.md`. No final model is chosen, so the checks run on a **candidate system**: T_j_max = mean of the five `ridge_mlp` members (D34), W_chiller = the `per_mode` hurdle (D32), W_pump_fws closed form (D31), every other target `mlp_multi` (D33). Random split, fitted on train, scored on validation rows. **No dataset test row is used for any result here**. This candidate's fits have not been scored on test rows, but its chiller method was scored there once in D32 (refit on train + validation: MAPE 4.6 %, WAPE 1.6 %), and so was the ridge baseline (D31). No model file of the candidate is saved; nothing is tuned. No physics, solver or dataset change. Code in `src/dcct/surrogate/checks.py`, `scripts/run_surrogate_checks.py`; constants in `config/surrogate.json` → `checks`.
+- **Environment:** shap 0.51.0 from the existing `[ml]` extra (with optuna 5.1.0, numba 0.68.1); numpy, scikit-learn and torch unchanged; `pyproject.toml` unchanged.
+- **SHAP method (owner's conditions):** the 8 raw inputs, the engineered features being built inside the explained function; `shap.ExactExplainer` with `shap.maskers.Independent(background, max_samples=len(background))`, because the default silently keeps 100 rows. Independent masking fits because the inputs were sampled independently (D25). 200 validation rows explained, 100 train rows as background, repeated with a second, disjoint background.
+  - **The brute-force Shapley helper is in `checks.py`, not in the test file**, so the solver check can use it (owner-approved in the plan).
+  - **The comparisons with shap run locally only:** CI does not install shap, so those tests skip there. The brute force on a known function, the candidate tests and the two other stages run in CI.
+  - **The chiller model is evaluated once per distinct (T_fws_set, T_amb) pair** (`chiller_power_W`); a test asserts exact equality with `chiller_forms`. D32 code is unchanged.
+- **SHAP results** (`reports/surrogate_shap_v1.csv`; mean |value|, first background). They explain the model over the sampling box; they are **not** the D27 Sobol ranking (uncertain parameters) and are not compared with it.
+
+  | Input | u | T_fws_set | V_fws_frac | s_tcs | gpus_in_series | R_tim | phi_UA | T_amb |
+  |---|---|---|---|---|---|---|---|---|
+  | T_j_max [K] | 13.9 | 7.80 | 1.98 | 1.89 | 1.39 | 1.30 | 0.14 | 0.0028 |
+  | P_total [W] | 25 978 | 1 090 | 296 | 193 | 36 | 213 | 16 | 3 869 |
+
+  - **Second background:** same ranking for P_total; for T_j_max, s_tcs and V_fws_frac swap ranks 3 and 4 (2.00 against 1.86 K), a near tie.
+  - **T_amb in T_j_max:** the solver's Shapley value is exactly 0 (D26); the surrogate's mean |value| is 0.0028 K, 0.010 % of the total, from the ridge base's features.
+  - **Against the solver** (brute force, 4 validation rows, 5 train background rows, 0 rows replaced): largest difference 0.0071 K for T_j_max and **287 W** for P_total (on T_fws_set). The owner's trial gave about 0.008 K and 160 W; the rows and the background differ. For P_total the small contributions differ relatively more (gpus_in_series 51 W surrogate against 20 W solver), within the surrogate's own P_total error (MAE 155 W, P99 849 W).
+- **Physics checks** (`reports/surrogate_checks_validation_v1.csv`, `reports/figures/surrogate_physics_checks.png`):
+  - **Sweeps** (10 000): no wrong step in u, T_fws_set, R''_TIM; V_fws_frac 1.08 % of sweeps, 0.047 % of steps, largest 0.019 K.
+  - **Coolant energy balance** (T_tcs_ret against h⁻¹(h(T_tcs_sup) + P_IT/ṁ)): mean −0.0018 K, MAE 0.042 K, P99 0.20 K, max 1.11 K; as a share of P_IT MAE 0.59 %, P99 3.3 %, max 10 %. Solver rows: 3e-14 K. The outputs are predicted separately, so nothing enforces the balance.
+  - **Negative powers:** W_fan < 0 on 14.4 % of rows, down to −379 W (solver minimum 0 W). The other parts are never negative (W_pump_tcs reaches 22.7 W, below the solver's 29.6 W). **Reported, not fixed:** clipping changes a D33 model; it goes to the final-model decision.
+  - **Residual against each input:** flat except T_amb, where the T_j_max MAE rises from 0.0025 K near 15 °C to 0.010 K at both ends, although T_j_max does not depend on T_amb. The error grows about four-fold away from 15 °C. The ridge base is the only part that sees T_amb (the MLP correction takes the seven `T_J_FEATURES`); removing T_amb from the base is the next step.
+- **Candidate on validation rows:** T_j_max MAE / P99 / max 0.0060 / 0.025 / 0.040 K; P_total MAPE 0.24 %; W_chiller MAPE on chiller-on rows **5.77 %** (target ≤ 5 %: missed), WAPE 1.42 %; on/off 99.59 %; false-safe with constant σ̂ (validation RMSE, 0.0082 K) 0 of 4 319; the one `out_of_property_range` validation row is flagged by the C4 rule.
+- **Timing** (`reports/surrogate_timing_v1.csv`; this laptop, Core Ultra 7 155H, AC power, Balanced plan; surrogate and solver alternate over 5 rounds):
+
+  | | Per row, median (mean; round means) | 15 768 000 calls (SPEC §10), from the mean |
+  |---|---|---|
+  | Surrogate, 1 row per call | 55.1 ms (67.9; 50–109) | 297 h |
+  | Surrogate, 100 rows per call | 0.97 ms | 4.3 h |
+  | Surrogate, 4 096 rows per call | 0.040 ms | 0.17 h |
+  | Solver, 1 process | 74.4 ms (90.2; 79–97) | 395 h |
+  | Solver, 8 processes | 12.2 ms (wall, 8 192 rows) | 53 h |
+
+  - **One row at a time the surrogate is not a speed-up:** about the same as one solver process and about 5.6 times slower than the solver on 8 processes. Most of the single-row time is the chiller hurdle (43 ms median; ensemble 16 ms, `mlp_multi` 1.8 ms; each includes building the features).
+  - **Single-thread speed on this laptop varies about two-fold.** The same solver measured 39 ms median in a planning probe, 49 ms in D25, 65–74 ms in a fresh process and 90 ms in the first run of this script, with no other Python process running. That is why the timing rounds alternate the two systems.
+  - SPEC §10 assumed about 10 ms per physics call; it is 40–90 ms.
+  - **For Week 4:** the optimizer must batch (many points per surrogate call), or the chiller model must be made faster. Optuna asks for one point at a time by default, and SLSQP evaluates one point at a time.
+- **Reproducibility:** the SHAP CSV is byte-identical across two full runs, and the checks CSV across a full run and a repeat of its stage from a new fit. The timing CSV differs between runs by nature.
+- **`run_surrogate.py` was rerun** after the config change, for the sidecar hash of the D31 ridge; it rescored the D31 baselines on the test rows and reproduced `surrogate_metrics_v1.csv` byte for byte.
+- **Draft model card:** `MODEL_CARD.md` marks the test-set results as pending until the final model is chosen.
+- **Not changed:** the solver, its tolerances, MATLAB, `docs/physics.md`, dataset v1, the D31–D34 code paths and results.
