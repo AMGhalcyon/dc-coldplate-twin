@@ -1,14 +1,14 @@
-"""Physics-consistency checks and Shapley values of the candidate surrogate (SPEC §10; D35, D37).
-
-No final surrogate is chosen. The candidate system checked here is
+"""The final surrogate, its physics-consistency checks and Shapley values (SPEC §10; D38).
 
 - T_j_max: mean of the five ``ridge_mlp_no_amb`` ensemble members, whose ridge base does not see
   T_amb (D36, D37);
-- W_chiller: the ``per_mode`` hurdle of the gradient-boosted surrogate (D32);
-- W_pump_fws: closed form (D31);
-- every other learned target: ``mlp_multi`` (D33),
+- the TCS side (P_IT, W_pump_tcs, the two TCS temperatures, V_tcs, Re_max): ``ridge_mlp_loads``;
+- W_fan, W_chiller and the mode: the solver's own ``dispatch_fws`` and ``chiller`` on the
+  predicted load (``fws_side_W``);
+- W_pump_fws: closed form (D31),
 
-all fitted on one split's train rows, with validation rows for early stopping and no refit.
+the learned parts fitted on one split's train rows, with validation rows for early stopping and
+no refit.
 Only ``fit_candidate`` needs torch and only ``shap_values`` needs shap, so both import them
 inside.
 
@@ -26,9 +26,9 @@ import pandas as pd
 
 from dcct.physics.hydraulics import lpm_to_m3s
 from dcct.physics.props import enthalpy, enthalpy_inv, props
-from dcct.surrogate.features import FEATURE_COLUMNS, INPUT_COLUMNS, build_features
-from dcct.surrogate.gbm import GbmSurrogate, chiller_cop, chiller_power_per_mode, fit_gbm
-from dcct.surrogate.models import PARTS_OF_P_TOTAL, w_pump_fws_W
+from dcct.surrogate.evaluate import OUT_OF_RANGE_STATUS
+from dcct.surrogate.features import INPUT_COLUMNS
+from dcct.surrogate.models import PARTS_OF_P_TOTAL, fws_side_W, tcs_heat_W, w_pump_fws_W
 from dcct.surrogate.uncertainty import ensemble_predict
 
 OUTPUTS = ("T_j_max", "P_total_W")  # the two quantities SPEC §10 asks SHAP for
@@ -36,55 +36,30 @@ OUTPUTS = ("T_j_max", "P_total_W")  # the two quantities SPEC §10 asks SHAP for
 
 @dataclass(frozen=True)
 class Candidate:
-    """The fitted parts of the candidate system (see the module docstring)."""
+    """The fitted parts of the system (see the module docstring)."""
 
     members: list  # ridge_mlp_no_amb models of the ensemble
-    multi: object  # mlp_multi
-    hurdle: GbmSurrogate
+    loads: object  # ridge_mlp_loads
     cfg: dict
 
 
 def fit_candidate(features: pd.DataFrame, df: pd.DataFrame, split: dict[str, np.ndarray],
                   cfg: dict, scfg: dict, n_jobs: int = 1) -> Candidate:
-    """Fit the candidate system on one split's train rows (solved rows only). Needs torch.
+    """Fit the system on one split's train rows (solved rows only). Needs torch.
 
     Args:
         features: ``build_features(df)``, every row [-].
         df: stored dataset rows [-].
         split: only ``train`` and ``val`` are read.
         cfg: full config.
-        scfg: ``config/surrogate.json``; ``chiller_variant`` must be ``per_mode``.
+        scfg: ``config/surrogate.json``.
         n_jobs: fits run at once [-]; -1 uses every core.
     """
     from dcct.surrogate.mlp import fit_ensemble, fit_mlp
 
-    if scfg["chiller_variant"] != "per_mode":
-        raise ValueError(f"fit_candidate: the candidate uses the per_mode chiller, the config "
-                         f"says {scfg['chiller_variant']!r}")
     members = fit_ensemble(features, df, split, cfg, scfg, n_jobs=n_jobs, name="ridge_mlp_no_amb")
-    multi = fit_mlp(features, df, split, cfg, scfg, names=("mlp_multi",))[0]["mlp_multi"]
-    hurdle = fit_gbm(features, df, split, cfg, scfg, n_jobs=n_jobs)[1]  # train rows only
-    return Candidate(members, multi, hurdle, cfg)
-
-
-def chiller_power_W(hurdle: GbmSurrogate, inputs: pd.DataFrame) -> np.ndarray:
-    """The ``per_mode`` expected W_chiller [W], each COP evaluated once.
-
-    Same values as ``hurdle.chiller_forms(...)["per_mode_expected"]``, which calls the chiller
-    model row by row; Shapley values repeat the same (T_fws_set, T_amb) pairs many times.
-
-    Args:
-        hurdle: fitted ``GbmSurrogate``.
-        inputs: ``INPUT_COLUMNS`` [units as in ``solve_rack``].
-    """
-    features = build_features(inputs, hurdle.cfg)
-    pairs, inverse = np.unique(features[["T_fws_set", "T_amb"]].to_numpy(), axis=0,
-                               return_inverse=True)
-    COP = chiller_cop(pairs[:, 0], pairs[:, 1], hurdle.cfg)[inverse.ravel()]
-    X = features[list(FEATURE_COLUMNS)]
-    return chiller_power_per_mode(hurdle.mode_proba(features),
-                                  hurdle.estimators["Q_partial"].predict(X),
-                                  hurdle.estimators["Q_chiller"].predict(X), COP, hard=False)
+    loads = fit_mlp(features, df, split, cfg, scfg, names=("ridge_mlp_loads",))[0]
+    return Candidate(members, loads["ridge_mlp_loads"], cfg)
 
 
 def t_j_max_C(members: list, inputs: pd.DataFrame) -> np.ndarray:
@@ -107,7 +82,7 @@ def t_j_max_C(members: list, inputs: pd.DataFrame) -> np.ndarray:
 
 
 def predict_candidate(model: Candidate, inputs: pd.DataFrame) -> pd.DataFrame:
-    """Every output of the candidate system from the raw solver inputs.
+    """Every output of the system from the raw solver inputs.
 
     Args:
         model: ``fit_candidate`` result.
@@ -116,14 +91,20 @@ def predict_candidate(model: Candidate, inputs: pd.DataFrame) -> pd.DataFrame:
     Returns:
         DataFrame, same index: ``T_j_max``, ``T_tcs_sup``, ``T_tcs_ret`` [°C], ``P_IT_W``,
         ``W_pump_tcs_W``, ``W_pump_fws_W``, ``W_fan_W``, ``W_chiller_W``, ``P_total_W`` [W]
-        (SPEC §5.7), ``V_tcs_lpm`` [L/min] and ``Re_max`` [-].
+        (SPEC §5.7), ``V_tcs_lpm`` [L/min], ``Re_max`` [-], ``mode`` and ``C4_infeasible``
+        [bool]: predicted T_tcs_ret above the C4 limit, or facility water outside the property
+        table, in which case fan, chiller and total power are NaN.
     """
     X = inputs.loc[:, list(INPUT_COLUMNS)].astype(float)
-    pred = model.multi.predict(X)
+    pred = model.loads.predict(X)
     pred["T_j_max"] = t_j_max_C(model.members, X)
-    pred["W_chiller_W"] = chiller_power_W(model.hurdle, X)
+    side = fws_side_W(tcs_heat_W(pred["P_IT_W"], pred["W_pump_tcs_W"], model.cfg), X, model.cfg)
+    pred[["W_fan_W", "W_chiller_W", "mode"]] = side
     pred["W_pump_fws_W"] = w_pump_fws_W(X["V_fws_frac"].to_numpy(), model.cfg)
-    pred["P_total_W"] = pred[list(PARTS_OF_P_TOTAL)].sum(axis=1)
+    pred["P_total_W"] = pred[list(PARTS_OF_P_TOTAL)].sum(axis=1, skipna=False)
+    pred["C4_infeasible"] = ((side["mode"] == OUT_OF_RANGE_STATUS)
+                             | (pred["T_tcs_ret"]
+                                > model.cfg["constraints"]["T_tcs_ret_max_C"]))
     return pred
 
 

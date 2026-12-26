@@ -6,6 +6,9 @@
 - ``ridge_mlp``: the ridge (D31) T_j_max plus a T_j-only MLP on (truth − ridge).
 - ``ridge_mlp_no_amb``: the same with a ridge base on ``NO_AMB_COLUMNS``, so that T_j_max cannot
   depend on T_amb (D36). Fitted only when named.
+- ``ridge_mlp_loads``: one ridge per target of ``LOAD_TARGETS`` on ``NO_AMB_COLUMNS`` plus one MLP
+  on ``T_J_FEATURES`` for all the residuals; the TCS side of the final system (D38). Fitted only
+  when named.
 
 Inputs and outputs are standardized; SiLU, AdamW, MSE, the learning rate halved on a validation
 plateau, early stopping with the best epoch's weights. The ridge and the scalers see train rows
@@ -32,14 +35,18 @@ from dcct.surrogate.models import RidgeSurrogate, tune_alphas
 from dcct.surrogate.train import _rmse, _solved
 
 CANDIDATES = ("mlp_multi", "mlp_t_j", "ridge_mlp")
-# the columns of each ridge base
-RIDGE_BASES = {"ridge_mlp": FEATURE_COLUMNS, "ridge_mlp_no_amb": NO_AMB_COLUMNS}
+# the TCS outputs the final system learns; the rest follows in closed form (D38)
+LOAD_TARGETS = ("T_tcs_sup", "T_tcs_ret", "P_IT_W", "W_pump_tcs_W", "V_tcs_lpm", "Re_max")
+# (columns of the ridge base, its targets)
+RIDGE_BASES = {"ridge_mlp": (FEATURE_COLUMNS, ("T_j_max",)),
+               "ridge_mlp_no_amb": (NO_AMB_COLUMNS, ("T_j_max",)),
+               "ridge_mlp_loads": (NO_AMB_COLUMNS, LOAD_TARGETS)}
 CONTINUOUS_INPUTS = tuple(c for c in INPUT_COLUMNS if c != "gpus_in_series")
 
 
-def _ridge_torch(ridge: RidgeSurrogate, F: torch.Tensor) -> torch.Tensor:
-    """The fitted scikit-learn T_j pipeline (scale, degree 2, scale, ridge) in float64 torch."""
-    scale, poly, scale_terms, linear = (step for _, step in ridge.pipelines["T_j_max"].steps)
+def _ridge_torch(ridge: RidgeSurrogate, F: torch.Tensor, target: str) -> torch.Tensor:
+    """One fitted scikit-learn pipeline (scale, degree 2, scale, ridge) in float64 torch."""
+    scale, poly, scale_terms, linear = (step for _, step in ridge.pipelines[target].steps)
     F = F[:, [FEATURE_COLUMNS.index(c) for c in ridge.feature_columns]]
     x = (F - torch.tensor(scale.mean_)) / torch.tensor(scale.scale_)
     one = x.shape[1]
@@ -74,13 +81,17 @@ class MlpModel:
         dtype = next(self.net.parameters()).dtype
         y = self.net(x.to(dtype)).double() * torch.tensor(self.y_std) + torch.tensor(self.y_mean)
         if self.ridge is not None:
-            y = y + _ridge_torch(self.ridge, F)[:, None]
+            y = y + torch.stack([_ridge_torch(self.ridge, F, t) for t in self.targets], dim=1)
         return y
 
     def ridge_t_j(self, features: pd.DataFrame) -> np.ndarray:
         """T_j_max [°C] of the ridge base alone, evaluated in torch."""
+        return self.ridge_target(features, "T_j_max")
+
+    def ridge_target(self, features: pd.DataFrame, target: str) -> np.ndarray:
+        """One target of the ridge base alone [unit of the target], evaluated in torch."""
         F = torch.tensor(features[list(FEATURE_COLUMNS)].to_numpy(float))
-        return _ridge_torch(self.ridge, F).numpy()
+        return _ridge_torch(self.ridge, F, target).numpy()
 
     def predict(self, inputs: pd.DataFrame) -> pd.DataFrame:
         """The targets from the raw solver inputs (``INPUT_COLUMNS``), same index."""
@@ -169,21 +180,24 @@ def fit_mlp(features: pd.DataFrame, df: pd.DataFrame, split: dict[str, np.ndarra
         n_jobs: networks trained at once [-].
 
     Returns:
-        ({name: model fitted on train}, {name: σ̂ = validation RMSE of T_j_max [K]}).
+        ({name: model fitted on train}, {name: σ̂ = validation RMSE of T_j_max [K]}, for the
+        models that predict T_j_max).
     """
     train, val = _solved(df, split["train"]), _solved(df, split["val"])
     T_j = df["T_j_max"].to_numpy(float)
     targets = [t for t in scfg["targets"] if t != "W_chiller_W"]
     specs = {"mlp_multi": (FEATURE_COLUMNS, targets, df[targets].to_numpy(float), None),
              "mlp_t_j": (T_J_FEATURES, ["T_j_max"], T_j[:, None], None)}
-    for name, columns in RIDGE_BASES.items():
+    for name, (columns, base_targets) in RIDGE_BASES.items():
         if name not in names:
             continue
+        base_targets = list(base_targets)
         alphas = tune_alphas(features.iloc[train], df.iloc[train], features.iloc[val],
-                             df.iloc[val], scfg["alphas"], ["T_j_max"], columns)
+                             df.iloc[val], scfg["alphas"], base_targets, columns)
         ridge = RidgeSurrogate(alphas, columns).fit(features.iloc[train], df.iloc[train])
-        residual = T_j - ridge.predict(features)["T_j_max"].to_numpy()
-        specs[name] = (T_J_FEATURES, ["T_j_max"], residual[:, None], ridge)
+        residual = (df[base_targets].to_numpy(float)
+                    - ridge.predict(features)[base_targets].to_numpy())
+        specs[name] = (T_J_FEATURES, base_targets, residual, ridge)
     specs = {name: specs[name] for name in names}
     jobs, scalers = [], []
     for columns, _, Y, _ in specs.values():
@@ -198,7 +212,7 @@ def fit_mlp(features: pd.DataFrame, df: pd.DataFrame, split: dict[str, np.ndarra
               for (name, (columns, names, _, base_model)), scale, (net, epochs)
               in zip(specs.items(), scalers, trained, strict=True)}
     sigma_K = {name: _rmse(pd.Series(model.predict_t_j(df.iloc[val]) - T_j[val]))
-               for name, model in models.items()}
+               for name, model in models.items() if "T_j_max" in model.targets}
     return models, sigma_K
 
 

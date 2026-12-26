@@ -150,7 +150,7 @@ def evaluate_predictions(truth: pd.DataFrame, pred: pd.DataFrame, sigma_K: float
         metrics = error_metrics(y, y_hat)
         rel = np.abs(y_hat - y) / np.where(y == 0, np.nan, y)
         if q == "P_total_W":
-            metrics["MAPE"] = float(np.nanmean(rel))
+            metrics["MAPE"] = float(rel[y != 0].mean())  # a NaN prediction must not drop out
         if q == "W_chiller_W":
             positive = y > 0
             metrics["MAPE_positive"] = float(rel[positive].mean()) if positive.any() else np.nan

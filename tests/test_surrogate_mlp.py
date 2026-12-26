@@ -26,7 +26,12 @@ from dcct.surrogate.features import (  # noqa: E402
 )
 from dcct.surrogate.gbm import T_J_FEATURES  # noqa: E402
 from dcct.surrogate.hybrid import comparison_splits  # noqa: E402
-from dcct.surrogate.mlp import CANDIDATES, CONTINUOUS_INPUTS, fit_mlp  # noqa: E402
+from dcct.surrogate.mlp import (  # noqa: E402
+    CANDIDATES,
+    CONTINUOUS_INPUTS,
+    LOAD_TARGETS,
+    fit_mlp,
+)
 from dcct.surrogate.models import RidgeSurrogate  # noqa: E402
 from dcct.surrogate.train import SPLIT_NAMES, load_surrogate_config, make_splits  # noqa: E402
 
@@ -147,6 +152,22 @@ def test_weights_are_float32_and_the_multi_output_model_has_no_chiller_target(fi
     for model in fitted[0].values():
         assert all(p.dtype == torch.float32 for p in model.net.parameters())
     assert set(fitted[0]["mlp_multi"].targets) == set(scfg["targets"]) - {"W_chiller_W"}
+
+
+def test_the_load_network_has_a_ridge_per_target_and_cannot_see_t_amb(features, sample, split,
+                                                                     cfg, scfg):
+    models, sigma = fit_mlp(features, sample, split, cfg, scfg, names=("ridge_mlp_loads",))
+    model = models["ridge_mlp_loads"]
+    assert model.targets == LOAD_TARGETS and sigma == {}  # no T_j_max, so no sigma
+    ridge = model.ridge.predict(features)
+    for target in LOAD_TARGETS:
+        np.testing.assert_allclose(model.ridge_target(features, target), ridge[target], rtol=1e-10)
+    X = sample[list(INPUT_COLUMNS)].astype(float)
+    pd.testing.assert_frame_equal(model.predict(X.assign(T_amb=X.T_amb + 5.0)), model.predict(X),
+                                  check_exact=True)
+    rows = split["train"][(sample.status.to_numpy() == "ok")[split["train"]]]
+    residual = sample[list(LOAD_TARGETS)].to_numpy()[rows] - ridge.to_numpy()[rows]
+    np.testing.assert_allclose(model.y_std, residual.std(axis=0), rtol=1e-9)
 
 
 def test_the_script_writes_every_split_with_the_sigma_label(sample, features, cfg, scfg, bounds,

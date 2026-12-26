@@ -20,8 +20,12 @@ from sklearn.linear_model import Ridge
 from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import PolynomialFeatures, StandardScaler
 
+from dcct.physics.chiller import chiller
+from dcct.physics.drycooler import dispatch_fws, size_drycooler
 from dcct.physics.hydraulics import lpm_to_m3s
+from dcct.physics.props import PropertyRangeError, enthalpy, enthalpy_inv, props
 from dcct.physics.pump import fws_operating_point, size_fws_pump
+from dcct.surrogate.evaluate import OUT_OF_RANGE_STATUS
 from dcct.surrogate.features import FEATURE_COLUMNS, build_features
 
 POLY_DEGREE = 2  # SPEC §10 baseline 1: ridge on 2nd-order polynomial features
@@ -112,6 +116,60 @@ def w_pump_fws_W(V_fws_frac: np.ndarray, cfg: dict) -> np.ndarray:
     design_m3s = lpm_to_m3s(cfg["v_fws_design_lpm"])
     W_ref_W = fws_operating_point(design_m3s, size_fws_pump(cfg), cfg)["W_pump_W"]
     return W_ref_W * np.asarray(V_fws_frac, float) ** 3
+
+
+def tcs_heat_W(P_IT_W: pd.Series, W_pump_tcs_W: pd.Series, cfg: dict) -> np.ndarray:
+    """Heat the TCS loop passes to the facility water in the CDU [W]: P_IT + the TCS pump heat,
+    W_pump_tcs·eta_motor_vfd (SPEC §5.3, §5.5; D20).
+
+    Args:
+        P_IT_W: IT power per row [W].
+        W_pump_tcs_W: TCS pump electric power per row [W].
+        cfg: full config (``pump.eta_motor_vfd``).
+    """
+    return (np.asarray(P_IT_W, float)
+            + np.asarray(W_pump_tcs_W, float) * cfg["pump"]["eta_motor_vfd"])
+
+
+def fws_side_W(Q_cdu_W: np.ndarray, inputs: pd.DataFrame, cfg: dict) -> pd.DataFrame:
+    """Fan power, chiller power and cooling mode from the CDU heat (SPEC §5.6; D38).
+
+    Nothing is learned here: ``dispatch_fws`` and ``chiller`` are the solver's own. The facility
+    water takes the CDU heat and then the FWS pump heat (D20), so the dry-cooler inlet follows
+    from its enthalpy balance. From ``tcs_heat_W`` of the solver's P_IT and W_pump_tcs the result
+    agrees with the solver only to its loop tolerance (about 0.005 W), not exactly.
+
+    Args:
+        Q_cdu_W: heat into the facility water in the CDU, per row [W].
+        inputs: ``T_fws_set`` [°C], ``T_amb`` [°C], ``V_fws_frac`` [-], same rows in order.
+        cfg: full config.
+
+    Returns:
+        DataFrame, index of ``inputs``: ``W_fan_W``, ``W_chiller_W`` [W] and ``mode``. A row
+        whose water leaves the property table gets NaN powers and mode
+        ``out_of_property_range``; its coolant is then above the C4 limit (SPEC §5.8).
+
+    Raises:
+        ValueError: no positive load (``dispatch_fws``).
+    """
+    water, eta = cfg["fws_fluid"], cfg["pump"]["eta_motor_vfd"]
+    sized = size_drycooler(cfg)
+    frac = inputs["V_fws_frac"].to_numpy(float)
+    heat_W = np.asarray(Q_cdu_W, float) + w_pump_fws_W(frac, cfg) * eta
+    design_m3s = lpm_to_m3s(cfg["v_fws_design_lpm"])
+    rows = []
+    for q_W, f, T_set_C, T_amb_C in zip(heat_W, frac, inputs["T_fws_set"].to_numpy(float),
+                                        inputs["T_amb"].to_numpy(float), strict=True):
+        try:
+            m_kgs = props(water, T_set_C)["rho"] * design_m3s * f
+            T_dc_in_C = enthalpy_inv(water, enthalpy(water, T_set_C) + q_W / m_kgs)
+            disp = dispatch_fws(T_dc_in_C, T_set_C, T_amb_C, m_kgs, sized, cfg)
+        except PropertyRangeError:
+            rows.append((np.nan, np.nan, OUT_OF_RANGE_STATUS))
+            continue
+        W_chiller_W = chiller(disp["Q_trim_W"], T_set_C, T_amb_C, cfg)["W_chiller_W"]
+        rows.append((disp["W_fan_W"], W_chiller_W, disp["mode"]))
+    return pd.DataFrame(rows, columns=["W_fan_W", "W_chiller_W", "mode"], index=inputs.index)
 
 
 def predict_all(model: RidgeSurrogate, inputs: pd.DataFrame, cfg: dict) -> pd.DataFrame:

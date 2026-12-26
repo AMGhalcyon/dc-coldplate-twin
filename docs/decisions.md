@@ -962,3 +962,90 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
 - **Repeat:** a second fit writes byte-identical checks and SHAP CSVs.
 - **Open:** the constant σ 0.0020 K, k = 1, z = 1.645 (D36) and the final model.
 
+## D38 — The final surrogate
+- **Date:** 2026-12-26 (owner decided the model, the margin, the acceptance rules and the test plan; drafted with AI assistance)
+- **Final system**, fitted on the random split's **train rows only**, with no refit on train + validation, because σ and the near-limit evidence belong to that fit:
+
+  | Output | Model |
+  |---|---|
+  | `T_j_max` | mean of the five `ridge_mlp_no_amb` members (D36, D37), unchanged |
+  | `P_IT_W`, `W_pump_tcs_W`, `T_tcs_sup`, `T_tcs_ret`, `V_tcs_lpm`, `Re_max` | one new network, `ridge_mlp_loads`: a ridge per target on `NO_AMB_COLUMNS` plus one MLP on the seven `T_J_FEATURES` for the residuals, D33 settings and seed |
+  | `W_fan_W`, `W_chiller_W`, mode | the solver's own `dispatch_fws` and `chiller`, called on the predicted load |
+  | `W_pump_fws_W` | closed form (D31) |
+
+  `mlp_multi` and the D32 chiller hurdle leave the system; their code stays as the D32 and D33 record.
+- **The chiller and fan accuracy comes from using the solver's own equations.** Only the TCS side and `T_j_max` are learned. The closed-form part says nothing about how accurate the solver's chiller and fan models are against real hardware.
+- **Margin:** one constant σ = 0.0020 K, k = 1, z = 1.645.
+- **The closed form matches the solver to its loop tolerance, not exactly** (owner). From the solver's own P_IT and W_pump_tcs, fan and chiller power are within 0.01 W of the stored rows and the mode is identical. The limit: loop tolerance 1e-6 K × about 16.4 kW/K (largest TCS capacity rate) = 0.016 W of heat, × at most about 0.31 W of fan or chiller power per W of heat = 0.005 W, doubled. Fed with the stored facility return temperature instead, they agree within 1e-6 W, so the equations are the solver's. The first test asked for 1e-8 relative and failed (largest difference 0.0036 W on validation rows); the solver tolerance is not changed.
+- **Water outside the property table (0–80 °C):** the row gets no fan, chiller or total power (NaN), mode `out_of_property_range`, and is marked infeasible (C4). The other rows of the batch are unaffected.
+- **Acceptance, on the random split's validation rows** (SPEC §10 targets unchanged, plus the fan rule). Written before the first scripted run of the frozen system, but **not blind**: an in-memory probe and the owner's trial came first (validation rows only). A failed target is reported and work stops; nothing is tuned.
+
+  | Quantity | Target |
+  |---|---|
+  | `T_j_max` MAE / P99 | ≤ 0.3 K / ≤ 1.0 K |
+  | `P_total_W` MAPE | ≤ 1 % |
+  | Chiller power MAPE, chiller on | ≤ 5 % |
+  | Chiller on/off accuracy | ≥ 99 % |
+  | False-safe rate, whole set, σ 0.0020 K | ≤ 0.5 % |
+  | Two-sided 90 % coverage, σ 0.0020 K | 87–93 % |
+  | Fan power | never below 0 W |
+
+- **Day 20 test plan, fixed now.**
+  - **The random split decides acceptance:** the frozen system as it is, on the random test rows, against the targets above.
+  - **Stress tests, no pass or fail:** `extrap_T_amb`, `extrap_u`, `topology`. The same recipe is fitted on each split's own train rows (`make_splits`); its own validation rows only stop the training and pick the ridge penalty.
+  - **Metrics on all four:** MAE, P99 and max of every output; `P_total` MAPE; chiller MAPE, MAPE above 200 W and WAPE; on/off and 3-class mode accuracy; false-safe on the whole set and in the ±2 K band; 90 % two-sided and 95 % upper coverage; minimum fan power; the energy balance; C4 on the failed rows.
+  - **σ** is 0.0020 K everywhere; the stress splits also show their own validation RMSE beside it.
+  - **One scoring run.** A miss is reported as a miss; the model does not change.
+  - **Known risk:** validation coverage is about 93 %, at the upper edge of the target, so the test rows may land above it. Two-sided coverage above 93 % is reported as a missed target: it means the margin is wider than needed, not that the model is unsafe. Coverage below 87 %, or a false-safe rate above 0.5 %, would be a safety concern. Nothing changes after scoring in either case.
+- **Result on validation rows: every target is met** (`reports/surrogate_checks_final_validation_v1.csv`; `scripts/run_surrogate_checks.py`). No dataset test row was read and nothing was tuned.
+
+  | Quantity | Target | D37 candidate | Final |
+  |---|---|---|---|
+  | `T_j_max` MAE / P99 [K] | ≤ 0.3 / ≤ 1.0 | 0.0013 / 0.0070 | the same, bit for bit |
+  | `P_total_W` MAPE | ≤ 1 % | 0.24 % | 0.0011 % |
+  | Chiller power MAPE, chiller on | ≤ 5 % | 5.77 % (missed) | 0.0025 % |
+  | On/off / 3-class accuracy | ≥ 99 % / — | 99.59 / — | 100 / 100 % |
+  | False-safe, σ 0.0020 K | ≤ 0.5 % | 0 of 4 320 | 0 of 4 320 |
+  | Two-sided 90 % coverage | 87–93 % | — | 92.8 % (hot rows 85.8 %) |
+  | Smallest fan power | ≥ 0 W | −379 W | 0 W |
+
+  - **In-range coverage by load** (validation rows, two-sided 90 % / upper 95 %; from a refit, not in a report CSV): `u` 0.80–0.90 91.6 / 96.0 %, 0.90–0.95 89.2 / 96.3 %, 0.95–1.00 81.7 / 90.1 % (263 rows); largest under-prediction 0.021 K. The training workload (`u` normal, mean 0.9, SD 0.05) runs mostly in this range, and every optimizer choice is re-solved with the solver.
+  - **Other outputs** (MAE / largest): `T_tcs_sup` 0.0022 / 0.030 K, `T_tcs_ret` 0.0024 / 0.032 K, `P_IT_W` 0.68 / 18 W, `W_pump_tcs_W` 0.033 / 1.2 W, `V_tcs_lpm` 0.0011 / 0.012 L/min, `Re_max` 0.015 / 0.24, `W_fan_W` 0.0028 / 0.21 W, `W_chiller_W` 0.028 / 4.0 W, `P_total_W` 0.71 / 18 W. No row left the property table; 47 rows are marked C4, the solver's own count.
+  - **Against the trials:** `P_IT_W` MAE 0.68 W against the owner's 0.5 W and 0.7 W in the planning probe; chiller and `P_total` MAPE 0.0025 and 0.0011 % against 0.002 and 0.001 %. Not tuned.
+  - **Energy balance:** return temperature MAE 0.0022 K, P99 0.010 K, largest 0.032 K (D37: 0.042, 0.20, 1.1 K).
+  - **Monotonicity:** as D36 (only `V_fws_frac`: 1.00 % of sweeps, largest 0.013 K).
+  - **Slopes of `P_total`** against central differences of the solver, 200 rows (`surrogate_slopes_final_v1.csv`): mean absolute error 0.15 W/K for `T_fws_set` (mean solver slope 292), 8.4 W for `s_tcs` (2 479) and 7.0 W for `V_fws_frac` (2 798), per unit of each; the sign matches on every row. **Mode switches are not covered by the 200 slope rows.** A separate check on 58 solver sweeps through a mode switch (25 `T_fws_set`, 25 `V_fws_frac`, 8 `s_tcs`) found `P_total` within 5.1 W. In the `T_fws_set` and `V_fws_frac` sweeps the slope sign matched at every switch and the lowest-power point was the same. It is not a scripted test; Week 4 adds one with the optimizer.
+  - **SHAP** against the solver: `P_total` differs by at most 0.77 W (D37: 287 W), `T_j_max` by 0.0015 K.
+  - **Repeat:** a second fit writes byte-identical checks, slopes and SHAP CSVs. `run_surrogate_mlp.py` still reproduces its D33 CSV.
+- **Validation bands of the stress splits**, information only (`surrogate_bands_final_v1.csv`; `--bands`; `comparison_splits`, so no random-split test row):
+
+  | | `extrap_T_amb` | `extrap_u` | `topology` |
+  |---|---|---|---|
+  | `T_j_max` MAE / largest [K] | 0.0016 / 0.042 | 0.0045 / 0.15 | 0.0021 / 0.080 |
+  | `P_total` MAPE | 0.0013 % | 0.0020 % | 0.0013 % |
+  | 90 % coverage, all / hot rows | 89.6 / 80.6 % | 55.0 / 48.4 % | 84.5 / 65.8 % |
+  | False-safe | 0 of 2 689 | 0 of 2 071 | 0 of 1 889 |
+
+  On the `u` band, the one real extrapolation for `T_j_max`, the constant σ is too small by a wide margin. The deployed system is fitted on the whole `u` range.
+- **Speed** (`surrogate_timing_final_v1.csv`; median per row; one session, in which the solver took 63 ms on one process against 44 ms in the D37 session):
+
+  | Rows per call | D37 candidate | Final |
+  |---|---|---|
+  | 1 | 44.6 ms | 24 ms |
+  | 100 | 0.82 ms | 0.43 ms |
+  | 4 096 | 0.037 ms | **0.147 ms (slower)** |
+
+  Large batches are slower because `dispatch_fws` runs row by row in Python (0.115 ms per row). At 4 096 rows per call the SPEC §10 count of 15.8 million calls takes about 38 min, against about 55 h for the solver on 8 processes.
+- **Why this system.**
+  - **Accuracy:** ridge (D31, MAE 0.39 K) and the monotone GBM (D32, 0.72 K) miss the `T_j_max` target; the hybrids (D33, 0.028–0.20 K) and `mlp_multi` (0.087 K) are many times less accurate than the ensemble (0.0013 K).
+  - **Safety:** no false-safe row on validation rows, the near-limit points or the stress bands.
+  - **Chiller and fan:** learning them added error and unphysical values (5.77 %, −379 W) to quantities that follow from the load by the solver's own code.
+  - **Monotonicity:** only the monotone GBM guarantees it, at the price of the accuracy target. The ensemble's wrong steps are at most 0.013 K.
+  - **Extrapolation:** ridge and MLPs extrapolate where trees cannot (D32: 3.1 K at `u` > 0.9).
+- **Limits.**
+  - `P_total` has kinks where the cooling mode switches, the small step at very low load from D22 remains (−1.3 kW at u = 0, golden rack), and `P_total` has no analytic gradient yet. Week 4 chooses how to take it.
+  - The learned chiller hurdle of SPEC §10 is not used in the final system; D32 stays as its record.
+  - Valid only at the default leakage parameters.
+- **Review:** one pass for leakage and correctness found no path for test rows and no error in the closed form. It found that a row without a prediction (NaN) could still pass the `P_total`, fan and on/off targets. Fixed before the freeze, with a test; `evaluate_predictions` now lets NaN reach the MAPE, which changes no earlier number. No validation row is affected.
+- **Not changed:** the solver, its tolerances, MATLAB, `docs/physics.md`, dataset v1, `config/surrogate.json`, the D31–D37 reports. No model file is saved yet (Day 20).
+

@@ -1,0 +1,11 @@
+{
+  "_comment": "The frozen surrogate (decisions.md D38): the T_j_max margin and the slope check of P_total. Separate from surrogate.json so that the earlier reports keep the content they recorded. z stays in surrogate.json. Status of the values: docs/assumptions.md.",
+  "sigma_K": 0.002,
+  "k": 1.0,
+  "targets": {"T_j_MAE_K": {"max": 0.3}, "T_j_P99_K": {"max": 1.0},
+              "P_total_MAPE": {"max": 0.01}, "chiller_MAPE": {"max": 0.05},
+              "on_off_accuracy": {"min": 0.99}, "false_safe_rate": {"max": 0.005},
+              "coverage_two_sided": {"min": 0.87, "max": 0.93}, "fan_min_W": {"min": 0.0}},
+  "slopes": {"seed": 20261227, "n_rows": 200,
+             "steps": {"T_fws_set": 0.1, "s_tcs": 0.005, "V_fws_frac": 0.005}}
+}
