@@ -1,7 +1,7 @@
 # Model card: dc-coldplate-twin surrogate
 
-> **Final system chosen (D38); not yet scored on test rows.** Every error below is against the
-> Python solver, **not against real hardware**.
+> **Final system (D38), scored once on its test rows (D39): all eight targets pass.** Every error
+> below is against the Python solver, **not against real hardware**.
 
 ## What it is
 
@@ -21,7 +21,7 @@ facility side is computed with the solver's own equations.
 **The fan and chiller accuracy comes from using the solver's own equations.** It says nothing
 about how well those equations match a real chiller or fan.
 
-The design choices are recorded in `docs/decisions.md` (D31–D38).
+The design choices are recorded in `docs/decisions.md` (D31–D39).
 
 ## Intended use
 
@@ -53,39 +53,47 @@ temperature.
 32 768 solver runs, scrambled Sobol sample of the box (dataset v1). The random split is
 70 / 15 / 15 % (train / validation / test). The models are fitted on the train rows only, with no
 refit on train + validation; validation rows stop the training and choose the ridge penalty, so
-validation figures are slightly optimistic. No part of this system has been scored on test rows.
+validation figures are slightly optimistic. The test rows of this system were scored once, from the
+model file committed before the run (D39). The same random-split test rows had already been scored
+for the ridge and boosted-tree baselines (D31, D32); the final system was chosen on validation rows.
 
-## Results (validation rows, 4 914 solved, random split)
+## Results (random split)
+
+Test rows: 4 911 solved. Validation rows: 4 914 solved. One scoring run.
 
 | Quantity | Target | Validation | Test |
 |---|---|---|---|
-| `T_j_max` mean absolute error | ≤ 0.3 K | 0.0013 K | pending |
-| `T_j_max` 99th percentile error | ≤ 1.0 K | 0.0070 K (max 0.021 K) | pending |
-| `P_total_W` mean relative error | ≤ 1 % | 0.0011 % | pending |
-| Chiller power mean relative error, chiller on | ≤ 5 % | 0.0025 % | pending |
-| Chiller on/off accuracy | ≥ 99 % | 100 % | pending |
-| False-safe rate | ≤ 0.5 % | 0 of 4 320 rows predicted safe | pending |
-| 90 % interval coverage | 87 – 93 % | 92.8 % (hot rows 85.8 %) | pending |
-| Fan power | never below 0 W | minimum 0 W | pending |
+| `T_j_max` mean absolute error | ≤ 0.3 K | 0.0013 K | 0.0014 K |
+| `T_j_max` 99th percentile error | ≤ 1.0 K | 0.0070 K (max 0.021 K) | 0.0077 K (max 0.062 K) |
+| `P_total_W` mean relative error | ≤ 1 % | 0.0011 % | 0.0011 % |
+| Chiller power mean relative error, chiller on | ≤ 5 % | 0.0025 % | 0.0014 % |
+| Chiller on/off accuracy | ≥ 99 % | 100 % | 100 % |
+| False-safe rate | ≤ 0.5 % | 0 of 4 320 rows predicted safe | 0 of 4 315 |
+| 90 % interval coverage | 87 – 93 % | 92.8 % (hot rows 85.8 %) | 92.2 % (hot rows 84.0 %) |
+| Fan power | never below 0 W | minimum 0 W | minimum 0 W |
 
-A row is **false-safe** if the model calls it safe (`T_j_max` + 1.645·σ ≤ 90 °C) although it is not.
+**All eight targets pass.** A row is **false-safe** if the model calls it safe (`T_j_max` + 1.645·σ
+≤ 90 °C) although it is not.
 
-Other errors on the same rows:
+Other errors on the test rows:
 
 | Output | Mean absolute | 99th percentile | Largest |
 |---|---|---|---|
-| Supply temperature `T_tcs_sup` [K] | 0.0022 | 0.010 | 0.030 |
-| Return temperature `T_tcs_ret` [K] | 0.0024 | 0.011 | 0.032 |
-| IT power [W] | 0.68 | 3.5 | 18 |
-| TCS pump power [W] | 0.033 | 0.15 | 1.2 |
-| TCS flow [L/min] | 0.0011 | 0.0052 | 0.012 |
-| Largest Reynolds number `Re_max` | 0.015 | 0.069 | 0.24 |
-| Fan power [W] | 0.0028 | 0.050 | 0.21 |
-| Chiller power [W] | 0.028 | 0.36 | 4.0 |
-| Total power [W] | 0.71 | 3.7 | 18 |
+| Supply temperature `T_tcs_sup` [K] | 0.0023 | 0.011 | 0.047 |
+| Return temperature `T_tcs_ret` [K] | 0.0025 | 0.012 | 0.058 |
+| IT power [W] | 0.69 | 3.9 | 57 |
+| TCS pump power [W] | 0.033 | 0.16 | 0.52 |
+| TCS flow [L/min] | 0.0012 | 0.0059 | 0.019 |
+| Largest Reynolds number `Re_max` | 0.015 | 0.074 | 0.90 |
+| Fan power [W] | 0.0029 | 0.045 | 0.52 |
+| Chiller power [W] | 0.025 | 0.35 | 1.7 |
+| Total power [W] | 0.72 | 4.0 | 57 |
 
-The cooling mode (free, partial, chiller) is right on every row. The 47 rows marked
-`C4_infeasible` are as many as the solver's own C4 count.
+The cooling mode (free, partial, chiller) is right on every test row. 64 test rows are marked
+`C4_infeasible`. The largest errors are bigger than on the validation rows
+(`reports/surrogate_checks_final_validation_v1.csv`); the means and 99th percentiles are close.
+
+![Parity on the test rows](reports/figures/surrogate_parity_final.png)
 
 ### Slopes of total power
 
@@ -112,10 +120,18 @@ alternative fitted on validation rows.
 - On validation rows the two-sided 90 % interval covers 92.8 % of all rows, 91.8 % of the 220 rows
   within 2 K of the limit and 85.8 % of the 873 rows above 85 °C. The upper bound, the side the
   safety rule uses, covers 96.6 %, 95.0 % and 93.2 %.
-- Coverage falls at high load, inside the fitted range (two-sided / upper bound): `u` 0.80 – 0.90
-  91.6 / 96.0 %, 0.90 – 0.95 89.2 / 96.3 %, 0.95 – 1.00 81.7 / 90.1 % (263 rows). The largest
-  under-prediction of `T_j_max` is 0.021 K. The training workload runs mostly in this range, and
-  every optimizer choice is re-solved with the solver.
+- Coverage falls at high load, inside the fitted range (two-sided / upper bound):
+
+  | `u` | Validation rows | Test rows |
+  |---|---|---|
+  | 0.80 – 0.90 | 91.6 / 96.0 % | 89.4 / 95.1 % |
+  | 0.90 – 0.95 | 89.2 / 96.3 % | 85.5 / 94.7 % |
+  | 0.95 – 1.00 | 81.7 / 90.1 % (263 rows) | 80.7 / 92.0 % (264 rows) |
+
+  These are not in a report CSV: validation comes from a refit, test from the saved predictions of
+  the scoring run. The largest under-prediction of `T_j_max` is 0.021 K on validation rows and
+  0.042 K on test rows (a row at 126 °C; within 2 K of the limit it is 0.0065 K). The training
+  workload runs mostly in this range, and every optimizer choice is re-solved with the solver.
 - On 2 479 new solver points within 2 K of the 90 °C limit (σ unrounded, 0.00202 K) the 90 %
   interval covers 91.2 % and the upper bound 95.6 % (94.8 – 96.4 %). No false-safe point in 1 308
   predicted safe (95 % upper limit of the rate 0.23 %).
@@ -124,26 +140,36 @@ alternative fitted on validation rows.
   very narrow margin.
 - **The constant σ does not follow the model into less familiar inputs** (stress splits below).
 
+- On the test rows the two-sided 90 % interval covers 92.2 % of all rows, 91.3 % of the 208 rows
+  within 2 K of the limit and 84.0 % of the 898 rows above 85 °C; the upper bound covers 96.5 %,
+  95.7 % and 92.9 %.
+
 The intervals cover the surrogate's error only, not the solver's or real hardware's.
 
 ## Behaviour outside the fitted range
 
-The same recipe fitted on each stress split's train rows, scored on its validation band (σ kept at
-0.0020 K). These are stress tests; the system itself is fitted on the whole box.
+The same recipe fitted on each stress split's train rows and scored on that split's test rows (σ kept
+at 0.0020 K). These are stress tests without pass or fail; the system itself is fitted on the whole box.
 
-| | `T_amb` 29 – 35 °C | `u` 0.8 – 0.9 | one GPU in series only |
+| | `T_amb` ≥ 35 °C | `u` > 0.9 | two GPUs in series |
 |---|---|---|---|
-| `T_j_max` MAE / max [K] | 0.0016 / 0.042 | 0.0045 / 0.15 | 0.0021 / 0.080 |
-| `P_total_W` largest error [W] | 48 | 116 | 58 |
-| Cooling mode right | 100 % | 100 % | 100 % |
-| 90 % interval coverage, all / hot rows | 89.6 / 80.6 % | **55.0 / 48.4 %** | **84.5 / 65.8 %** |
-| Upper 95 % bound coverage, all / hot rows | 95.1 / 92.2 % | **83.5 / 78.6 %** | 93.1 / 85.8 % |
-| False-safe | 0 of 2 689 | 0 of 2 071 | 0 of 1 889 |
+| Fitted on | `T_amb` below 29 °C | `u` up to 0.8 | one GPU in series only |
+| `T_j_max` MAE / max [K] | 0.0014 / 0.038 | 0.0115 / 0.40 | **1.38 / 9.1** |
+| `P_total_W` mean relative / largest error | 0.0009 % / 13 W | 0.0055 % / 424 W | 1.63 % / 4.0 kW |
+| Cooling mode right | 100 % | 100 % | 99.7 % |
+| 90 % interval coverage, all / hot rows | 91.9 / 84.1 % | **27.5 / 24.7 %** | **0.18 / 0.09 %** |
+| Upper 95 % bound coverage, all / hot rows | 96.2 / 92.1 % | **63.0 / 56.7 %** | **42.4 / 46.4 %** |
+| False-safe | 0 of 5 262 | 0 of 1 772 | **262 of 14 178** |
 
-The only band that is a real extrapolation for the inputs `T_j_max` depends on is `u` 0.8 – 0.9
-with models fitted on `u` ≤ 0.8: there the constant σ is too small by a wide margin, although no
-row was false-safe. The last column trains and scores on one GPU in series only; how the system
-behaves with two after training on one is not evaluated until the test rows are scored.
+`T_j_max` does not use `T_amb`, so the first column is not an extrapolation for it. The other two are:
+
+- **`u` above the fitted range:** the errors stay below 0.4 K, but the constant σ is far too small,
+  although no row was false-safe.
+- **A topology never fitted:** a model fitted on one GPU in series only is wrong by up to 9 K with two,
+  and calls 1.8 % of the rows it predicts safe wrongly (162 of 423 within 2 K of the limit). Its own
+  validation error does not warn of this. The committed model is fitted on both topologies.
+
+The validation bands of the same splits are in `reports/surrogate_bands_final_v1.csv`.
 
 ## Physics checks
 
@@ -210,14 +236,30 @@ dispatch row by row in Python, about 0.12 ms per row.
 - **Valid only at the default leakage parameters** (β = 0.012 K⁻¹, f_leak = 0.15, T_ref = 85 °C).
   Thermal runaway is possible at β = 0.03, which the surrogate cannot represent.
 - **No guaranteed monotonicity** of `T_j_max` (see above). An optimizer can exploit it.
+- **No extrapolation.** Outside the box, or for a topology or load range it was not fitted on, the
+  error and σ can both be badly wrong (see the stress tests).
 - **`P_total` has kinks** where the cooling mode switches, and the small downward step of the
   solver's dispatch at very low load remains (D22: −1.3 kW at zero load for the golden rack).
 - **`P_total` has no analytic gradient yet.** How the optimizer takes it is a Week 4 choice.
 - **A row whose facility water would leave the 0–80 °C property table** gets no fan, chiller or
-  total power and is marked `C4_infeasible`. No validation row does.
+  total power and is marked `C4_infeasible`. No validation or test row does.
 - **The physics model's own bias is not covered.** Two known upward biases of the solver add about
   +10 K to `T_j_max` at the golden case (about +4 K of it from the spreading formula E7); see the
   README's limitations.
+
+## Load the model
+
+```python
+from dcct.surrogate.checks import predict_candidate
+from dcct.surrogate.models import load_model
+
+model = load_model("models/surrogate_final_v1.joblib")
+pred = predict_candidate(model, inputs)  # DataFrame with the eight input columns above
+```
+
+Needs `pip install -e ".[torch]"` with scikit-learn 1.9.1 and torch 2.16.0; `load_model` refuses other
+versions and a file that does not match the SHA-256 in `surrogate_final_v1.json`. A joblib file runs
+code when loaded, so load only the file from this repository.
 
 ## Reproduce
 
@@ -226,9 +268,12 @@ pip install -e ".[dev,ml]"
 python scripts/run_surrogate_checks.py          # needs the dataset; about 14 min
 python scripts/run_surrogate_checks.py --bands  # the stress splits
 python scripts/run_surrogate_uq.py --no-amb     # uncertainty and the D36 rules; about 10 min
+python scripts/run_surrogate_test.py            # the test scoring on validation rows; about 11 min
 ```
 
-Tables: `reports/surrogate_checks_final_validation_v1.csv`, `surrogate_slopes_final_v1.csv`,
+The test rows are not scored again: `--score-test` refuses once its results exist.
+
+Tables: `reports/surrogate_test_final_v1.csv`, `surrogate_checks_final_validation_v1.csv`, `surrogate_slopes_final_v1.csv`,
 `surrogate_bands_final_v1.csv`, `surrogate_shap_final_v1.csv`, `surrogate_timing_final_v1.csv`,
 and for the uncertainty study `reports/surrogate_uq_no_amb_*_v1.csv`.
 

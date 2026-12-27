@@ -1065,3 +1065,46 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
 - **A second run** is refused once the results file exists; repeating it means checking out the model commit.
 - **Trial before the run** (owner): on 8,192 new solver points, no dataset test row, the scoring code ran without a crash. The topology stress model, trained on 1 GPU in series only, gave `T_j_max` MAE 1.45 K and 69 false-safe of 3,574, so a poor topology result is expected. It is a limitation test, not the final model.
 - **D38 code touched, no number changed:** `score` takes predictions; the script shares `split_rows` and `acceptance_values`; `energy_residual` gives NaN outside the property table instead of stopping the run.
+- **Results** (added after the run, 2026-12-27; `reports/surrogate_test_final_v1.csv`, `reports/figures/surrogate_parity_final.png`). Scoring code `a3812c2`; model file `431d896`, saved from `a3812c2`; one run from `431d896` with a clean tree. No crash and no second run. Nothing was tuned afterwards.
+- **Acceptance, random split (4 911 solved test rows): all eight targets pass.**
+
+  | Quantity | Target | Validation | Test | |
+  |---|---|---|---|---|
+  | `T_j_max` MAE [K] | ≤ 0.3 | 0.0013 | 0.0014 | pass |
+  | `T_j_max` P99 [K] | ≤ 1.0 | 0.0070 | 0.0077 | pass |
+  | `P_total_W` MAPE | ≤ 1 % | 0.0011 % | 0.0011 % | pass |
+  | Chiller power MAPE, chiller on | ≤ 5 % | 0.0025 % | 0.0014 % | pass |
+  | Chiller on/off accuracy | ≥ 99 % | 100 % | 100 % | pass |
+  | False-safe rate | ≤ 0.5 % | 0 of 4 320 | 0 of 4 315 | pass |
+  | Two-sided 90 % coverage | 87–93 % | 92.8 % | 92.2 % | pass |
+  | Smallest fan power | ≥ 0 W | 0 W | 0 W | pass |
+
+  - The D38 known risk (coverage above 93 %) did not occur. Rows above 85 °C: two-sided 84.0 %, upper bound 92.9 %.
+  - The largest errors are bigger than on validation rows: `T_j_max` 0.062 K (validation 0.021), `P_total_W` 57 W (18), `P_IT_W` 57 W (18). Means and 99th percentiles are close.
+- **Stress splits, test rows, no pass or fail.**
+
+  | | `T_amb` ≥ 35 °C | `u` > 0.9 | two GPUs in series |
+  |---|---|---|---|
+  | Solved rows | 5 956 | 3 631 | 16 370 |
+  | `T_j_max` MAE / largest [K] | 0.0014 / 0.038 | 0.0115 / 0.40 | 1.38 / 9.1 |
+  | `P_total_W` MAPE | 0.0009 % | 0.0055 % | 1.63 % |
+  | 90 % coverage, all / hot rows | 91.9 / 84.1 % | 27.5 / 24.7 % | 0.18 / 0.09 % |
+  | Upper 95 % coverage, all / hot rows | 96.2 / 92.1 % | 63.0 / 56.7 % | 42.4 / 46.4 % |
+  | False-safe, whole set | 0 of 5 262 | 0 of 1 772 | 262 of 14 178 (1.8 %) |
+  | False-safe, ±2 K band | 0 of 154 | 0 of 218 | 162 of 423 (38 %) |
+  | Own validation RMSE of `T_j_max` [K] | 0.0024 | 0.0070 | 0.0036 |
+
+  - **Topology:** a model fitted on one GPU in series only does not carry over to two, as the trial showed, and its own validation RMSE does not warn of it. The committed model is fitted on both.
+  - **`u` > 0.9:** errors stay small, but the constant σ is far too small there.
+- **Earlier models on the same test rows**, `T_j_max` MAE [K] (`surrogate_metrics_v1.csv`, `surrogate_gbm_test_v1.csv`):
+
+  | | random | `T_amb` | `u` | topology |
+  |---|---|---|---|---|
+  | ridge (D31) | 0.39 | 0.39 | 0.63 | 1.77 |
+  | monotone GBM (D32) | 0.72 | 0.69 | 3.10 | 2.75 |
+  | final (D38) | 0.0014 | 0.0014 | 0.0115 | 1.38 |
+
+  - Not like for like: ridge and the monotone GBM were refit on train + validation (D31, D32), while the final system is fitted on train rows only (D38; its validation rows only stop the training and choose the ridge penalty). On the `T_amb` and `u` stress splits the validation rows lie next to the test range, so the earlier models saw data closer to it. On the topology split they have one GPU in series, like train, so there the earlier models only had more rows.
+
+- **The random test rows were not untouched:** D31 and D32 had already scored them for the baselines. The final system was chosen on validation rows (D33–D38).
+- **Slow tests** (`pytest -m slow`, run once on 2026-12-27, code as at `431d896`): 12 passed, 0 failed, none not run, in 560 s. They include the MATLAB-backend dataset check (MATLAB Engine) and the three weather downloads (network). The default suite, with these documents in place: 1095 passed.
