@@ -1,12 +1,15 @@
 """Surrogate models: ridge on 2nd-order polynomial features, the closed-form FWS pump power and
 model files (SPEC §10; decisions.md D31).
 
-A saved model is a joblib file plus a JSON sidecar with the versions that wrote it. joblib files
-only load in the scikit-learn version that wrote them (and run arbitrary code on load), so
-``load_model`` checks the sidecar first and refuses a different version. The Week 4 app must run
-the version recorded there and load only models from this repository.
+A saved model is a joblib file plus a JSON sidecar with the versions that wrote it and the file's
+SHA-256. joblib files only load in the library versions that wrote them (and run arbitrary code on
+load), so ``load_model`` checks the sidecar first and refuses a different scikit-learn or torch
+version or a changed file. The Week 4 app must run the versions recorded there and load only models
+from this repository: the hash shows that the file is the one saved, not that it is safe.
 """
 
+import hashlib
+import io
 import json
 import platform
 from importlib.metadata import version as package_version
@@ -15,7 +18,6 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
-import sklearn
 from sklearn.linear_model import Ridge
 from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import PolynomialFeatures, StandardScaler
@@ -30,6 +32,7 @@ from dcct.surrogate.features import FEATURE_COLUMNS, build_features
 
 POLY_DEGREE = 2  # SPEC §10 baseline 1: ridge on 2nd-order polynomial features
 SIDECAR_PACKAGES = ("scikit-learn", "numpy", "scipy", "pandas", "joblib")
+LOAD_CHECKED = ("scikit-learn", "torch")  # another version of these refuses to load (D39)
 PARTS_OF_P_TOTAL = ("P_IT_W", "W_pump_tcs_W", "W_pump_fws_W", "W_fan_W", "W_chiller_W")
 
 
@@ -190,37 +193,62 @@ def predict_all(model: RidgeSurrogate, inputs: pd.DataFrame, cfg: dict) -> pd.Da
     return pred
 
 
-def save_model(model: RidgeSurrogate, path: Path, meta: dict) -> None:
-    """Write ``path`` (joblib) and ``path.with_suffix(".json")`` with versions and ``meta``.
+def save_model(model, path: Path, meta: dict) -> None:
+    """Write ``path`` (joblib) and ``path.with_suffix(".json")`` with versions, hash and ``meta``.
 
     Args:
-        model: fitted model.
+        model: fitted ``RidgeSurrogate``, or the final system (``dcct.surrogate.checks``).
         path: model file, e.g. ``ridge.joblib`` [-].
         meta: JSON-serialisable provenance (dataset, split, σ̂, config hashes); the keys
-            ``versions``, ``features``, ``targets`` and ``alphas`` are set here.
+            ``versions`` and ``model_sha256`` are set here, and for a ``RidgeSurrogate`` also
+            ``features``, ``targets`` and ``alphas``. The final system adds the torch version.
     """
     path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, path)
-    versions = ({p: package_version(p) for p in SIDECAR_PACKAGES}
+    ridge = isinstance(model, RidgeSurrogate)
+    packages = SIDECAR_PACKAGES if ridge else (*SIDECAR_PACKAGES, "torch")
+    versions = ({p: package_version(p) for p in packages}
                 | {"python": platform.python_version()})
-    sidecar = meta | {"versions": versions, "features": list(model.feature_columns),
-                      "targets": list(model.targets), "alphas": model.alphas}
+    sidecar = meta | {"versions": versions,
+                      "model_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+    if ridge:
+        sidecar |= {"features": list(model.feature_columns), "targets": list(model.targets),
+                    "alphas": model.alphas}
     path.with_suffix(".json").write_text(json.dumps(sidecar, indent=2, allow_nan=False) + "\n")
 
 
-def load_model(path: Path) -> RidgeSurrogate:
+def load_model(path: Path):
     """Load a model saved by ``save_model``; only from a trusted source (joblib runs code).
+
+    Every check is made before the file is unpickled. Versions are compared without the build tag
+    (torch ``2.16.0+cpu`` is ``2.16.0``). A sidecar without ``model_sha256`` (D31) is not checked
+    for a changed file. Config hashes in the sidecar are information only here: a saved model
+    predicts from the config stored inside it. ``run_surrogate_test.py --score-test`` does refuse
+    changed settings.
 
     Args:
         path: model file [-].
 
+    Returns:
+        The saved model.
+
     Raises:
-        FileNotFoundError: the sidecar is missing.
-        RuntimeError: the installed scikit-learn differs from the version in the sidecar.
+        FileNotFoundError: the model file or its sidecar is missing.
+        RuntimeError: another scikit-learn or torch version than the sidecar records, or a file
+            whose SHA-256 differs from the recorded one.
     """
     path = Path(path)
-    saved = json.loads(path.with_suffix(".json").read_text())["versions"]["scikit-learn"]
-    if saved != sklearn.__version__:
-        raise RuntimeError(f"load_model: {path.name} was saved with scikit-learn {saved}, "
-                           f"installed is {sklearn.__version__}; install {saved} or refit")
-    return joblib.load(path)
+    sidecar = json.loads(path.with_suffix(".json").read_text())
+    for package in LOAD_CHECKED:
+        if package not in sidecar["versions"]:
+            continue
+        saved = sidecar["versions"][package].split("+")[0]
+        installed = package_version(package).split("+")[0]
+        if saved != installed:
+            raise RuntimeError(f"load_model: {path.name} was saved with {package} {saved}, "
+                               f"installed is {installed}; install {saved} or refit")
+    data = path.read_bytes()
+    if sidecar.get("model_sha256", digest := hashlib.sha256(data).hexdigest()) != digest:
+        raise RuntimeError(f"load_model: {path.name} does not match the SHA-256 in its sidecar")
+    return joblib.load(io.BytesIO(data))

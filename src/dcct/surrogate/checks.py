@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 
 from dcct.physics.hydraulics import lpm_to_m3s
-from dcct.physics.props import enthalpy, enthalpy_inv, props
+from dcct.physics.props import PropertyRangeError, enthalpy, enthalpy_inv, props
 from dcct.surrogate.evaluate import OUT_OF_RANGE_STATUS
 from dcct.surrogate.features import INPUT_COLUMNS
 from dcct.surrogate.models import PARTS_OF_P_TOTAL, fws_side_W, tcs_heat_W, w_pump_fws_W
@@ -126,18 +126,20 @@ def energy_residual(pred: pd.DataFrame, cfg: dict) -> pd.DataFrame:
 
     Returns:
         DataFrame, same index: ``residual_K`` = T_tcs_ret minus the return temperature the other
-        three imply [K]; ``residual_share`` = (ṁ·Δh − P_IT)/P_IT [-].
-
-    Raises:
-        PropertyRangeError: a temperature outside the property table.
+        three imply [K]; ``residual_share`` = (ṁ·Δh − P_IT)/P_IT [-]. Both are NaN on a row
+        with a temperature outside the property table.
     """
     fluid = cfg["hydraulics"]["tcs_fluid"]
     rows = []
     for row in pred[["T_tcs_sup", "T_tcs_ret", "V_tcs_lpm", "P_IT_W"]].itertuples(index=False):
-        m_kgs = props(fluid, row.T_tcs_sup)["rho"] * lpm_to_m3s(row.V_tcs_lpm)
-        h_sup = enthalpy(fluid, row.T_tcs_sup)
-        implied_C = enthalpy_inv(fluid, h_sup + row.P_IT_W / m_kgs)
-        carried_W = m_kgs * (enthalpy(fluid, row.T_tcs_ret) - h_sup)
+        try:
+            m_kgs = props(fluid, row.T_tcs_sup)["rho"] * lpm_to_m3s(row.V_tcs_lpm)
+            h_sup = enthalpy(fluid, row.T_tcs_sup)
+            implied_C = enthalpy_inv(fluid, h_sup + row.P_IT_W / m_kgs)
+            carried_W = m_kgs * (enthalpy(fluid, row.T_tcs_ret) - h_sup)
+        except PropertyRangeError:
+            rows.append((np.nan, np.nan))
+            continue
         rows.append((row.T_tcs_ret - implied_C, (carried_W - row.P_IT_W) / row.P_IT_W))
     return pd.DataFrame(rows, columns=["residual_K", "residual_share"], index=pred.index)
 

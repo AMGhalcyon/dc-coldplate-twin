@@ -168,25 +168,56 @@ def unpredicted_rows(pred: pd.DataFrame, pred_all: pd.DataFrame) -> pd.DataFrame
         "n_C4_infeasible": pred_all["C4_infeasible"].sum()})
 
 
-def score(model, scored: pd.DataFrame, sigma_K: float, cfg: dict, scfg: dict):
-    """Predictions and metrics of one set of rows (failed solves too: C4 is checked on them).
+def score(scored: pd.DataFrame, pred_all: pd.DataFrame, sigma_K: float, cfg: dict, scfg: dict):
+    """Metrics of the predictions of one set of rows (failed solves too: C4 is checked on them).
 
     Args:
-        model: ``fit_candidate`` result.
         scored: stored-dataset rows [-].
+        pred_all: ``predict_candidate`` of every one of those rows.
         sigma_K: margin used in the C1 rule [K].
         cfg: full config.
         scfg: ``config/surrogate.json``.
 
     Returns:
-        (solver rows that solved, their predictions, ``evaluate_predictions`` of every row,
-        predictions of every row).
+        (solver rows that solved, their predictions, ``evaluate_predictions`` of every row).
     """
-    pred_all = predict_candidate(model, scored)
     truth = scored[scored.status == "ok"]
     report = evaluate_predictions(scored, pred_all.drop(columns=NOT_A_QUANTITY), sigma_K, cfg,
                                   scfg)
-    return truth, pred_all.loc[truth.index], report, pred_all
+    return truth, pred_all.loc[truth.index], report
+
+
+def split_rows(truth: pd.DataFrame, pred: pd.DataFrame, pred_all: pd.DataFrame, sigma_K: float,
+               own_sigma_K: float, cfg: dict, scfg: dict) -> list[pd.DataFrame]:
+    """What a split reports beside ``evaluate_predictions`` (D38).
+
+    Margin coverage, the split's own validation RMSE ``own_sigma_K`` [K] beside the constant
+    ``sigma_K`` [K], mode accuracy, the smallest fan power [W] and the rows left unpredicted.
+    """
+    t, p = truth["T_j_max"].to_numpy(float), pred["T_j_max"].to_numpy()
+    return [long_rows("final", "margin", margin_values(t, p, sigma_K, cfg, scfg)),
+            long_rows("final", "T_j_max", {"own_sigma_K": own_sigma_K}),
+            long_rows("final", "mode", mode_scores(truth["mode"].to_numpy(),
+                                                   pred["mode"].to_numpy())),
+            long_rows("final", "W_fan_W", {"min_W": pred["W_fan_W"].min(skipna=False)}),
+            unpredicted_rows(pred, pred_all)]
+
+
+def acceptance_values(table: pd.DataFrame, pred: pd.DataFrame) -> dict[str, float]:
+    """The value of every SPEC §10 target, from long rows with report, margin and mode (D38).
+
+    Args:
+        table: ``long_rows`` of ``evaluate_predictions``, ``margin`` and ``mode`` of one split.
+        pred: predictions of the solved rows, for the smallest fan power [W].
+    """
+    value = table.set_index(["quantity", "metric"]).value
+    return {"T_j_MAE_K": value["T_j_max", "MAE"], "T_j_P99_K": value["T_j_max", "P99"],
+            "P_total_MAPE": value["P_total_W", "MAPE"],
+            "chiller_MAPE": value["W_chiller_W", "MAPE_positive"],
+            "on_off_accuracy": value["mode", "accuracy_on_off"],
+            "false_safe_rate": value["C1", "rate_of_pred_safe"],
+            "coverage_two_sided": value["margin", "two_sided_all"],
+            "fan_min_W": pred["W_fan_W"].min(skipna=False)}
 
 
 def worst_rows(truth: pd.DataFrame, pred: pd.DataFrame) -> list[pd.DataFrame]:
@@ -205,7 +236,8 @@ def checks_stage(model, df, split, cfg, scfg, final, bounds, path, figure) -> No
     """Validation-row metrics, acceptance and physics checks; write the CSV and figure."""
     sigma_final_K = final["k"] * final["sigma_K"]
     scored = df.iloc[split["val"]]
-    truth, pred, report, pred_all = score(model, scored, sigma_final_K, cfg, scfg)
+    pred_all = predict_candidate(model, scored)
+    truth, pred, report = score(scored, pred_all, sigma_final_K, cfg, scfg)
     t = truth["T_j_max"].to_numpy(float)
     residual_K = pred["T_j_max"].to_numpy() - t
     note = f"constant sigma {sigma_final_K:g} K (D38)"
@@ -218,15 +250,7 @@ def checks_stage(model, df, split, cfg, scfg, final, bounds, path, figure) -> No
     frames.append(unpredicted_rows(pred, pred_all))
     frames += worst_rows(truth, pred)
 
-    value = report.set_index(["quantity", "metric"]).value
-    frames.append(acceptance_rows({
-        "T_j_MAE_K": value["T_j_max", "MAE"], "T_j_P99_K": value["T_j_max", "P99"],
-        "P_total_MAPE": value["P_total_W", "MAPE"],
-        "chiller_MAPE": value["W_chiller_W", "MAPE_positive"],
-        "on_off_accuracy": accuracy["accuracy_on_off"],
-        "false_safe_rate": value["C1", "rate_of_pred_safe"],
-        "coverage_two_sided": margin["two_sided_all"],
-        "fan_min_W": pred["W_fan_W"].min(skipna=False)}, final["targets"]))
+    frames.append(acceptance_rows(acceptance_values(pd.concat(frames), pred), final["targets"]))
 
     sweeps = monotonicity_sweeps(lambda x: ensemble_predict(model.members, x)[0], bounds,
                                  seed=scfg["seed"], **scfg["sweeps"])
@@ -331,15 +355,11 @@ def bands_stage(df, cfg, scfg, final, path) -> None:
     frames = []
     for name in STRESS_SPLITS:
         model = fit_candidate(features, df, splits[name], cfg, scfg, n_jobs=-1)
-        truth, pred, report, pred_all = score(model, df.iloc[splits[name]["val"]], sigma_K,
-                                              cfg, scfg)
-        t, p = truth["T_j_max"].to_numpy(float), pred["T_j_max"].to_numpy()
-        extra = [long_rows("final", "margin", margin_values(t, p, sigma_K, cfg, scfg)),
-                 long_rows("final", "T_j_max", {"own_sigma_K": _rmse(pd.Series(p - t))}),
-                 long_rows("final", "mode", mode_scores(truth["mode"].to_numpy(),
-                                                        pred["mode"].to_numpy())),
-                 long_rows("final", "W_fan_W", {"min_W": pred["W_fan_W"].min(skipna=False)}),
-                 unpredicted_rows(pred, pred_all)]
+        scored = df.iloc[splits[name]["val"]]
+        pred_all = predict_candidate(model, scored)
+        truth, pred, report = score(scored, pred_all, sigma_K, cfg, scfg)
+        own_sigma_K = _rmse(pred["T_j_max"] - truth["T_j_max"])
+        extra = split_rows(truth, pred, pred_all, sigma_K, own_sigma_K, cfg, scfg)
         frames.append(pd.concat([report, *extra]).assign(split=name))
         print(f"{name}: done", flush=True)
     table = pd.concat(frames, ignore_index=True)[["split", "quantity", "metric", "value"]]
