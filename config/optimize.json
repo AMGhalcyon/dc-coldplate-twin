@@ -1,0 +1,10 @@
+{
+  "_comment": "Operational optimizer (SPEC 11.1; decisions.md D40). The box of the decision variables is read from sampling_bounds.json, the first z from surrogate.json and the T_j_max sigma from surrogate_final.json. sigma below: validation RMSE of the committed model on the random split's validation rows (4914 solved rows; no test row), reproduced by scripts/run_optimizer.py --sigmas. Status of every value: docs/assumptions.md.",
+  "grid": {"T_fws_set": 30, "s_tcs": 20, "V_fws_frac": 10},
+  "slsqp": {"step": 0.0001, "max_iter": 20, "ftol": 1e-7, "inside": 1e-4},
+  "z_step": 0.5,
+  "max_z_steps": 6,
+  "sigma": {"T_tcs_sup": 0.0031, "T_tcs_ret": 0.0033, "V_tcs_lpm": 0.0016, "Re_max": 0.022},
+  "vopt": {"seed": 20261228, "gap_max": 0.01},
+  "timing": {"seed": 20261229, "hours_per_cell": 8, "workers": 8}
+}

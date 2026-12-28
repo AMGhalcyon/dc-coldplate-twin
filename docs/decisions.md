@@ -1108,3 +1108,45 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
 
 - **The random test rows were not untouched:** D31 and D32 had already scored them for the baselines. The final system was chosen on validation rows (D33–D38).
 - **Slow tests** (`pytest -m slow`, run once on 2026-12-27, code as at `431d896`): 12 passed, 0 failed, none not run, in 560 s. They include the MATLAB-backend dataset check (MATLAB Engine) and the three weather downloads (network). The default suite, with these documents in place: 1095 passed.
+
+## D40 — Day 21: operational optimizer, solver check and V-OPT
+- **Date:** 2026-12-28 (owner decided the search method, the margins and eight rules for the optimized hours; drafted with AI assistance). Written before any V-OPT run.
+- **Scope:** spec Day 22 (SPEC §11.1); the day count here runs one ahead. New: `dcct.optimize.operational` and `.verify`, `scripts/run_optimizer.py`, `config/optimize.json`. Not changed: the solver, the surrogate and its model file, MATLAB, `docs/physics.md`.
+- **Two changes to SPEC §11.1** (owner).
+  - **Search:** a 30 × 20 × 10 grid on the surrogate, then one SLSQP run from its best feasible point, instead of Optuna (150 trials) plus SLSQP from 5 starts. SLSQP takes its gradients as forward differences of the whole surrogate, not from the MLPs, because P_total also goes through the solver's fan and chiller equations.
+  - **Margins:** z·σ on C1, C2, C4, C5 and C6, not only C1.
+- **Trials behind the search** (surrogate in memory, nothing saved; only runs that finished):
+
+  | Trial | Result |
+  |---|---|
+  | Optuna, 150 trials, 2 seeds, 4 conditions | 1 W to 1.1 kW worse than a grid search with local refinement |
+  | Grid + capped SLSQP, 8 conditions | Within 0.1 W of the best of 4 random SLSQP starts on all 8; 2 to 266 W better than the grid alone |
+  | Solver check of 60 choices (local refinement, C1 margin only) | 2 rejected, both on C1 by less than 0.001 K, one also on C5 |
+
+  An earlier run of the second trial timed out (exit code 124); its numbers are not used, and the row above is the repeat. These trials used a difference step of 1e-3.
+- **Search rules** (owner). SLSQP is capped at 20 iterations. Its end point is taken only if it meets every margin and needs less power than the best grid point; otherwise the grid point is kept. It aims 1e-4 inside each limit (K, m/s or share), because a trial overshot active limits by up to 2e-5.
+- **Difference step** (owner, 2026-12-28, before any V-OPT run): 1e-4 of the range, changed from 1e-3.
+  - Owner's trial on 288 surrogate conditions, none from V-OPT (not re-run here): 1e-3 ended more than 10 W above the best of 1e-3, 1e-4 and 1e-5 in 8 cases (largest 182 W); 1e-4 was within 2 W of the best in all.
+  - One case reproduced (u = 1.0, T_amb 45 °C, room 24 °C and 45 % RH, W40, z = 1.645): at 1e-3 the grid point is kept (138 275 W); 1e-4 and 1e-5 both reach 138 093 W. The solver rejects that setting on C1 by 0.0003 K, so `verified_optimum` raises z once, to 2.145, and verifies a setting at 138 089 W (solver).
+- **Margins.** z starts at 1.645. σ: C1 keeps the frozen 0.0020 K (D38); `T_tcs_sup` 0.0031 K (C2), `T_tcs_ret` 0.0033 K (C4), `V_tcs_lpm` 0.0016 L/min (C5) and `Re_max` 0.022 (C6) are the committed model's validation RMSE on the random split (4 914 rows, no test row). C3 and the pump part of C7 are the box of the decision variables; the fan stays in its range by the solver's own dispatch.
+- **Room humidity** enters as the dew point `T_dew_C`, not as RH_room: without humidity control RH_room can exceed 1 (D28). The solver check recomputes C2 from it.
+- **Solver check** (owner). Every chosen setting is re-solved and checked on C1–C7, in every policy C hour too, not only SPEC §12's 5 % audit. Annual energies will come from the solver results, and the audit becomes a report of surrogate-minus-solver differences over all hours.
+- **Rejection** (owner). A broken limit or a failed solve is logged with its excess and z; then z rises by 0.5 and the search runs again, at most 6 times (z = 4.645).
+
+  | Status | Meaning | Counts as |
+  |---|---|---|
+  | `verified` | the solver accepts the setting | clean |
+  | `not_verified` | still rejected after the last step, or no feasible grid point at a higher z | violation hour |
+  | `infeasible` | no feasible grid point at z = 1.645 and the solver also rejects the least-violating one | violation hour |
+
+  A least-violating point that the solver accepts is `verified` and marked `fallback`. A bad hour keeps its setting, excess and history and is counted by status; it is never dropped or replaced by another policy's setting. If a policy C run has one, no annual total is published until the owner decides (as `check_complete` does for failed hours, D29).
+- **T_amb outside the dataset's −10 to 45 °C** (38 h at Phoenix up to 47.7 °C, 32 h at Ashburn down to −13.2 °C, none at Dublin) is optimized normally, not clipped, flagged `T_amb_outside_dataset` and reported separately. The learned parts do not see T_amb (their outputs were identical at −20, 20 and 50 °C); it enters only through the solver's fan and chiller equations.
+- **V-OPT, fixed before the run.**
+  - 20 conditions, 10 for W32 and 10 for W40, in D28's uncontrolled humidity scenario (room dew point = outdoor). Per class: 6 random hours, one per site and workload (seed 20261228), and 4 hard hours, the same in both classes: hottest at Phoenix (training), coldest at Ashburn (inference), highest dew point at Ashburn (inference), and the highest training-workload u, taking the hottest such hour.
+  - 6 of the 20 conditions are outside the T_amb range, not the two the approved plan said: the hottest Phoenix hour (47.7 °C), the coldest Ashburn hour (−13.2 °C) and the highest-load hour (Phoenix, 46.7 °C), each in both classes (counted with `vopt_conditions`).
+  - The solver grid is 30 × 20 × 10 per condition (120 000 solves).
+  - **Pass:** on all 20 the solver's P_total at the chosen setting is at most 1 % above the best feasible solver grid point, and every status is `verified`. A condition with no feasible grid point has no gap and does not pass.
+  - Also reported, no pass or fail: the gap in W and as a share of cooling power. 1 % of P_total is about 0.6 to 1.4 kW, more than the whole cooling power in some mild hours, so the limit alone is weak evidence. The gap can be negative, because SLSQP searches between grid points.
+  - One run; `run_optimizer.py --vopt` refuses uncommitted changes and an existing results file. A miss is reported as a miss and nothing is tuned.
+- **Timing before the annual runs** (owner): `--timing` runs the whole path, solver check included, on 96 random hours (8 per site × workload × class) on 8 processes and scales to 105 120 problems. The owner then chooses every hour or SPEC's every third hour.
+- **Mode switches** (the scripted test promised in D38): `tests/test_optimize.py` sweeps `T_fws_set`, `V_fws_frac` and `s_tcs` through a switch; `P_total` within 10 W of the solver, and for the first two the same lowest-power point.
