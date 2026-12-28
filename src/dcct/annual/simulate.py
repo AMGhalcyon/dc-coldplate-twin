@@ -106,7 +106,8 @@ def solve_all(plan: pd.DataFrame, rack_cfg: dict, backend: str, workers: int
     """Solve every row of ``plan`` (``generate``, failed rows kept) and add the C2 scenarios.
 
     Args:
-        plan: ``plan_runs`` output [-].
+        plan: ``plan_runs`` output, optionally with each row's ``w_class`` (C3; else the
+            default class) [-].
         rack_cfg: ``reference_rack.json`` (``constraints.dew_margin_K``).
         backend: ``"python"`` or ``"matlab"`` [-].
         workers: chunks solved at the same time [-].
@@ -115,8 +116,9 @@ def solve_all(plan: pd.DataFrame, rack_cfg: dict, backend: str, workers: int
         (hourly table: the plan columns, every ``solve_rack_batch`` column (``C2`` is the
         controlled scenario) and ``C2_uncontrolled`` [1 violated / 0 / NaN]; chunk log).
     """
-    batch, chunks = generate(plan[list(REQUIRED_INPUTS)], backend, workers)
-    meta = plan.drop(columns=list(REQUIRED_INPUTS)).reset_index(drop=True)
+    inputs = [*REQUIRED_INPUTS, *(["w_class"] if "w_class" in plan else [])]
+    batch, chunks = generate(plan[inputs], backend, workers)
+    meta = plan.drop(columns=inputs).reset_index(drop=True)
     out = pd.concat([meta, batch], axis=1)
     margin = rack_cfg["constraints"]["dew_margin_K"]
     out["C2_uncontrolled"] = ((out["T_tcs_sup"] < out["T_dew_C"] + margin).astype(float)
@@ -164,14 +166,15 @@ def _strict_sum(values: pd.Series) -> float:
     return float(values.sum(skipna=False))
 
 
-def _flag_hours(g: pd.DataFrame, T_fws_set_C: float, limit_C: float) -> dict:
-    """Hours with each constraint violated, C2 under both scenarios, C3 for the W-class limit."""
-    c3 = T_fws_set_C > limit_C
+def _flag_hours(g: pd.DataFrame, limit_C: float) -> dict:
+    """Hours with each constraint violated, C2 under both scenarios, C3 for the W-class limit
+    [°C] against each hour's own set point (policy C's changes by the hour)."""
+    c3 = g["T_fws_set"] > limit_C
     other = (g[list(FLAGS_OTHER)] == 1).any(axis=1) | c3
     return ({f"hours_{f}": int(_strict_sum(g[f])) for f in FLAGS_OTHER}
             | {"hours_C2_controlled": int(_strict_sum(g["C2"])),
                "hours_C2_uncontrolled": int(_strict_sum(g["C2_uncontrolled"])),
-               "hours_C3": len(g) if c3 else 0,
+               "hours_C3": int(c3.sum()),
                "hours_any_controlled": int((other | (g["C2"] == 1)).sum()),
                "hours_any_uncontrolled": int((other | (g["C2_uncontrolled"] == 1)).sum())})
 
@@ -179,7 +182,7 @@ def _flag_hours(g: pd.DataFrame, T_fws_set_C: float, limit_C: float) -> dict:
 def _summary_row(g: pd.DataFrame, key: tuple, w_class: str, rack_cfg: dict) -> dict:
     """One annual row of one run under one W-class."""
     site, workload, setpoint = key
-    T_set = float(g["T_fws_set"].iloc[0])
+    T_set = float(g["T_fws_set"].mean())
     E_IT, E_cool = (_strict_sum(g[c]) * MWH_PER_WH for c in ("P_IT_W", "P_cool_W"))
     return ({"site": site, "workload": workload, "policy": setpoint.split("_")[0],
              "w_class": w_class, "T_fws_set_C": T_set, "hours": len(g),
@@ -187,7 +190,7 @@ def _summary_row(g: pd.DataFrame, key: tuple, w_class: str, rack_cfg: dict) -> d
              "cost_usd": (E_IT + E_cool) * 1000 * rack_cfg["electricity_price_usd_per_kWh"],
              "free_cooling_hours": int((g["mode"] == "free").sum()),
              "T_j_max_C": float(g["T_j_max"].max())}
-            | _flag_hours(g, T_set, rack_cfg["constraints"]["w_class_limits_C"][w_class])
+            | _flag_hours(g, rack_cfg["constraints"]["w_class_limits_C"][w_class])
             | {"pPUE_cool_mean_hourly": float(g["pPUE_cool"].mean()),
                "pPUE_cool_annual_energy": (E_IT + E_cool) / E_IT,
                "V_tcs_lpm_mean": float(g["V_tcs_lpm"].mean()),
@@ -199,11 +202,12 @@ def _summary_row(g: pd.DataFrame, key: tuple, w_class: str, rack_cfg: dict) -> d
 def annual_summary(hourly: pd.DataFrame, cfg: dict, rack_cfg: dict) -> pd.DataFrame:
     """Annual table: one row per site × workload × policy × W-class (baseline runs only).
 
-    Policy A is one run reported under every W-class (C3 never binds at its set point); policy B
-    is the run of its own class. Energies are MWh, cost is $ at ``electricity_price_usd_per_kWh``,
-    flag columns are hours, V_tcs in L/min, ``E_IT_MWh`` is the annual P_IT (a difference between
-    A and B under the same workload is the leakage effect, H2). ``pPUE_cool_mean_hourly`` is the
-    mean of the hourly values; ``pPUE_cool_annual_energy`` is E_total / E_IT.
+    Policy A is one run reported under every W-class (C3 never binds at its set point); policies
+    B and C are the runs of their own class. ``T_fws_set_C`` is the mean over the hours. Energies
+    are MWh, cost is $ at ``electricity_price_usd_per_kWh``, flag columns are hours, V_tcs in
+    L/min, ``E_IT_MWh`` is the annual P_IT (a difference between A and B under the same workload
+    is the leakage effect, H2). ``pPUE_cool_mean_hourly`` is the mean of the hourly values;
+    ``pPUE_cool_annual_energy`` is E_total / E_IT.
 
     Args:
         hourly: complete ``solve_all`` output [-].

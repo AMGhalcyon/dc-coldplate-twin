@@ -128,17 +128,32 @@ def run_full_command(args: argparse.Namespace, cfg: dict, rack_cfg: dict, weathe
     return 0
 
 
+def matlab_compare(sample: pd.DataFrame, workers: int, tolerance: float
+                   ) -> tuple[pd.DataFrame, pd.DataFrame, float, bool]:
+    """Solve the inputs of stored hours again in MATLAB and compare (V6 rules; D25).
+
+    MATLAB gets exactly what the Python solve got, each row's ``w_class`` included where the
+    table has one (without it C3 would be judged for the default class).
+
+    Returns:
+        (``compare_batches`` summary, failures, worst scaled error [-], passed).
+    """
+    inputs = [*REQUIRED_INPUTS, *(["w_class"] if "w_class" in sample else [])]
+    chunk_rows = -(-len(sample) // workers)  # one chunk per worker, so MATLAB runs in parallel
+    matlab, _ = generate(sample[inputs], "matlab", workers, chunk_rows)
+    summary, failures = compare_batches(sample.reset_index(drop=True), matlab)
+    worst = float(summary["max_scaled_error"].max())
+    return summary, failures, worst, bool(summary["passed"].all()) and worst <= tolerance
+
+
 def run_spot_check_command(args: argparse.Namespace, cfg: dict, rack_cfg: dict) -> int:
     """MATLAB re-solve of stratified hours; the tables lose "provisional" only on a pass."""
     parquet, sidecar = annual_paths(args.version, args.out_dir or OFFICIAL_DIR)
     hourly, meta = pd.read_parquet(parquet), json.loads(sidecar.read_text())
     spec = cfg["spot_check"]
     sample = spot_sample(hourly, spec["rows"], spec["seed"])
-    chunk_rows = -(-len(sample) // args.workers)  # one chunk per worker, so MATLAB runs in parallel
-    matlab, _ = generate(sample[list(REQUIRED_INPUTS)], "matlab", args.workers, chunk_rows)
-    summary, failures = compare_batches(sample.reset_index(drop=True), matlab)
-    worst = float(summary["max_scaled_error"].max())
-    passed = bool(summary["passed"].all()) and worst <= spec["scaled_error_max"]
+    summary, failures, worst, passed = matlab_compare(sample, args.workers,
+                                                      spec["scaled_error_max"])
     meta["spot_check"] = {"rows": len(sample), "seed": spec["seed"], "worst_scaled_error": worst,
                           "tolerance": spec["scaled_error_max"], "passed": passed}
     meta["provisional"] = not passed
