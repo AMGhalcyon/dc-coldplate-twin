@@ -1155,3 +1155,7 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
   - The gap is negative in all 20: the chosen setting needs less solver power than the best feasible grid point, by 0.14 W to 1 363 W (median 4.9 W; up to 1.10 % of P_total and 7.6 % of cooling power). The largest is the hottest Phoenix hour in W32; next are the W40 highest-load (194 W) and hottest (123 W) hours.
   - So the run shows that the optimizer misses nothing this grid can see. It does not bound the distance to the true optimum below the grid's resolution.
   - Independent re-solve (a one-off script, not committed): `solve_rack` called directly with each row's `w_class` (C3), C2 checked against the row's `T_dew_C` instead of `solve_rack`'s RH_room flag (owner). Same P_total and no broken limit on all 20.
+- **Timing result** (2026-12-28, commit `fe565a2`; 96 hours on 8 processes; rows in `reports/optimizer_timing_v1.csv`).
+  - Seconds per hour, search and solver check: median 1.74, mean 2.03, 95th percentile 3.3, max 8.19. Wall time 33 s with start-up.
+  - All 96 `verified`, no fallback. One hour was rejected (W40, Phoenix training, u = 0.977, T_amb 42 °C): twice on C1, by 0.0011 K and 0.0001 K, then verified at z = 2.645.
+  - Estimate for all 105 120 problems: **7.4 h**; every third hour: 2.5 h. It scales the mean time per hour by the 8 processes, and assumes they keep that rate for hours; it leaves out writing the results.
