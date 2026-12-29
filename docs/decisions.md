@@ -1182,6 +1182,12 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
   - The repaired hour gets the second solve and MATLAB. The other rows are those of v1, so v1's spot check carries over.
   - **Preview before the code** (nothing written): verified at z = 5.645 (at 5.145 still 0.0008 K over), T_j_max 89.9998 °C, P_total 90 881.990 W against 90 881.989 W, as the owner expected.
   - The report states the result under the rule fixed before the run beside the repaired one; it does not only say that no hour is over a limit.
+- **v2 result** (2026-12-29, commit `e39dc02`; `reports/policy_c_v2.md`, `policy_c_savings_v2.csv`, `policy_c_audit_v2.csv`).
+  - The hour is verified at z = 5.645 with the previewed values. v2 differs from v1 in that one row, and MATLAB agrees on it (worst scaled error 2.6e-16). After the repair all 105 120 hours meet C1–C7.
+  - Total energy (IT + cooling), C against B of the same class: 1.0 to 2.7 % lower at W32 and 1.2 to 2.8 % lower at W40. Against A: 1.9 to 9.3 % lower. A breaks C2 in 5 of its 6 cases (1 to 1 579 h) and B_W40 breaks C1 for 370 h in training, so those comparisons are not like for like.
+  - C uses less than B of the same class in all 12 cases, 4 of them at Phoenix (H3; SPEC sets no threshold for "measurable"). This is optimized settings against fixed warm water; the part that hourly control adds is below.
+  - Audit, surrogate minus solver over all hours, largest absolute difference: P_total 5.3 W, T_j_max 0.013 K, T_tcs_sup and T_tcs_ret 0.019 K, V_tcs_lpm 0.0095 L/min, Re_max 0.068. For the 280 hours outside the T_amb range the largest differences are the same or smaller, except P_total (0.04 W larger).
+  - 875 hours were rejected at least once (929 rejections); no fallback.
 - **Best fixed setting: a baseline added after seeing the results** (owner, 2026-12-29). For each site × workload × W-class, one `T_fws_set`, `s_tcs` and `V_fws_frac` for the whole year with the lowest annual P_total and no hour over C1–C7. It is **tuned with full-year hindsight**, so it is a stricter comparison than an operator could have set in advance. It splits C's saving over B into "better fixed setting" (B − F) and "hourly control" (F − C).
 - **Rules of that search, fixed before it ran** (owner approved, with rules 1 to 4 added; `config/best_fixed.json`):
   1. **Search:** the 30 × 20 × 10 grid of `config/optimize.json` inside C's box (C3), then one SLSQP run from its best feasible point with that file's SLSQP settings. The grid point is kept if SLSQP ends worse or infeasible (D40).
@@ -1189,4 +1195,20 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
   3. **Feasible:** the z·σ margins of C1, C2, C4, C5 and C6 hold in every one of the 8 760 hours (C3 and C7 by the box). A point without a prediction, or a failed solve, counts as a broken limit.
   4. **Solver and retry, each case on its own:** the chosen setting is solved for all 8 760 hours with `solve_rack`. If any hour fails or breaks C1–C7 (C2 from the dew point), z rises by 0.5 and the search runs again, at most 6 times. A case that still fails, or has no feasible grid point, is reported; the other cases finish, no split is published for it and the owner decides.
   - Reported totals come from `solve_rack`, not from the surrogate. MATLAB re-solves 1 024 of the hours as in D29; the tables are provisional until it passes.
+- **Result of that search** (2026-12-29, commit `637a02b`; `reports/best_fixed_v1.csv` and `.md`). All 12 cases were verified at z = 1.645, with no retry. MATLAB passed 1 024 hours (worst scaled error 8.0e-14). Split of C's saving, in % of B's total:
+
+  | Site, workload | W32: fixed + hourly = total | W40: fixed + hourly = total |
+  |---|---|---|
+  | Phoenix, training | 1.43 + 0.65 = 2.08 | −0.01 + 1.23 = 1.22 † |
+  | Phoenix, inference | 1.94 + 0.77 = 2.71 | 0.41 + 1.44 = 1.85 |
+  | Ashburn, training | 0.34 + 0.99 = 1.33 | 0.62 + 1.14 = 1.76 † |
+  | Ashburn, inference | 0.60 + 1.23 = 1.82 | 0.97 + 1.40 = 2.37 |
+  | Dublin, training | 0.56 + 0.41 = 0.97 | 1.68 + 0.41 = 2.09 † |
+  | Dublin, inference | 0.95 + 0.58 = 1.53 | 2.23 + 0.57 = 2.81 |
+
+  † B_W40 breaks C1 for 370 h, so B is not like for like. The fixed setting must hold C1 in every hour and B does not; at Phoenix it uses slightly more energy than B.
+  - **Hourly control alone gives 0.4 to 1.2 % at W32 (0.4 to 1.4 % at W40), not the whole saving.** The better fixed setting is the larger part at Dublin (both classes) and at Phoenix W32; hourly control is the larger part at Ashburn (both classes) and at Phoenix W40.
+  - The best fixed water temperature is 32 °C (the class limit) at Phoenix W32 and 36 to 37 °C at W40, 30 to 31 °C at Ashburn and 23 to 24 °C at Dublin, so at Ashburn and Dublin the W-class limit does not bind.
+- **Hours near the limits under C** (share of a case's hours). Above 89.9 °C: Phoenix 14 to 35 %, Ashburn 3 to 6 %, Dublin below 0.1 %. At the 15 °C bound of `T_fws_set`: Ashburn 24 to 29 %, Dublin 10 to 22 %, Phoenix 1.5 to 4.8 %. C's IT energy is higher than B_W32's only at Phoenix.
+- **Figures** (owner chose the design). The README opens with two animated SVGs (`scripts/plot_readme_figures.py`), drawn from `best_fixed_v1.csv` and from `readme_figure_data_v1.csv`, which keeps three hours and the W32 hour counts because the dataset is not committed. The results section has the comparison of all policies at W32 and the split at W32 and W40 (`scripts/plot_policy_results.py`). Tests compare the SVGs' numbers with the CSVs.
 - **Limitations** (owner): many of C's cold hours sit at the 15 °C lower bound of `T_fws_set` (up to 29 % of a case's hours, at Ashburn), and C's settings hold only at the default leakage. C does not generally run the chips at 90 °C: the report gives the share of hours above 89.9 °C for each case.
