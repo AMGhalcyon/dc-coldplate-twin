@@ -1,0 +1,7 @@
+{
+  "_comment": "Best fixed setting per site x workload x W-class (decisions.md D41), added after the policy C results. The search grid, SLSQP settings and z steps are those of optimize.json. Status of every value: docs/assumptions.md.",
+  "sample_hours": 240,
+  "shortlist": 100,
+  "near_limit_T_j_C": 89.9,
+  "at_bound_K": 0.01
+}
