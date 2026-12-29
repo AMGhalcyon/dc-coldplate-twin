@@ -1,6 +1,8 @@
 # Physics derivations
 
-> **E1–E6: reviewed by owner, 2026-12-06.** **E7–E10: reviewed by owner, 2026-12-07.** **§5.3 leakage: reviewed by owner, 2026-12-08.** **Day 5 (§5.1 addendum, §5.5–§5.8, §6, hand energy balance): drafted by Claude Code at owner request, owner-approved 2026-12-11.** All values numerically checked against SPEC Appendix A (CoolProp properties at 40.0 °C).
+Project owner: Anish Gangavaram. 'Owner' below means him.
+
+> **E1–E6: reviewed by owner, 2026-12-06.** **E7–E10: reviewed by owner, 2026-12-07.** **§5.3 leakage: reviewed by owner, 2026-12-08.** **Day 5 (§5.1 addendum, §5.5–§5.8, §6): drafted with AI assistance at owner request, owner-approved 2026-12-11. Day 5 hand energy balance: done by the owner.** All values numerically checked against SPEC Appendix A (CoolProp properties at 40.0 °C).
 
 Equation numbering follows SPEC §5.2. Full references: README "Sources"; properties from CoolProp (Bell et al. 2014). Golden case (Appendix A): one GPU plate, Q = 1400 W, T_in = 35 °C, V = 2.0 L/min, W = L = 60 mm, w_c = 0.30 mm, w_f = 0.20 mm, H_c = 3.0 mm, t_b = 2.0 mm, k_s = 390 W/m·K, Hausen Nu model. PG25 properties fixed at 40.0 °C: ρ = 1009.91 kg/m³, c_p = 3968.65 J/kg·K, k = 0.48584 W/m·K, μ = 1.35301 mPa·s. Fixing them is for this test only; 40 °C is consistent with the mean bulk temperature 35 + 10.48/2 ≈ 40.2 °C. In the model, properties are evaluated at each component's mean bulk temperature (SPEC §6).
 
@@ -228,7 +230,7 @@ $$\Delta p_{plate}=4f_F\frac{L}{D_h}\frac{\rho v^2}{2}+K_{plate}\frac{\rho v_{po
 
 ### §5.3 — GPU leakage power and the junction-temperature coupling
 
-> Drafted by Claude at owner request, 2026-12-08; reviewed by owner, 2026-12-08. Solver: bracketed Brent with a closed-form runaway test (decisions.md D14). Every number below was recomputed from the code. Implemented in `leakage` (MATLAB `+dcct/leakage.m` with `fzero`, Python `dcct.physics.leakage` with `scipy.optimize.brentq`; both to an absolute tolerance of 1e-9 K).
+> Drafted with AI assistance at owner request, 2026-12-08; reviewed by owner, 2026-12-08. Solver: bracketed Brent with a closed-form runaway test (decisions.md D14). Every number below was recomputed from the code. Implemented in `leakage` (MATLAB `+dcct/leakage.m` with `fzero`, Python `dcct.physics.leakage` with `scipy.optimize.brentq`; both to an absolute tolerance of 1e-9 K).
 
 **What it means:** part of a GPU's power is leakage current, and leakage grows roughly exponentially with silicon temperature. A hotter chip draws more power, which makes it hotter still. The junction temperature (E9) and the GPU power therefore depend on each other and must be solved together. Usually the loop settles a little above the no-feedback answer. If cooling is too weak, it never settles: thermal runaway, where a real GPU would throttle.
 
@@ -300,7 +302,7 @@ These match Appendix A: 74.36 / 85.29 / 96.36 °C, 1374.8 / 1400.7 / 1430.7 W, �
 
 ### §5.4 — TCS hydraulics: component Δp, tray flow split, pump
 
-> Drafted by Claude at owner request, 2026-12-08; reviewed by owner, 2026-12-08; FWS pump decided by owner 2026-12-08 (D17). Review fixes: C5 at the sizing point, the FWS pump sizing (decided, D17), the mass-conserving split for Day 5, the equal-property caveat on the topology-2 split, and "run-out flow" / "sizing point" wording. Implemented in `hydraulics` (`lpm_to_m3s`, `component_dp`, `plate_dp`, `branch_network`, `rack_components_dp`, `system_dp`), `pump` (`size_pump`, `pump`, `pump_operating_point`) and `branch_thermal`. MATLAB uses `fzero` and Python `scipy.optimize.brentq`, both to 1e-15 m³/s (decisions.md D15, D16). Unless a temperature is stated, every number below was recomputed from the code with PG25 at 40 °C.
+> Drafted with AI assistance at owner request, 2026-12-08; reviewed by owner, 2026-12-08; FWS pump decided by owner 2026-12-08 (D17). Review fixes: C5 at the sizing point, the FWS pump sizing (decided, D17), the mass-conserving split for Day 5, the equal-property caveat on the topology-2 split, and "run-out flow" / "sizing point" wording. Implemented in `hydraulics` (`lpm_to_m3s`, `component_dp`, `plate_dp`, `branch_network`, `rack_components_dp`, `system_dp`), `pump` (`size_pump`, `pump`, `pump_operating_point`) and `branch_thermal`. MATLAB uses `fzero` and Python `scipy.optimize.brentq`, both to 1e-15 m³/s (decisions.md D15, D16). Unless a temperature is stated, every number below was recomputed from the code with PG25 at 40 °C.
 
 **What it means:**
 - The TCS pump drives coolant round a closed loop: rack manifolds, the CDU heat exchanger, a filter, and 18 identical trays in parallel.
@@ -461,7 +463,7 @@ $$a_0s^2-a_2\dot V^2=c\,\dot V^2\ \Rightarrow\ s_{fws}=\dot V\sqrt{\frac{a_2+c}{
 
 ### §5.1 addendum — Enthalpy and the caloric c_p (D20)
 
-> Drafted by Claude Code at owner request (2026-12-11). Equations and numbers independently cross-checked; owner-approved. Owner decision 2026-12-10 (decisions.md D20 item 1). Implemented in `enthalpy`, `enthalpy_inv`, `cp_mean`, `props_mean` (MATLAB `+dcct/*.m`, Python `dcct.physics.props`). Every number below was recomputed from the code.
+> Drafted with AI assistance at owner request (2026-12-11). Equations and numbers independently cross-checked; owner-approved. Owner decision 2026-12-10 (decisions.md D20 item 1). Implemented in `enthalpy`, `enthalpy_inv`, `cp_mean`, `props_mean` (MATLAB `+dcct/*.m`, Python `dcct.physics.props`). Every number below was recomputed from the code.
 
 **What it means:** every component adds or removes heat, and its outlet temperature must be consistent with that heat to round-off, or the loop energy balance (V5) cannot close at 1e-6. With c_p evaluated at each component's own mean temperature, the plates and the CDU disagreed by up to 2.5e-5 relative. Working in enthalpy fixes this: heat changes h, and temperature is read back from h.
 
@@ -485,7 +487,7 @@ $$\bar c_p(T_a,T_b)=\frac{h(T_b)-h(T_a)}{T_b-T_a}\quad(\bar c_p=c_p(T_a)\text{ i
 
 ### §5.5 — CDU liquid-to-liquid heat exchanger (counterflow, ε-NTU)
 
-> Drafted by Claude Code at owner request (2026-12-11). Equations and numbers independently cross-checked; owner-approved. Implemented in `eps_counterflow`, `size_cdu`, `cdu_hx`. Every number below was recomputed from the code.
+> Drafted with AI assistance at owner request (2026-12-11). Equations and numbers independently cross-checked; owner-approved. Implemented in `eps_counterflow`, `size_cdu`, `cdu_hx`. Every number below was recomputed from the code.
 
 **What it means:** the CDU passes the rack's heat from the TCS (PG25) to the facility water. How much it passes depends on the flows on both sides and on the temperature difference between the hot inlet (rack return) and the cold inlet (facility supply). ε-NTU gives the duty directly from those two inlets, without iterating on outlets.
 
@@ -511,7 +513,7 @@ Outlets: h_tcs,out = h(T_tcs,ret) − Q/ṁ_tcs and h_fws,out = h(T_fws,sup) + Q
 
 ### §5.6 — Heat rejection: FWS pump heat, dry cooler, bypass and chiller trim
 
-> Drafted by Claude Code at owner request (2026-12-11). Equations and numbers independently cross-checked; owner-approved. Owner decisions 2026-12-10 (D20 items 2, 4). Implemented in `eps_crossflow_unmixed`, `size_drycooler`, `drycooler`, `dispatch_fws`, `chiller`. Every number below was recomputed from the code.
+> Drafted with AI assistance at owner request (2026-12-11). Equations and numbers independently cross-checked; owner-approved. Owner decisions 2026-12-10 (D20 items 2, 4). Implemented in `eps_crossflow_unmixed`, `size_drycooler`, `drycooler`, `dispatch_fws`, `chiller`. Every number below was recomputed from the code.
 
 **What it means:** the facility water leaves the CDU warm, picks up the FWS pump's heat, and must come back to the CDU at exactly T_fws_set. The dry cooler rejects heat to outdoor air using fans; it can only cool the water towards the air temperature. When the air is cool, the fans slow down; when it is so cold that even the slowest fan overcools, a bypass sends part of the water around the coil and mixes it back to the setpoint. When the air is too warm, the fans run flat out and a chiller removes the rest. When the air is warmer than the water, the dry cooler is useless and the chiller takes everything.
 
@@ -550,7 +552,7 @@ $$COP=\eta_{II}\frac{T_{evap}}{\max(T_{cond}-T_{evap},\,3\,\text{K})},\quad T_{e
 
 ### §5.7 — Totals, pump heat and metrics
 
-> Drafted by Claude Code at owner request (2026-12-11). Equations and numbers independently cross-checked; owner-approved. Owner decision on FWS pump heat 2026-12-10 (D20 item 4).
+> Drafted with AI assistance at owner request (2026-12-11). Equations and numbers independently cross-checked; owner-approved. Owner decision on FWS pump heat 2026-12-10 (D20 item 4).
 
 **Equations (SPEC §5.7):**
 $$P_{IT}=N_{tray}\Big(\sum P_{gpu}+\sum P_{cpu}\Big)+Q_{other},\qquad P_{cool}=W_{pump,tcs}+W_{pump,fws}+W_{fan}+W_{chiller}$$
@@ -570,7 +572,7 @@ $$\text{TCS loop: }P_{IT}+W_{pump,tcs}\eta_{mot}=\dot Q_{cdu},\qquad \text{plant
 
 ### §5.8 — Constraints (feasibility flags)
 
-> Drafted by Claude Code at owner request (2026-12-11). Equations and numbers independently cross-checked; owner-approved. Implemented in `dew_point`, `constraints`. Every flag is true when the constraint is **violated**.
+> Drafted with AI assistance at owner request (2026-12-11). Equations and numbers independently cross-checked; owner-approved. Implemented in `dew_point`, `constraints`. Every flag is true when the constraint is **violated**.
 
 | ID | Violated when | Golden rack |
 |---|---|---|
@@ -590,7 +592,7 @@ $$\text{TCS loop: }P_{IT}+W_{pump,tcs}\eta_{mot}=\dot Q_{cdu},\qquad \text{plant
 
 ### §6 — Loop solver (fixed point)
 
-> Drafted by Claude Code at owner request (2026-12-11). Equations and numbers independently cross-checked; owner-approved. Implemented in `solve_rack` (D20 items 5–8).
+> Drafted with AI assistance at owner request (2026-12-11). Equations and numbers independently cross-checked; owner-approved. Implemented in `solve_rack` (D20 items 5–8).
 
 **Unknowns (lagged state):** T_tcs,sup, T_tcs,ret, T_cdu,out, T_fws,ret and the outlet of every series plate (n_s GPU, 2 CPU): 7 temperatures for one GPU in series. Every property in a pass is evaluated from the previous pass's state: ρ_sup at T_sup (mass flow), loop-mean props for the lumped components, props_mean per plate, the CDU c̄p of both streams.
 
@@ -611,7 +613,7 @@ $$\text{TCS loop: }P_{IT}+W_{pump,tcs}\eta_{mot}=\dot Q_{cdu},\qquad \text{plant
 
 **Why T_j_max is not monotone in pump speed (D23).**
 
-> Drafted by Claude Code at owner request (2026-12-11). Equations and numbers independently cross-checked; owner-approved.
+> Drafted with AI assistance at owner request (2026-12-11). Equations and numbers independently cross-checked; owner-approved.
 
 With one GPU per branch, T_j = T_tcs,sup + P·(R_fix + R_cal), where R_fix = R_jc + R_TIM + R_base + R_conv and R_cal = 1/(ṁ_gpu·c_p). The loop gives T_tcs,ret − T_tcs,sup = Q_tot/(ṁ_tot·c_p), with Q_tot the tray heat plus Q_other. Subtracting:
 
@@ -667,7 +669,7 @@ Traps: Fanning vs Darcy friction differ by a factor of 4 (E10 uses Fanning, henc
 
 ### Day 5: full-rack energy balance by hand (golden rack)
 
-> SPEC §16 Day 5 owner check, performed by Claude Code at owner request (2026-12-11); key rows independently re-derived; owner-approved. Like the Day 3 check it uses no project code: the property CSVs (linear interpolation by hand), the config, and the solved state that `scripts/golden_rack.py` prints as givens (T_sup 35.044, T_ret 45.019, T_cdu,out 35.010, T_fws,ret 43.570, T_dc,in 43.626 °C, T_j 84.298 °C, V̇_tcs 179.45 L/min, W_pump,tcs 516.40 W, W_pump,fws 721.15 W). c_p is taken at each stream's mean temperature, as on paper. The table carries full precision; the last bullet gives the 5-significant-figure version. Script: scratchpad `hand_day5.py` (not in the repo).
+> SPEC §16 Day 5 owner check, performed by the owner (2026-12-11); key rows independently re-derived; owner-approved. Like the Day 3 check it uses no project code: the property CSVs (linear interpolation by hand), the config, and the solved state that `scripts/golden_rack.py` prints as givens (T_sup 35.044, T_ret 45.019, T_cdu,out 35.010, T_fws,ret 43.570, T_dc,in 43.626 °C, T_j 84.298 °C, V̇_tcs 179.45 L/min, W_pump,tcs 516.40 W, W_pump,fws 721.15 W). c_p is taken at each stream's mean temperature, as on paper. The table carries full precision; the last bullet gives the 5-significant-figure version. Script: scratchpad `hand_day5.py` (not in the repo).
 
 | Step | By hand | Model |
 |---|---|---|

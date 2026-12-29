@@ -346,3 +346,92 @@ def test_the_optimizer_path_gives_clean_hours(tmp_path):
     assert out["clean"].all(), out[["opt_status", "violations"]]
     assert json.loads(out.loc[0, "violations"]) == {}
     np.testing.assert_allclose(out["sur_T_j_max"], out["T_j_max"], atol=0.05)
+
+
+# --- the repair of an unverified hour (D41) ---------------------------------------------------
+
+@pytest.mark.parametrize("accepted_at", [0, 3, 6, 8])
+def test_the_cap_changes_only_hours_that_used_every_step(accepted_at, monkeypatch):
+    from dcct.optimize import verify
+    from dcct.optimize.operational import DECISION, condition, load_optimize_config
+
+    settings = load_optimize_config()
+    step = lambda z: round((z - settings["z0"]) / settings["z_step"])  # noqa: E731
+    monkeypatch.setattr(verify, "optimize_operation", lambda model, cond, z, cfg, s: {
+        "x": [step(z), 0.5, 0.5], "P_total_W": 1.0, "feasible": True, "slsqp_used": True})
+    monkeypatch.setattr(verify, "solver_check", lambda x, cond, cfg: (
+        dict.fromkeys(verify.SOLVER_OUTPUTS, 1.0),
+        {} if x[0] >= accepted_at else {"C1": 0.001}))
+    cond = condition(0.9, 20.0, 5.0, "W32", RACK)
+    six, eight = (verify.verified_optimum(None, cond, RACK, settings | {"max_z_steps": n})
+                  for n in (6, 8))
+    if accepted_at <= 6:
+        assert six == eight and six["status"] == verify.VERIFIED
+    else:
+        assert six["status"] == verify.NOT_VERIFIED and eight["status"] == verify.VERIFIED
+        assert eight["history"][: len(six["history"])] == six["history"]
+        assert [eight[k] for k in DECISION][0] == 8
+
+
+OLD_HISTORY = [{"z": 1.645, "x": [30.0, 0.76, 1.0], "violations": {"C1": 0.002}}]
+
+
+def with_one_unverified(hourly: pd.DataFrame, at: int = 1) -> pd.DataFrame:
+    out = hourly.copy()
+    out.loc[at, ["opt_status", "history", "violations", "clean"]] = [
+        "not_verified", json.dumps(OLD_HISTORY), json.dumps({"C1": 0.002}), False]
+    return out
+
+
+def repaired_solve(history: list, calls: list):
+    def solve(records):
+        calls.extend(records)
+        return [r | {"z": 2.145, "history": json.dumps(history)} for r in stub_solve(records)]
+    return solve
+
+
+def test_only_the_unverified_hour_is_optimized_again(hours, hourly_c):
+    v1, calls = with_one_unverified(hourly_c), []
+    second = lambda t, c: policy_c.assemble(t, c, RACK, stub_predict, workers=1)  # noqa: E731
+    out, records = policy_c.repair_hours(v1, hours, repaired_solve(OLD_HISTORY, calls), second)
+    assert len(calls) == 1 and calls[0]["time_local"] == v1.loc[1, "time_local"]
+    pd.testing.assert_frame_equal(out.drop(index=1), v1.drop(index=1))
+    assert out.loc[1, "opt_status"] == "verified" and out["clean"].all()
+    assert list(out.columns) == list(v1.columns) and len(out) == len(v1)
+    [r] = records
+    assert r["old"]["status"] == "not_verified" and r["old"]["violations"] == {"C1": 0.002}
+    assert r["new"]["status"] == "verified" and r["new"]["z"] == 2.145
+    assert r["new"]["T_fws_set"] == 30.0 and r["site"] == "phoenix"
+
+
+def test_a_repair_that_does_not_extend_the_old_search_stops(hours, hourly_c):
+    other = [OLD_HISTORY[0] | {"x": [31.0, 0.76, 1.0]}]
+    with pytest.raises(RuntimeError, match="other search"):
+        policy_c.repair_hours(with_one_unverified(hourly_c), hours, repaired_solve(other, []),
+                              lambda t, c: policy_c.assemble(t, c, RACK, stub_predict, workers=1))
+
+
+def test_a_repair_that_is_not_clean_stops(hours, hourly_c):
+    def second(table, chosen):
+        return policy_c.assemble(table, chosen, RACK, stub_predict, workers=1).assign(clean=False)
+
+    with pytest.raises(RuntimeError, match="not clean"):
+        policy_c.repair_hours(with_one_unverified(hourly_c), hours,
+                              repaired_solve(OLD_HISTORY, []), second)
+
+
+def test_the_report_of_a_repaired_year_states_the_original_result(hourly_c, hourly_ab, tmp_path):
+    record = {"site": "phoenix", "workload": "training", "w_class": "W40", "time_local": "t",
+              "old": {"status": "not_verified", "z": 4.645, "violations": {"C1": 0.0019},
+                      "T_fws_set": 40.0, "s_tcs": 0.4, "V_fws_frac": 0.4, "T_j_max": 90.0019,
+                      "P_total_W": 9e4},
+              "new": {"status": "verified", "z": 5.645, "violations": {}, "T_fws_set": 40.0,
+                      "s_tcs": 0.4, "V_fws_frac": 0.4, "T_j_max": 89.9998, "P_total_W": 9e4}}
+    repair = {"max_z_steps_before": 6, "max_z_steps": 8, "hours": [record]}
+    policy_c.write_reports(hourly_c, hourly_ab, CFG, RACK, 2, tmp_path, provisional=False,
+                           repair=repair)
+    text = (tmp_path / "policy_c_v2.md").read_text(encoding="utf-8")
+    n = len(hourly_c)
+    assert f"{n - 1:,} of {n:,} hours were verified" in text
+    assert "0.0019 K over" in text and "from 6 to 8" in text and "after seeing the result" in text
+    assert "90.0019" in text and "89.9998" in text

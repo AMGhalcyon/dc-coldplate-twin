@@ -1,5 +1,7 @@
 # Validation results (SPEC §8)
 
+Project owner: Anish Gangavaram. 'Owner' below means him.
+
 Status per check. This is filled in as checks are implemented; the final version is due on Day 26.
 
 | ID | Check | Status | Evidence |

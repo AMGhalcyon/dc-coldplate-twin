@@ -1,5 +1,7 @@
 # Assumption register
 
+Project owner: Anish Gangavaram. 'Owner' below means him.
+
 Seeded from SPEC §7. Status: **VERIFIED** (source), **LITERATURE** (range), **ASSUMED**.
 Config keys refer to `config/reference_rack.json`. Sobol columns are total-order indices for the eight parameters in `config/sensitivity.json` (ranges = "Plausible range", uniform and independent, u = 0.6), written as **chiller / free / W40 warm-water** points (18 °C supply at 35 °C ambient / 30 at 15 / 38 at 35). "—" = not varied. An index is a share of the output's variance over these ranges, not a sensitivity per unit; method, standard deviations and uncertainty in decisions.md D27, values in `reports/sobol_indices.csv`.
 
@@ -130,7 +132,7 @@ Config keys refer to `config/reference_rack.json`. Sobol columns are total-order
 | Slope check steps | `slopes.steps` (`config/surrogate_final.json`) | T_fws_set 0.1; s_tcs 0.005; V_fws_frac 0.005 | K; –; – | ASSUMED | proposed with AI assistance (D38), fixed before the first run; central differences on the surrogate and the solver | — | — | — |
 | Optimizer search grid | `grid` (`config/optimize.json`) | 30 × 20 × 10 (T_fws_set, s_tcs, V_fws_frac) | – | ASSUMED | SPEC §11.1 V-OPT grid; used for the surrogate search and the solver grid (D40). The box itself is `sampling_bounds.json`, with T_fws_set stopped at the W-class limit (C3) | — | — | — |
 | Optimizer SLSQP settings | `slsqp` (`config/optimize.json`) | difference step 1e-4 of the range; at most 20 iterations; ftol 1e-7; aim 1e-4 inside each limit (K, m/s or share) | – | ASSUMED | iteration cap: owner, 2026-12-28; step: owner, 2026-12-28, changed from 1e-3 before any V-OPT run (D40); the rest proposed with AI assistance. The inward aim covers the largest limit overshoot seen in a trial, 2e-5 | — | — | — |
-| Optimizer margin steps | `z_step`, `max_z_steps` (`config/optimize.json`) | 0.5; 6 (z from 1.645 up to 4.645) | – | ASSUMED | step: SPEC §11.1; cap: owner, 2026-12-28 (D40) | — | — | — |
+| Optimizer margin steps | `z_step`, `max_z_steps` (`config/optimize.json`) | 0.5; 6 (z from 1.645 up to 4.645); 8 for one hour of policy C v2 (`--max-z-steps`, set after seeing the result) | – | ASSUMED | step: SPEC §11.1; cap: owner, 2026-12-28 (D40); the one hour: owner, 2026-12-29 (D41) | — | — | — |
 | Optimizer margin σ of the other limits | `sigma` (`config/optimize.json`) | T_tcs_sup 0.0031; T_tcs_ret 0.0033; V_tcs_lpm 0.0016; Re_max 0.022 | K; K; L/min; – | ASSUMED | owner, 2026-12-28 (D40): validation RMSE of the committed model on the random split's 4 914 validation rows, to two figures; no test row; `run_optimizer.py --sigmas` reproduces them. C1 uses the frozen 0.0020 K of `surrogate_final.json`. Surrogate error only | — | — | — |
 | V-OPT conditions and pass limit | `vopt` (`config/optimize.json`) | seed 20261228; 1 % | – | ASSUMED | limit: SPEC §11.1; 20 conditions and seed proposed with AI assistance and approved by the owner with the Day 21 plan (D40) | — | — | — |
 | Optimizer timing sample | `timing` (`config/optimize.json`) | seed 20261229; 8 hours per site × workload × class (96); 8 processes | – | ASSUMED | owner, 2026-12-28 (D40): time a sample before the annual runs; size and seed proposed with AI assistance | — | — | — |

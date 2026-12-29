@@ -1,5 +1,7 @@
 # Model card: dc-coldplate-twin surrogate
 
+Developed by Anish Gangavaram
+
 > **Final system (D38), scored once on its test rows (D39): all eight targets pass.** Every error
 > below is against the Python solver, **not against real hardware**.
 

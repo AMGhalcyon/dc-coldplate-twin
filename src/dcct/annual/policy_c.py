@@ -213,6 +213,54 @@ def assemble(table: pd.DataFrame, chosen: pd.DataFrame, rack_cfg: dict,
     return out.assign(clean=broken(out) == "")
 
 
+# --- the repair of unverified hours (D41) ------------------------------------------------------
+
+def _outcome(row: pd.Series) -> dict:
+    """The optimizer's result of one assembled hour, as plain values for the sidecar."""
+    return ({"status": row["opt_status"], "violations": json.loads(row["violations"])}
+            | {k: float(row[k]) for k in ("z", *DECISION, "T_j_max", "P_total_W")})
+
+
+def repair_hours(hourly: pd.DataFrame, table: pd.DataFrame,
+                 solve: Callable[[list[dict]], list[dict]],
+                 second: Callable[[pd.DataFrame, pd.DataFrame], pd.DataFrame]
+                 ) -> tuple[pd.DataFrame, list[dict]]:
+    """Optimize only the unverified hours again; every other row stays as stored.
+
+    Args:
+        hourly: the stored ``assemble`` output [-].
+        table: ``hour_table`` of the same year [-].
+        solve: records -> result records, with a higher ``max_z_steps`` [-].
+        second: ``assemble`` of (rows, chosen) [-].
+
+    Returns:
+        The repaired dataset and one record per hour: ``HOUR_KEYS``, ``w_class``, ``old`` and
+        ``new`` (status, z [-], setting [°C, -, -], violations, T_j_max [°C], P_total_W [W]).
+
+    Raises:
+        RuntimeError: there is nothing to repair, the new search does not begin with the stored
+            one (something besides the cap changed) or a repaired hour is not clean.
+    """
+    keys = [*HOUR_KEYS, "w_class"]
+    bad = hourly.index[hourly["opt_status"] != "verified"]
+    if not len(bad):
+        raise RuntimeError("repair: every hour is verified already")
+    rows = hourly.loc[bad, keys].merge(table, on=keys, how="left")[list(table.columns)]
+    chosen = pd.DataFrame(solve(rows.to_dict("records")))
+    for i, history in zip(bad, chosen["history"], strict=True):
+        old = json.loads(hourly.at[i, "history"])
+        if json.loads(history)[: len(old)] != old:
+            raise RuntimeError(f"repair: {hourly.at[i, 'time_local']} followed another search "
+                               "than the stored one")
+    fixed = second(rows, chosen).set_axis(bad)
+    if not fixed["clean"].all():
+        raise RuntimeError(f"repair: not clean: {broken(fixed).tolist()}")
+    out = pd.concat([hourly.drop(index=bad), fixed[list(hourly.columns)]]).sort_index()
+    records = [{**{k: str(hourly.at[i, k]) for k in keys},
+                "old": _outcome(hourly.loc[i]), "new": _outcome(fixed.loc[i])} for i in bad]
+    return out.astype(hourly.dtypes.to_dict()), records
+
+
 # --- tables ------------------------------------------------------------------------------------
 
 def _baseline(hourly_c: pd.DataFrame, hourly_ab: pd.DataFrame) -> pd.DataFrame:
@@ -328,10 +376,32 @@ def _h3_text(savings: pd.DataFrame) -> str:
             "\"measurable\", so the numbers are given without one.")
 
 
-def _event_lines(hourly_c: pd.DataFrame) -> str:
+def _repair_text(repair: dict, n: int) -> str:
+    """The result under the rule fixed before the run, and what was changed after it (D41)."""
+    hours = repair["hours"]
+    one = len(hours) == 1
+    excess = ", ".join(f"{value:.4f}{' K' if name in ('C1', 'C2') else ''} over ({name})"
+                       for h in hours for name, value in h["old"]["violations"].items())
+    shown = {"z": 3, "T_fws_set": 4, "s_tcs": 6, "V_fws_frac": 6, "T_j_max": 4, "P_total_W": 3}
+    rows = pd.DataFrame(
+        [{"site": h["site"], "workload": h["workload"], "w_class": h["w_class"],
+          "time_local": h["time_local"], "search": label, "status": h[label]["status"]}
+         | {k: f"{h[label][k]:.{digits}f}" for k, digits in shown.items()}
+         for h in hours for label in ("old", "new")])
+    return "\n\n".join([
+        "## The result under the rule fixed before the run",
+        f"Under that rule (D40: at most {repair['max_z_steps_before']} margin steps), "
+        f"{n - len(hours):,} of {n:,} hours were verified; {'one was' if one else 'the rest were'} "
+        f"{excess}, and the owner raised the cap from {repair['max_z_steps_before']} to "
+        f"{repair['max_z_steps']} for {'that hour' if one else 'those hours'} after seeing the "
+        "result (D41). Only then does every hour meet every limit.", markdown_table(rows)])
+
+
+def _event_lines(hourly_c: pd.DataFrame, repaired: bool) -> str:
     z0 = load_surrogate_config()["z"]
     return "\n".join([
-        f"- Problems: {len(hourly_c)}, all clean.",
+        f"- Problems: {len(hourly_c)}, all clean"
+        + (" after the repair above." if repaired else "."),
         f"- With a rejected setting: {int((hourly_c['n_rejected'] > 0).sum())} "
         f"({int(hourly_c['n_rejected'].sum())} rejections); z above {z0}: "
         f"{int((hourly_c['z'] > z0).sum())}.",
@@ -341,7 +411,7 @@ def _event_lines(hourly_c: pd.DataFrame) -> str:
 
 
 def _clean_report(hourly_c: pd.DataFrame, hourly_ab: pd.DataFrame, cfg: dict, rack_cfg: dict,
-                  reports_dir: Path, version: int) -> str:
+                  reports_dir: Path, version: int, repair: dict | None) -> str:
     table = annual_table(hourly_c, hourly_ab, cfg, rack_cfg)
     savings, audit = savings_table(table), audit_table(hourly_c)
     table.to_csv(reports_dir / f"policy_c_v{version}.csv", index=False)
@@ -351,19 +421,22 @@ def _clean_report(hourly_c: pd.DataFrame, hourly_ab: pd.DataFrame, cfg: dict, ra
                                        ignore_index=True))
     over = _limit_lines(table)
     return "\n\n".join([
+        *([_repair_text(repair, len(hourly_c))] if repair else []),
         "## Annual table", markdown_table(report_table(table)),
         "## Savings of the optimized policy", markdown_table(savings),
-        "C has no hour over any limit. The fixed policies below do, so a saving against them "
+        ("After the repair above, C" if repair else "C")
+        + " has no hour over any limit. The fixed policies below do, so a saving against them "
         "compares with a policy that does not meet the same limits:",
         "\n".join(over) if over else "- none",
         "## Chiller hours and chiller energy", markdown_table(chillers),
         _h3_text(savings),
         "## Surrogate against solver, every hour (SPEC §12 asks for 5 %)", markdown_table(audit),
-        "## Optimizer events", _event_lines(hourly_c)])
+        "## Optimizer events", _event_lines(hourly_c, bool(repair))])
 
 
 def write_reports(hourly_c: pd.DataFrame, hourly_ab: pd.DataFrame, cfg: dict, rack_cfg: dict,
-                  version: int, reports_dir: Path, *, provisional: bool) -> bool:
+                  version: int, reports_dir: Path, *, provisional: bool,
+                  repair: dict | None = None) -> bool:
     """``policy_c_v{version}.md`` and its CSVs; totals only if every hour is clean (D40).
 
     Args:
@@ -374,6 +447,7 @@ def write_reports(hourly_c: pd.DataFrame, hourly_ab: pd.DataFrame, cfg: dict, ra
         version: dataset version [-].
         reports_dir: output folder [-].
         provisional: mark the report until the MATLAB spot check has passed [-].
+        repair: the sidecar's ``repair`` record of a repaired version, else None [-].
 
     Returns:
         True if the totals were written.
@@ -391,7 +465,8 @@ def write_reports(hourly_c: pd.DataFrame, hourly_ab: pd.DataFrame, cfg: dict, ra
     for name in ([f"policy_c_v{version}_not_clean.csv"] if clean else
                  [f"policy_c{part}_v{version}.csv" for part in ("", "_savings", "_audit")]):
         (reports_dir / name).unlink(missing_ok=True)
-    body = (_clean_report(hourly_c, hourly_ab, cfg, rack_cfg, reports_dir, version) if clean
+    body = (_clean_report(hourly_c, hourly_ab, cfg, rack_cfg, reports_dir, version, repair)
+            if clean
             else _not_clean_report(hourly_c, reason, reports_dir, version))
     (reports_dir / f"policy_c_v{version}.md").write_text("\n\n".join([*head, body]) + "\n",
                                                          encoding="utf-8")

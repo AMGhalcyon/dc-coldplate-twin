@@ -1,5 +1,7 @@
 # Decisions log
 
+Project owner: Anish Gangavaram. 'Owner' below means him.
+
 Short ADR-style log of design choices (SPEC §15 rule 10). Newest last.
 
 ## D1 — SPEC.md and CLAUDE.md are kept out of the repository
@@ -269,7 +271,7 @@ Short ADR-style log of design choices (SPEC §15 rule 10). Newest last.
   - Docs: assumptions.md rows (m, η_mot for TCS and FWS, V_BEP, pump efficiency vs speed); README Limitations (pump-power bullet) and Sources (IEC, DOE, Sârbu–Borza, ANSI/HI 9.6.3); physics.md §5.4 (η_mot, low-speed limitation, V̇_BEP band; owner review); D15 and D17 numbers (W, C5); local SPEC.md §5.4 η_mot 0.90 → 0.80.
 
 ## D19 — Lumped loop components carry the density factor
-- **Date:** 2026-12-08 (owner: "make the optimal decision", after a subagent review of the D18 open item)
+- **Date:** 2026-12-08 (owner delegated the choice after an AI-assisted review of the D18 open item, then accepted it)
 - **Decision:** the SPEC §5.4 component law becomes Δp = Δp_ref·(V̇/V̇_ref)^n·(μ/μ_ref)^m·(ρ/ρ_ref)^(1−m), for the manifolds, CDU HX (TCS side), filter and tray piping/QDs. ρ_ref and μ_ref are the loop fluid at `hydraulics.T_mu_ref_C` (40 °C), where the Δp_ref values hold, so no new constant. This changes a SPEC equation.
 - **Why:**
   - It is the other half of the derivation D18 already uses. Fixed geometry gives Δp = ρv²F(Re); with F ∝ Re^−m, Δp ∝ ρ^(1−m)·V^(2−m)·μ^m. D18 kept the μ part (n + m = 2, enforced by a test) and dropped the ρ part, which was inconsistent.
@@ -325,7 +327,7 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
   - **Item 12, C1 margin 0: by design (owner, 2026-12-11; reworded in item 12).** C1 is the physics-truth label; the risk margin belongs to the optimizer (§11.1). The golden rack has 5.70 K of headroom. C3 at golden sits exactly at the W32 limit (32 °C, not violated because the test is strict >).
   - **Item 13, golden rack in `partial` mode: keep Appendix A's sizing (120 kW, no pump heat).** Sizing for the design load including pump heat (120 kW + 413 + 577 W) would raise UA_dc by only 0.15 % (18,537 → 18,566 W/K) and W_fan,rated to 3024.8 W, and the golden rack would run `free` at s_fan 0.9989 instead. Either way the golden rack sits on the free/partial boundary, because the design point is defined as the dry cooler alone just meeting the duty at 25 °C. Keeping Appendix A keeps the sizing reproducible against the SPEC's published numbers (UA 18.5 kW/K, ε 0.622, NTU 1.782), and the boundary is now handled by the V9 scaled criterion. A real selection would add margin (typically more than the 0.8 % pump heat); that is a scope change for the owner, not made here.
   - Items 5, 7, 8, 9, 11: no concerns. Item 5 is exact (Day 4 numbers bit-identical at equal properties); item 7 follows SPEC §4/§5.7; item 8 matches Appendix A; item 9's brackets are guaranteed (physics.md §5.6); item 11 keeps every row and never hides a bug.
-  - Day 5 hand energy balance (SPEC §16 owner check), done with AI assistance at owner request: physics.md "Day 5: full-rack energy balance by hand"; both balances close, worst deviation 0.002 %.
+  - Day 5 hand energy balance (SPEC §16 owner check), done by the owner: physics.md "Day 5: full-rack energy balance by hand"; both balances close, worst deviation 0.002 %.
 - **Code-review fixes (2026-12-11).** (M1) `cp_mean` splits Δh at the table nodes instead of differencing two cumulative enthalpies, so spans of a few ulps keep full precision; before the fix u = 0 crashed (division by zero) and 1-ulp spans returned 4096 J/kg·K. (M2, L1) `solve_rack` validates 0 ≤ u ≤ 1, V_fws_frac > 0, 0 < RH_room ≤ 1, whole `gpus_in_series` ≥ 1 and a known `w_class` before solving. (L2) MATLAB `solve_rack` silences the sizing prints of `size_pump`/`size_fws_pump` (`evalc`); standalone calls still print. (L3) The MATLAB non-convergence error carries no history (documented). (L4) `relative_changes` uses the same NaN rule as `scaled_errors`. V9 also runs in MATLAB (18 cases, worst scaled 2.0e-7).
 - **Consequence:** new `cdu_hx`, `drycooler`, `chiller`, `constraints` and `solve_rack` modules in both languages (MATLAB private `property_table`, `brent_root`); new config blocks `cdu`, `drycooler`, `solver`, `constraints`, `golden_rack_inputs`, plus `fws_fluid` and `chiller.min_lift_K` (assumptions.md); `pytest -m slow` marker; validation.md V3, V5, V9; `dcct.physics.compare` (item 15).
 
@@ -1171,3 +1173,12 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
 - **Audit:** all hours instead of SPEC §12's 5 % (D40): surrogate minus solver for P_total, T_j_max, T_tcs_sup, T_tcs_ret, V_tcs_lpm and Re_max, with hours outside the dataset's T_amb range apart.
 - **Comparison** with A and B only if their run used the same weather and config hashes. C's saving is given against both A and B, beside the baseline's hours over a limit.
 - **Trial before the run** (dirty tree, 4 hours per chunk, not a result): 48 of 48 clean; MATLAB agreed on all 48 (worst scaled error 1.95e-15), 6 of them W40 above 32 °C with C3 = 0.
+- **Stop and resume** (owner, before the run; 24 hours per chunk): a run killed after 5 chunks and restarted reused them and gave exactly the columns of an uninterrupted run, `seconds` apart. Force-killing the main process left its 8 workers idle in memory until they were stopped by hand; this touches no result and is not fixed.
+- **Result under these rules** (run of 2026-12-29 on commit `4b68374`; record: `reports/policy_c_v1.md` and `_not_clean.csv`, commit `066b810`). **105 119 of 105 120 hours were verified.** One, Phoenix inference W40 at 2025-08-30 21:00, stayed 0.0019 K over the C1 limit after all 6 margin steps (z = 4.645), so no annual total was written. The second solve gave the same P_total in every hour, C2–C7 held in every hour, and MATLAB passed 1 024 hours (worst scaled error 1.8e-13; 145 W40 above 32 °C). 875 hours needed z above 1.645.
+- **Repair of that hour** (owner, decided **after seeing the result**).
+  - The cap of margin steps is raised from 6 to 8 for this hour only; nothing else changes. No other policy's setting is used (D40).
+  - `config/optimize.json` keeps 6 and no chunk is run again: the search stops at the first setting the solver accepts, so a higher cap cannot change an hour verified within 6 steps (tested).
+  - v1 is kept. `run_policy_c.py --repair --version 2 --max-z-steps 8` writes v2; its sidecar records the hour, the old and new setting and the reason. The command stops if the new search does not begin with the stored one, or if the hour is still not clean.
+  - The repaired hour gets the second solve and MATLAB. The other rows are those of v1, so v1's spot check carries over.
+  - **Preview before the code** (nothing written): verified at z = 5.645 (at 5.145 still 0.0008 K over), T_j_max 89.9998 °C, P_total 90 881.990 W against 90 881.989 W, as the owner expected.
+  - The report states the result under the rule fixed before the run beside the repaired one; it does not only say that no hour is over a limit.

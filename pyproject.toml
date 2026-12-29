@@ -7,6 +7,7 @@ name = "dcct"
 version = "0.1.0"
 description = "Physics-based digital twin + ML surrogate + risk-aware optimizer for direct-to-chip liquid cooling of an AI rack"
 readme = "README.md"
+authors = [{ name = "Anish Gangavaram" }]
 license = { text = "MIT" }
 # Pinned: the MATLAB Engine supports only specific Python versions (SPEC §0.4).
 requires-python = ">=3.11,<3.12"
