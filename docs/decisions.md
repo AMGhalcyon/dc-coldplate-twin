@@ -1212,3 +1212,33 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
 - **Hours near the limits under C** (share of a case's hours). Above 89.9 °C: Phoenix 14 to 35 %, Ashburn 3 to 6 %, Dublin below 0.1 %. At the 15 °C bound of `T_fws_set`: Ashburn 24 to 29 %, Dublin 10 to 22 %, Phoenix 1.5 to 4.8 %. C's IT energy is higher than B_W32's only at Phoenix.
 - **Figures** (owner chose the design). The README opens with two animated SVGs (`scripts/plot_readme_figures.py`), drawn from `best_fixed_v1.csv` and from `readme_figure_data_v1.csv`, which keeps three hours and the W32 hour counts because the dataset is not committed. The results section has the comparison of all policies at W32 and the split at W32 and W40 (`scripts/plot_policy_results.py`). Tests compare the SVGs' numbers with the CSVs.
 - **Limitations** (owner): many of C's cold hours sit at the 15 °C lower bound of `T_fws_set` (up to 29 % of a case's hours, at Ashburn), and C's settings hold only at the default leakage. C does not generally run the chips at 90 °C: the report gives the share of hours above 89.9 °C for each case.
+
+## D42 — Day 23: leakage-optimum study
+- **Date:** 2026-12-30 (owner chose the figure, the 0.25 K step and the reporting of H2; drafted with AI assistance). Rules written before the run.
+- **Scope:** spec Day 24 (SPEC §2 item 4, §16 H2): total power against `T_fws_set`. New: `scripts/run_leakage_optimum.py`, `config/leakage_optimum.json`, `tests/test_leakage_optimum.py`. Not changed: the solver, its tolerances, every default, MATLAB and every equation.
+- **Seen before the rules.** A print-only preview (solver, load 0.9, 1 K then 0.25 K steps, nothing written) showed an interior optimum near 21.5, 31.25 and 40.75 °C at 10, 20 and 30 °C outside, with the chiller off and fans balancing leakage, and no optimum inside the chip limit at 40 °C. The rules below were written after seeing it.
+- **Stretch S1 is deferred** (owner) until after the app and the clean-clone test: SPEC §3 allows stretch work only after the core Definition of Done.
+- **Rules:**
+  1. **Sweep:** `T_fws_set` 15–45 °C (the sampling box) in 0.25 K steps; `T_amb` 0–45 °C in 5 K steps; u = 0.9 (training mean) and 0.6 (D27). Policy B's flows (`s_tcs` 0.76, `V_fws_frac` 1.0); the other inputs are `golden_rack_inputs`.
+  2. **Leakage cases:** the default and β = 0 (no feedback) at all 20 conditions; D29's four variants (β 0.01 and 0.03, f_leak 0.05 and 0.20) at 20 and 30 °C outside, u = 0.9. A failed solve stops the run.
+  3. **Two results per curve, kept apart.** The **optimum** is the lowest total power on the grid; it is **interior** only if it is at neither bound. The **best allowed setting** is the lowest total power among points that meet C1, C2 and C4–C7; where it differs from the optimum it is a limit, not an optimum. C3 is not applied: settings above 40 °C need water class W45.
+  4. **Also reported:** the number of local minima of each curve and the set-point range within 0.1 % of the lowest total power.
+  5. **H2 is judged in three parts:** (a) an interior optimum exists; (b) it moves to the upper bound at β = 0; (c) the cooling part (pumps, fans, chiller) that falls fastest at the optimum, by central difference, is the chiller.
+  6. Nothing is tuned after the result, whatever it is.
+- **Result** (2026-12-30; `reports/leakage_optimum_v1.csv`, one row per case; `reports/leakage_optimum_curves_v1.csv`, the 2 420 default-leakage points; `reports/figures/leakage_optimum.png`). 48 curves, 5 808 solves, none failed. MATLAB solved the four plotted curves (484 rows) again: worst scaled error 5.9e-14. The changed-leakage cases are Python only, because the MATLAB batch uses the default config. Run on an uncommitted tree; a test solves three stored optima again.
+  - **H2 (a), an interior optimum exists: holds in mild weather.** 12 of the 20 default cases have it inside the 15–45 °C sweep: outdoor air 5 to 30 °C at u = 0.9 and 10 to 35 °C at u = 0.6. Colder, the lowest point of the sweep is its 15 °C bound; hotter, its 45 °C bound, and at u = 0.9 the chip limit stops at 41.75 °C first (T_j_max 89.84 °C). That setting is a limit, not an optimum.
+  - **Checked after the run** (review; print-only, not in the CSVs, the rules unchanged): beyond the sweep the other 8 cases also have a lowest point, about 9 to 12 K above the outdoor air (u = 0.9: 12 °C water at 0 °C air, 45.75 at 35, 50.5 at 40, 55.5 at 45; u = 0.6: 9.75 at 0, 14.75 at 5, 48.75 at 40, 53.75 at 45). So the optimum does not vanish outside mild weather: it leaves the range studied, and at u = 0.9 it also breaks C2 (0 °C) or C1 (35 °C and above). The 12 of 20 count depends on the sweep range. The flat band of u = 0.6 at 35 °C is cut by the 45 °C bound (42.75 to 45.5, 2.75 K, beyond it).
+  - **H2 (b), leakage causes it: holds.** With β = 0 the lowest point is at 45 °C in all 20 cases.
+  - **H2 (c), leakage rises as chiller power falls: does not hold.** At all 12 interior optima the chiller is already off, and the cooling part falling fastest is the fans.
+  - **Verdict: an interior optimum exists in mild weather, but fans balance leakage there, not the chiller as SPEC's H2 says.**
+  - At u = 0.9 the optimum is 21.5, 31.25 and 40.75 °C at 10, 20 and 30 °C outside. The curves are flat: total power stays within 0.1 % of the lowest over 2.75 to 4 K in the default interior cases (the leakage variants go up to 7.75 K). 40.75 and 41.75 °C are above the W40 limit and need class W45.
+  - **Leakage check** (u = 0.9, optimum in °C; D29's four variants, one parameter at a time):
+
+    | Outdoor air | default | β 0.01 | β 0.03 | f_leak 0.05 | f_leak 0.20 |
+    |---|---|---|---|---|---|
+    | 20 °C | 31.25 | 31.75 | 28.75 | 35.25 | 30.25 |
+    | 30 °C | 40.75 | 41.5 | 37.75 | 44.75 † | 40.0 |
+
+    † T_j_max 92.0 °C, over C1; the best allowed setting is 42.75 °C. At β = 0.03 and 30 °C the curve has a second, shallower local minimum at 34.75 °C (chiller still trimming), 57 W above the lowest; it is the only curve of the 48 with two.
+  - **Fixed flows are not the cause:** in the stored V-OPT grid (pump speed and facility flow also free, D40) 9 of 20 conditions have their lowest total power at an interior set point, all 9 with the chiller off.
+  - **Limits:** one model, one rack, steady state. Fan power (2.5 % of rated heat at full speed, ∝ speed³) and the leakage values are assumed, not measured; they set where the optimum lies.

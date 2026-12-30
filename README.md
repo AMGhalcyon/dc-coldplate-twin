@@ -15,6 +15,7 @@ All values are model estimates for one 120 kW rack and 2025 weather, not measure
 - **Optimized settings use 1.0–2.7 % less total energy** (IT + cooling), or 9–22 MWh per rack and year, than fixed 30 °C facility water, at three climates (water class W32).
 - **Hourly control alone gives only part of that: 0.4–1.2 % of the fixed-water energy.** The rest comes from a better fixed setting, which is the larger part in Phoenix and Dublin; in Ashburn hourly control is the larger part.
 - **Every W32 hour meets every limit.** The physics solver re-checked all 52,560 chosen settings. In the full run with W40, 105,119 of 105,120 hours were verified under the rule fixed before the run; one W40 hour was 0.0019 K over the 90 °C chip limit and was repaired after the result was seen (D41).
+- **In mild weather, the best water temperature is about 11 °C above the outdoor air at 90 % load.** Warmer water saves fan power but makes the chips leak more; the chiller is already off ([figure](#best-water-temperature)).
 
 <img src="reports/figures/energy_saving.svg" width="100%" alt="Bar chart of the modelled yearly energy saving against fixed 30 °C water, split into better fixed setting and hourly control. Phoenix: inference 2.7 %, training 2.1 %. Ashburn: inference 1.8 %, training 1.3 %. Dublin: inference 1.5 %, training 1.0 %. The better fixed setting is the larger part in Phoenix and Dublin, hourly control in Ashburn. 0 of 52,560 modelled hours are over a limit.">
 
@@ -57,6 +58,7 @@ python scripts/run_policy_c.py                   # policy C (D41): trial of a fe
 python scripts/run_best_fixed.py                 # best fixed setting (D41): trial; --run is the full year, ~30 min, needs policy C v2
 python scripts/plot_policy_results.py            # the two figures of the results section, from reports/*.csv
 python scripts/plot_readme_figures.py            # the two animated SVGs at the top, from reports/*.csv
+python scripts/run_leakage_optimum.py            # leakage-optimum study (D42): 5 808 solves, ~1 min; --matlab adds the MATLAB check
 pip install -e ".[dev,notebook]"   # only needed to run notebooks/
 PYTHONUTF8=1 jupyter execute --inplace notebooks/02_eda.ipynb   # needs the dataset; in cmd: set PYTHONUTF8=1 first
 ```
@@ -68,6 +70,7 @@ See `SPEC.md` (local only) for the project specification and `docs/` for decisio
 ## Figures
 - `reports/figures/digital_twin.svg` and `energy_saving.svg`: the two animated drawings at the top (D41; `scripts/plot_readme_figures.py`; data in `reports/readme_figure_data_v1.csv` and `reports/best_fixed_v1.csv`)
 - `reports/figures/policy_comparison_w32.png` and `saving_split.png`: the two figures of the results section (D41; `scripts/plot_policy_results.py`; data in `reports/policy_c_v2.csv` and `reports/best_fixed_v1.csv`)
+- `reports/figures/leakage_optimum.png`: total power against T_fws_set and what changes around the optimum (D42; `scripts/run_leakage_optimum.py`; data in `reports/leakage_optimum_v1.csv` and `reports/leakage_optimum_curves_v1.csv`)
 - `reports/figures/plate_R_vs_flow.png`: plate resistances vs flow, with the vendor points (V10; `scripts/plot_plate_R_vs_flow.py`)
 - `reports/figures/plate_R_design_v11.png`: plate resistance at the golden flow (base plate to coolant with three spreading measures, and the model's own definitions) vs the ~0.02 °C/W reference band (V11; `scripts/plot_v11_plate_total.py`)
 - `reports/figures/chiller_sensitivity_v12.png`: chiller power fall per kelvin of setpoint vs outdoor air, with the 2–3 %/K band (V12; `scripts/plot_v12_chiller_sensitivity.py`)
@@ -101,6 +104,14 @@ Policy A holds the facility water at 18 °C and policy B at the W-class limit mi
 - **C does not generally run the chips at 90 °C.** Hours above 89.9 °C: Phoenix 14–35 %, Ashburn 3–6 %, Dublin below 0.1 %. C's IT energy is higher than B W32's only in Phoenix.
 
 Details: `reports/policy_c_v2.md`, `reports/best_fixed_v1.md`, `docs/decisions.md` D41.
+
+### Best water temperature
+
+![Total power against the facility water set point at four outdoor temperatures, and the change of leakage, fan, chiller and pump power around the optimum at 20 °C outside](reports/figures/leakage_optimum.png)
+
+- **An interior optimum exists in mild weather** (5 to 30 °C outside at 90 % load). It comes from chip leakage: without the temperature feedback, total power keeps falling up to 45 °C, the end of the range. What balances the leakage is fan power, not chiller power.
+- **Hotter or colder, the lowest point leaves the 15–45 °C range studied.** It follows the outdoor air, about 9 to 12 K above it (checked beyond the range after the run). At 40 °C outside the 90 °C chip limit sets the best allowed water temperature (41.75 °C); that is a limit, not an optimum.
+- **The curve is flat and the position is uncertain.** Total power stays within 0.1 % of the lowest over about 3 to 4 K, and the leakage parameter ranges move the optimum from 28.75 to 35.25 °C at 20 °C outside. Model estimates with fixed pump speed and facility flow; settings above 40 °C need water class W45 (D42).
 
 ## Annual results (policies A and B)
 

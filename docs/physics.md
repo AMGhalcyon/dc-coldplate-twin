@@ -285,7 +285,7 @@ Source: exponential form adapted from Zapater et al. (DATE 2013). Their server-l
 
 **Where it shows up in results:**
 - GPU power, and hence P_IT and P_total.
-- The leakage-vs-chiller interior optimum in T_fws_set (headline insight 4, hypothesis H2).
+- The interior optimum in T_fws_set, where fans balance leakage (headline insight 4, hypothesis H2; D42).
 - Raises T_j, which tightens C1.
 - Adds to the downstream inlet temperature in topology 2.
 - T_in,runaway gives the runaway margin for the dataset and the optimizer.

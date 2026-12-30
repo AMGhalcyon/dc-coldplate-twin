@@ -1,7 +1,6 @@
 """The two result figures: their numbers, and that no text overlaps or leaves the page."""
 
 import importlib
-import itertools
 
 import pandas as pd
 import pytest
@@ -28,19 +27,7 @@ def test_the_changes_are_against_b_w32(plot):
     assert rows.iloc[0][["A", "F", "C", "A_hours"]].tolist() == [5.0, -1.0, -2.0, 7]
 
 
-def test_no_text_overlaps_and_none_leaves_the_page(plot):
+def test_no_text_overlaps_and_none_leaves_the_page(plot, assert_text_fits):
     for name, fig in plot.figures().items():
-        fig.canvas.draw()
-        renderer = fig.canvas.get_renderer()
-        undrawn = {tick.label1 for ax in fig.axes for tick in ax.xaxis.get_major_ticks()
-                   if not ax.get_xlim()[0] <= tick.get_loc() <= ax.get_xlim()[1]}
-        texts = [t for t in fig.findobj(plot.plt.Text)
-                 if t.get_visible() and t.get_text() and t not in undrawn]
-        boxes = [(t.get_text(), t.get_window_extent(renderer)) for t in texts]
-        page = fig.bbox
-        for text, box in boxes:
-            assert box.x0 >= 0 and box.x1 <= page.x1 and box.y0 >= 0 and box.y1 <= page.y1, (
-                name, text)
-        over = [(a, b) for (a, p), (b, q) in itertools.combinations(boxes, 2) if p.overlaps(q)]
-        assert not over, (name, over)
+        assert_text_fits(fig, name)
         plot.plt.close(fig)

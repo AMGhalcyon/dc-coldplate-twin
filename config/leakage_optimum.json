@@ -1,0 +1,10 @@
+{
+  "_comment": "Leakage-optimum study (SPEC 2 item 4, 16 H2; decisions.md D42): total power against T_fws_set. The set-point range is T_fws_set of sampling_bounds.json, the pump speed and facility flow are policy B's (annual.json), the other inputs golden_rack_inputs, and the leakage variants those of annual_sensitivity.json. Status of every value: docs/assumptions.md.",
+  "T_fws_set_step_K": 0.25,
+  "T_amb_C": [0, 5, 10, 15, 20, 25, 30, 35, 40, 45],
+  "u": [0.9, 0.6],
+  "no_feedback": {"beta_perK=0": {"key": "leakage.beta_perK", "value": 0.0}},
+  "variant_T_amb_C": [20, 30],
+  "flat_band_rel": 0.001,
+  "figure": {"u": 0.9, "T_amb_C": [10, 20, 30, 40], "parts_T_amb_C": 20, "parts_from_C": 24.0}
+}
