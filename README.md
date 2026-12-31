@@ -9,7 +9,7 @@ Physics-based digital twin + ML surrogate + risk-aware optimizer for direct-to-c
 <img src="reports/figures/digital_twin.webp" width="100%" alt="Animated 3D view of the modelled cooling loop: AI rack, heat exchanger, chiller and outdoor cooler, in three solved hours in Phoenix. Cold dawn, 0.5 °C outside: hottest chip 46 °C, cooling 0.4 kW, chiller off. Mild noon, 20.6 °C: chip 78 °C, cooling 1.3 kW, chiller off. Extreme heat, 47.5 °C: chip 90 °C, at its limit, cooling 22.9 kW, chiller on.">
 </picture>
 
-*Three solved hours from the full-year run (Phoenix, AI inference, W32). Water flow and fan speeds follow the solved values; the layout is illustrative.*
+*Three solved hours from the full-year run (Phoenix, 2025 weather, AI inference, W32). Model estimates, not measurements. Water flow and fan speeds follow the solved values; the layout is illustrative.*
 
 ## Key results
 
@@ -77,6 +77,10 @@ Three pages (D43, D44):
 - **How it works:** scroll from the whole loop down to the chip and back out to the outdoor air, one step of the physics at a time.
 - **Annual results:** the three policies over a year of weather.
 
+<img src="reports/figures/cold_plate.webp" width="100%" alt="3D view of one cold plate taken apart above its GPU. From top to bottom: the cover, where coolant goes in and out; the copper base with 0.3 mm channels; the 40 mm wide lid with thermal paste; and the GPU chip, rated 1.4 kW.">
+
+*One cold plate, opened as on the How it works page. Channels, fins and base follow the model's values; the other shapes are illustrative.*
+
 ```bash
 pip install -e ".[dev,torch,app]"
 streamlit run app/streamlit_app.py      # from the repository root
@@ -85,7 +89,7 @@ streamlit run app/streamlit_app.py      # from the repository root
 To host it on [Streamlit Community Cloud](https://share.streamlit.io): create an app from this repository with branch `main` and file `app/streamlit_app.py`, and **select Python 3.11 under Advanced settings before deploying**. It installs `app/requirements.txt`. A free app sleeps when nobody visits, so the first visit after that is slow.
 
 ## Figures
-- `reports/figures/digital_twin.webp` (and `digital_twin_still.webp`, for readers who turn motion off) and `energy_saving.svg`: the two drawings at the top (D41, D44; `scripts/plot_readme_figures.py`; data in `reports/readme_figure_data_v1.csv` and `reports/best_fixed_v1.csv`)
+- `reports/figures/digital_twin.webp` (and `digital_twin_still.webp`, for readers who turn motion off) and `energy_saving.svg`: the two drawings at the top; `cold_plate.webp`: the opened cold plate (D41, D44, D45; `scripts/plot_readme_figures.py`; data in `reports/readme_figure_data_v1.csv` and `reports/best_fixed_v1.csv`)
 - `reports/figures/policy_comparison_w32.png` and `saving_split.png`: the two figures of the results section (D41; `scripts/plot_policy_results.py`; data in `reports/policy_c_v2.csv` and `reports/best_fixed_v1.csv`)
 - `reports/figures/leakage_optimum.png`: total power against T_fws_set and what changes around the optimum (D42; `scripts/run_leakage_optimum.py`; data in `reports/leakage_optimum_v1.csv` and `reports/leakage_optimum_curves_v1.csv`)
 - `reports/figures/plate_R_vs_flow.png`: plate resistances vs flow, with the vendor points (V10; `scripts/plot_plate_R_vs_flow.py`)

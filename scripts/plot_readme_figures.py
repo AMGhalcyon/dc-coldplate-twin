@@ -1,4 +1,4 @@
-"""The README's two drawings, from the stored results (decisions.md D41, D44).
+"""The README's drawings, from the stored results (decisions.md D41, D44).
 
     python scripts/plot_readme_figures.py          # draw energy_saving.svg from the committed CSVs
     python scripts/plot_readme_figures.py --twin   # render digital_twin.webp (needs Chrome, 1 min)
@@ -6,10 +6,10 @@
 
 digital_twin.webp: the 3D model of the app in three solved hours of policy C (Phoenix, inference,
 W32); coolant and fan speeds and colours follow the solved values. digital_twin_still.webp is its
-last hour, for readers who ask for less motion, and app/static/loop.webp the model alone, for
-browsers without WebGL. energy_saving.svg: policy C's saving over B W32 as better fixed setting +
-hourly control. The policy C dataset is not in the repository, so reports/readme_figure_data_v1.csv
-keeps the three hours and the W32 hour counts.
+last hour, for readers who ask for less motion, cold_plate.webp the opened cold plate, and
+app/static/loop.webp the model alone, for browsers without WebGL. energy_saving.svg: policy C's
+saving over B W32 as better fixed setting + hourly control. The policy C dataset is not in the
+repository, so reports/readme_figure_data_v1.csv keeps the three hours and the W32 hour counts.
 """
 
 import argparse
@@ -35,7 +35,6 @@ from dcct.viz.scene import scene_data
 DATASET = REPO_ROOT / "data" / "generated" / "policy_c_v2.parquet"
 DATA_CSV = REPO_ROOT / "reports" / "readme_figure_data_v1.csv"
 SPLIT_CSV = REPO_ROOT / "reports" / "best_fixed_v1.csv"
-BOUNDS_CONFIG = REPO_ROOT / "config" / "sampling_bounds.json"
 FIGURES = REPO_ROOT / "reports" / "figures"
 STATIC = REPO_ROOT / "app" / "static"
 PAGE = REPO_ROOT / "scripts" / "model3d" / "readme_figure.html"
@@ -63,59 +62,37 @@ animation:g .9s cubic-bezier(.16,1,.3,1) both}}@keyframes g{{from{{transform:sca
 @media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}"""
 
 
-def twin_scenes(hours: pd.DataFrame, cfg: dict, bounds: dict, year: int) -> dict:
+def twin_scenes(hours: pd.DataFrame, cfg: dict) -> dict:
     """What readme_figure.html draws: the numbers of ``readme_figure_data_v1.csv`` as text, and
     the same three hours solved again for the 3D model.
 
     Args:
         hours: one row per scene, units as in the policy C dataset (°C, L/min, W).
         cfg: ``reference_rack.json``.
-        bounds: ``sampling_bounds.json``, the optimizer's box; its ranges are the dials' scales.
-        year: weather year.
     """
     scenes = []
     for r in hours.itertuples():
-        when = pd.Timestamp(r.time_local)
         inputs = {key: getattr(r, key) for key in
                   ("T_amb", "u", "T_fws_set", "s_tcs", "V_fws_frac")} | {
             "RH_room": 0.5,  # only C2 depends on it, which the figure does not show
             "R_tim_Kcm2W": cfg["plate"]["R_tim_Kcm2W"], "phi_UA": cfg["cdu"]["phi_UA"],
             "gpus_in_series": 1}
-        top_C = cfg["constraints"]["w_class_limits_C"][CASE["w_class"]]
-        dials = [("Water temp", f"{r.T_fws_set:.0f} °C", r.T_fws_set, "T_fws_set", top_C),
-                 ("Chip pump", f"{100 * r.s_tcs:.0f} %", r.s_tcs, "s_tcs", None),
-                 ("Water flow", f"{100 * r.V_fws_frac:.0f} %", r.V_fws_frac, "V_fws_frac", None)]
         scenes.append({
             "name": r.scene, "scene": scene_data(solve_rack(inputs, cfg), inputs, cfg),
-            "dials": [(name, shown, (value - bounds[key]["min"])
-                       / ((top or bounds[key]["max"]) - bounds[key]["min"]))
-                      for name, shown, value, key, top in dials],
             "text": {
-                "when": f"{when.day} {when:%B}, {when:%H:%M}", "amb": f"{r.T_amb:.1f} °C",
-                "IT": f"{r.P_IT_W / 1e3:.0f} kW", "load": f"{100 * r.u:.0f} % GPU load",
-                "chiller": "ON" if r.W_chiller_W > 0 else "OFF",
-                "fans": f"fans {100 * r.s_fan:.0f} %",
-                "coolant": f"{r.T_tcs_ret:.0f} → {r.T_tcs_sup:.0f} °C",
-                "coolant_flow": f"{r.V_tcs_lpm:.0f} L/min",
-                "water_hot": f"{r.T_fws_ret:.0f} °C", "water_cold": f"{r.T_fws_set:.0f} °C",
-                "water_flow": f"{r.V_fws_lpm:.0f} L/min", "chip": f"{r.T_j_max:.0f} °C",
-                "cooling": f"{r.P_cool_W / 1e3:.1f} kW",
-                "chiller_part": f"chiller {r.W_chiller_W / 1e3:.1f}",
-                "fan_part": f"fans {r.W_fan_W / 1e3:.1f}",
-                "pump_part": f"pumps {(r.W_pump_tcs_W + r.W_pump_fws_W) / 1e3:.1f}",
-                "share": f"{100 * r.P_cool_W / r.P_total_W:.1f} % of all power used"}})
-    return {"scenes": scenes, "most_W": float(hours["P_cool_W"].max()),
-            "note": f"Three real hours of {year} weather in Phoenix (AI inference, "
-                    f"{CASE['w_class']}), from the full-year run. Model estimates, not "
-                    "measurements. The layout is illustrative."}
+                "IT": f"{r.P_IT_W / 1e3:.0f} kW", "chiller": "ON" if r.W_chiller_W > 0 else "OFF",
+                "amb": f"{r.T_amb:.1f} °C", "water_hot": f"{r.T_fws_ret:.0f} °C",
+                "water_cold": f"{r.T_fws_set:.0f} °C", "chip": f"{r.T_j_max:.0f} °C",
+                "cooling": f"{r.P_cool_W / 1e3:.1f} kW"}})
+    return {"scenes": scenes}
 
 
 def render_twin(scenes: dict) -> None:
-    """Draw every frame in headless Chrome and write the three WebP files."""
+    """Draw every frame in headless Chrome and write the four WebP files."""
     chrome = next((path for name in CHROME if (path := shutil.which(name))), None)
     if chrome is None:
         raise SystemExit("--twin needs Google Chrome")
-    frames, model, done = {}, [], threading.Event()
+    frames, stills, done = {}, {}, threading.Event()
 
     class Page(SimpleHTTPRequestHandler):
         extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript"}
@@ -134,8 +111,8 @@ def render_twin(scenes: dict) -> None:
 
         def do_POST(self) -> None:
             body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-            if self.path == "/model":
-                model.append(body)
+            if self.path in ("/model", "/plate"):
+                stills[self.path] = body
             elif self.path != "/done":
                 frames[self.path] = body
             self.send_response(204)
@@ -171,7 +148,9 @@ def render_twin(scenes: dict) -> None:
     per_scene = len(images) // len(scenes["scenes"])
     images[per_scene * len(scenes["scenes"]) - 6].save(FIGURES / "digital_twin_still.webp",
                                                       quality=88, method=6)
-    Image.open(BytesIO(model[0])).convert("RGB").save(STATIC / "loop.webp", quality=84, method=6)
+    for name, path, quality in (("/plate", FIGURES / "cold_plate.webp", 88),
+                                ("/model", STATIC / "loop.webp", 84)):
+        Image.open(BytesIO(stills[name])).convert("RGB").save(path, quality=quality, method=6)
     print(f"{len(images)} frames, {(FIGURES / 'digital_twin.webp').stat().st_size / 1e6:.1f} MB")
 
 
@@ -271,7 +250,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data", action="store_true",
                         help=f"rewrite {DATA_CSV.name} from {DATASET.name} first")
-    parser.add_argument("--twin", action="store_true", help="render digital_twin.webp in Chrome")
+    parser.add_argument("--twin", action="store_true", help="render the WebP pictures in Chrome")
     args = parser.parse_args()
     if args.data:
         figure_data(pd.read_parquet(DATASET)).to_csv(DATA_CSV, index=False, lineterminator="\n")
@@ -279,8 +258,7 @@ def main() -> None:
     FIGURES.mkdir(parents=True, exist_ok=True)
     (FIGURES / "energy_saving.svg").write_text(saving_drawing(), encoding="utf-8", newline="\n")
     if args.twin:
-        render_twin(twin_scenes(pd.read_csv(DATA_CSV), load_config(), load_config(BOUNDS_CONFIG),
-                                load_config(ANNUAL_CONFIG)["year"]))
+        render_twin(twin_scenes(pd.read_csv(DATA_CSV), load_config()))
 
 
 if __name__ == "__main__":

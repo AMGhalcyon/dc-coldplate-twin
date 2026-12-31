@@ -1,4 +1,4 @@
-"""The README's two drawings: every number they show against the CSVs and the configs."""
+"""The README's drawings: every number they show against the CSVs and the configs."""
 
 import importlib
 import json
@@ -78,23 +78,13 @@ def test_the_committed_file_is_what_the_csvs_draw(plot):
 
 
 def test_every_number_of_the_twin_matches_the_csv(plot, hours):
-    cfg, year = config("reference_rack.json"), config("annual.json")["year"]
-    figure = plot.twin_scenes(hours, cfg, config("sampling_bounds.json"), year)
-    assert_shown(numbers([figure["note"]]), [year])
+    figure = plot.twin_scenes(hours, config("reference_rack.json"))
     for scene, r in zip(figure["scenes"], hours.itertuples(), strict=True):
-        when = pd.Timestamp(r.time_local)
         text = scene["text"]
         assert scene["name"] == r.scene
-        assert text.pop("when") == f"{when.day} {when.month_name()}, {when:%H:%M}"
         assert text.pop("chiller") == ("ON" if r.W_chiller_W > 0 else "OFF")
         assert_shown(numbers(text.values()), [
-            r.T_amb, r.P_IT_W / 1e3, 100 * r.u, 100 * r.s_fan, r.T_tcs_ret, r.T_tcs_sup,
-            r.V_tcs_lpm, r.T_fws_ret, r.T_fws_set, r.V_fws_lpm, r.T_j_max, r.P_cool_W / 1e3,
-            r.W_chiller_W / 1e3, r.W_fan_W / 1e3, (r.W_pump_tcs_W + r.W_pump_fws_W) / 1e3,
-            100 * r.P_cool_W / r.P_total_W])
-        assert_shown(numbers(shown for _, shown, _ in scene["dials"]),
-                     [r.T_fws_set, 100 * r.s_tcs, 100 * r.V_fws_frac])
-        assert all(-1e-9 <= share <= 1 + 1e-9 for *_, share in scene["dials"])
+            r.P_IT_W / 1e3, r.T_amb, r.T_fws_ret, r.T_fws_set, r.T_j_max, r.P_cool_W / 1e3])
         # the 3D model shows the same hour, solved again
         for key in ("T_j_max", "T_tcs_ret", "T_fws_ret", "s_fan", "W_chiller_W", "P_cool_W"):
             assert scene["scene"][key] == pytest.approx(getattr(r, key), rel=1e-6, abs=1e-6), key
@@ -104,8 +94,8 @@ def test_the_page_s_fixed_words_match_the_config():
     page = (REPO_ROOT / "scripts" / "model3d" / "readme_figure.html").read_text(encoding="utf-8")
     cfg = config("reference_rack.json")
     n_gpus = cfg["n_trays"] * cfg["gpus_per_tray"]
-    assert f"AI rack, {cfg['n_trays']} trays, {n_gpus} GPUs" in page
-    assert f"GPU, {cfg['gpu_tdp_W'] / 1e3:g} kW rated" in page
+    assert f'"AI rack, {n_gpus} GPUs"' in page
+    assert f'"GPU chip", "{cfg["gpu_tdp_W"] / 1e3:g} kW rated"' in page
     assert f'"{cfg["T_j_lim_C"]:g} °C limit"' in page
 
 

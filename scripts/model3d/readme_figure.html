@@ -1,12 +1,12 @@
 <!doctype html><meta charset="utf-8"><title>README figure</title>
-<!-- Draws digital_twin.webp frame by frame; opened by scripts/plot_readme_figures.py --twin (decisions.md D44). -->
-<style>canvas { position: absolute; left: 0; top: 0 } #main { width: 1000px; height: 452px } #plate { width: 292px; height: 176px }</style>
+<!-- Draws digital_twin.webp frame by frame, and cold_plate.webp; opened by scripts/plot_readme_figures.py --twin (decisions.md D44). -->
+<style>canvas { position: absolute; left: 0; top: 0 } #main { width: 1000px; height: 500px } #plate { width: 1000px; height: 560px }</style>
 <canvas id="main"></canvas><canvas id="plate"></canvas>
 <script>addEventListener("error", () => setTimeout(() => location.reload(), 500), true); addEventListener("unhandledrejection", () => setTimeout(() => location.reload(), 500));</script>
 <script type="module">
 import { createScene, heat, POSES } from "/static/rack_scene.js";
-const W = 1000, H = 700, TOP = 74, SCALE = devicePixelRatio, FPS = 12, FRAMES = 40, FADE = 5;
-const INK = "#efe8da", MUTED = "#a9b7ad", LINE = "#3a5146", BG = "#0b1613", COPPER = "#d08a55", ICE = "#a9d3dc", SAGE = "#7f9c8e";
+const W = 1000, H = 700, TOP = 70, PLATE_H = 560, SCALE = devicePixelRatio, FPS = 12, FRAMES = 40, FADE = 5;
+const INK = "#efe8da", MUTED = "#a9b7ad", LINE = "#3a5146", BG = "#0b1613", COPPER = "#d08a55";
 
 // the scenes ask for animation frames; this page hands them out, so every frame is exactly 1/12 s
 let waiting = []; let clock = 0;
@@ -18,8 +18,8 @@ const hours = await (await fetch("/hours.json")).json();
 const font = new FontFace("Archivo", "url(/static/archivo.woff2)", { weight: "100 900" }); await font.load(); document.fonts.add(font);
 const main = document.getElementById("main"), plate = document.getElementById("plate");
 const loop = await createScene(main, hours.scenes[0].scene), close = await createScene(plate, hours.scenes[0].scene);
-loop.set({ ...POSES.loop, look: [0.14, 0.60, 0], off: [-0.9, 1.15, 5.0], wide: 1, air: 1 });
-close.set({ ...POSES.plate, wide: 1 });
+loop.set({ ...POSES.loop, look: [0.14, 0.60, 0], off: [-0.9, 1.15, 5.0], wide: 1 });
+close.set({ ...POSES.plate, wide: 1 }); close.shift(0.17, 0); close.update(hours.scenes[1].scene);
 
 const page = document.createElement("canvas"); page.width = W * SCALE; page.height = H * SCALE;
 const g = page.getContext("2d");
@@ -27,71 +27,68 @@ const text = (s, x, y, size, { bold = false, color = INK, align = "left" } = {})
 const line = (points, color = LINE, width = 1) => { g.strokeStyle = color; g.lineWidth = width; g.beginPath(); points.forEach(([x, y]) => g.lineTo(x, y)); g.stroke(); };
 const css = (T_C) => `#${heat(T_C).getHexString()}`;
 
-function tag(part, x, y, name, value, more = "", color = INK) { // a reading with a leader line to its part
-  const [px, py0] = loop.place(part), py = py0 + TOP, up = y < py;
-  g.font = "600 17px Archivo"; const w = Math.max(g.measureText(value).width, (g.font = "400 12.5px Archivo", Math.max(g.measureText(name).width, g.measureText(more).width)));
-  const h = more ? 51 : 36, x0 = Math.min(Math.max(px, x + 4), x + w - 4), from = up ? y + h + 3 : y - 3, bend = up ? from + 8 : from - 8;
-  line([[x0, from], [x0, bend], [px, bend + (up ? 1 : -1) * Math.abs(px - x0)], [px, py]], "#efe8da99");
-  g.fillStyle = INK; g.beginPath(); g.arc(px, py, 2.2, 0, 7); g.fill();
-  g.fillStyle = "#0b1613cc"; g.fillRect(x - 6, y - 3, w + 12, h + 4);
-  text(name, x, y + 11, 12.5, { color: MUTED }); text(value, x, y + 29, 17, { bold: true, color }); if (more) text(more, x, y + 45, 12.5, { color: MUTED });
-}
-function dial(x, y, w, name, value, share) { // one of the optimizer's settings on its allowed range
-  text(name, x, y, 13, { color: MUTED }); text(value, x + w, y, 15, { bold: true, align: "right" });
-  line([[x, y + 11], [x + w, y + 11]], LINE, 2); line([[x, y + 11], [x + w * share, y + 11]], COPPER, 2);
-  g.fillStyle = COPPER; g.beginPath(); g.arc(x + w * share, y + 11, 4, 0, 7); g.fill();
+function tag(part, x, y, name, value, color = INK) { // a reading with a leader line to its part
+  const [px, py0] = loop.place(part), py = py0 + TOP, up = y < py, h = 60;
+  g.font = "600 30px Archivo"; const wide = g.measureText(value).width; g.font = "400 20px Archivo"; const w = Math.max(wide, g.measureText(name).width);
+  const x0 = Math.min(Math.max(px, x + 4), x + w - 4), from = up ? y + h + 4 : y - 4, bend = up ? from + 8 : from - 8;
+  line([[x0, from], [x0, bend], [px, bend + (up ? 1 : -1) * Math.abs(px - x0)], [px, py]], "#efe8daaa", 1.5);
+  g.fillStyle = INK; g.beginPath(); g.arc(px, py, 3.5, 0, 7); g.fill();
+  text(name, x, y + 18, 20, { color: MUTED }); text(value, x, y + 50, 30, { bold: true, color });
 }
 
 function paint(i) {
   const s = hours.scenes[i], t = s.text;
   g.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   g.fillStyle = BG; g.fillRect(0, 0, W, H);
-  g.drawImage(main, 0, TOP, 1000, 452);
-  const fade = g.createLinearGradient(0, TOP + 330, 0, TOP + 452); fade.addColorStop(0, "#0b161300"); fade.addColorStop(1, BG); g.fillStyle = fade; g.fillRect(0, TOP + 330, W, 123);
-  text("Digital twin: from AI chip to outdoor air", 28, 42, 27, { bold: true });
-  text("One rack, solved by the physics model. Settings chosen by the optimizer, hour by hour.", 28, 65, 14, { color: MUTED });
+  g.drawImage(main, 0, TOP, 1000, 500);
+  const fade = g.createLinearGradient(0, TOP + 390, 0, TOP + 500); fade.addColorStop(0, "#0b161300"); fade.addColorStop(1, BG); g.fillStyle = fade; g.fillRect(0, TOP + 390, W, 111);
+  text("From AI chip to outdoor air", 28, 52, 36, { bold: true });
   let x = 972; // the three hours; the one shown is bright
   for (let k = hours.scenes.length - 1; k >= 0; k--) {
-    const w = text(hours.scenes[k].name, x, 38, 15, { bold: k === i, color: k === i ? INK : "#6f8378", align: "right" });
-    if (k === i) line([[x - w, 46], [x, 46]], COPPER, 2);
-    x -= w + 18;
+    const w = text(hours.scenes[k].name, x, 50, 21, { bold: k === i, color: k === i ? INK : "#82968b", align: "right" });
+    if (k === i) line([[x - w, 60], [x, 60]], COPPER, 3);
+    x -= w + 22;
   }
-  text(t.when, 972, 65, 14, { color: MUTED, align: "right" });
+  tag("rack", 40, 92, "AI rack, 72 GPUs", t.IT);
+  tag("chiller", 440, 92, "Chiller", t.chiller, s.scene.W_chiller_W > 0 ? COPPER : INK);
+  tag("coil", 850, 92, "Outside air", t.amb, css(s.scene.T_amb));
+  tag("waterHot", 250, 496, "Water from rack", t.water_hot, css(s.scene.T_fws_ret));
+  tag("waterCold", 600, 496, "Water to rack", t.water_cold, css(s.scene.T_fws_sup));
 
-  tag("rack", 40, 92, "AI rack, 18 trays, 72 GPUs", t.IT, t.load);
-  tag("chiller", 432, 92, "Chiller", t.chiller, "", s.scene.W_chiller_W > 0 ? COPPER : INK);
-  tag("fans", 620, 92, "Outdoor cooler", t.fans, "fan power ∝ speed³");
-  tag("coil", 850, 92, "Outside air", t.amb, "", css(s.scene.T_amb));
-  tag("exchanger", 40, 440, "Heat exchanger, coolant side", t.coolant, `${t.coolant_flow}, Q = ε · C_min · ΔT_inlets`);
-  tag("waterHot", 300, 440, "Water from rack", t.water_hot, "", css(s.scene.T_fws_ret));
-  tag("waterPump", 440, 440, "Water pump", t.water_flow);
-  tag("waterCold", 560, 440, "Water to rack", t.water_cold, "", css(s.scene.T_fws_sup));
+  line([[28, 578], [972, 578]]);
+  text("Hottest chip", 28, 610, 21, { color: MUTED }); text(t.chip, 28, 668, 58, { bold: true });
+  const bar = (T_C) => 220 + 300 * (Math.min(100, T_C) - 20) / 80;
+  line([[220, 648], [520, 648]], LINE, 9); line([[220, 648], [bar(s.scene.T_j_max), 648]], css(s.scene.T_j_max), 9);
+  line([[bar(90), 636], [bar(90), 660]], INK, 2.5); text("90 °C limit", bar(90), 626, 20, { color: MUTED, align: "center" });
+  text("Cooling power", 640, 610, 21, { color: MUTED }); text(t.cooling, 640, 668, 58, { bold: true, color: s.scene.W_chiller_W > 0 ? COPPER : INK });
+}
 
-  const y = 526;
-  line([[28, y - 14], [972, y - 14]]);
-  g.drawImage(plate, 28, y - 6, 232, 140);
-  text("Inside one cold plate", 34, y + 10, 13, { bold: true }); text("GPU, 1.4 kW rated", 34, y + 128, 12.5, { color: INK });
-  text("Hottest chip", 280, y + 8, 13, { color: MUTED }); text(t.chip, 280, y + 44, 34, { bold: true });
-  const bar = (T_C) => 280 + 190 * (Math.min(100, T_C) - 20) / 80;
-  line([[280, y + 62], [470, y + 62]], LINE, 5); line([[280, y + 62], [bar(s.scene.T_j_max), y + 62]], css(s.scene.T_j_max), 5);
-  line([[bar(90), y + 54], [bar(90), y + 70]], INK, 1.5); text("90 °C limit", bar(90) + 6, y + 84, 12.5, { color: MUTED, align: "right" });
-  text("T_chip = T_coolant + P · ΣR", 280, y + 112, 12.5, { color: MUTED });
-  text("Optimizer: three settings, every hour", 506, y + 8, 13, { bold: true });
-  s.dials.forEach(([name, value, share], k) => dial(506, y + 34 + 29 * k, 214, name, value, share));
-  text("fast ML model searches,", 506, y + 121, 12.5, { color: MUTED }); text("physics model re-checks", 506, y + 136, 12.5, { color: MUTED });
-  text("Cooling power", 756, y + 8, 13, { color: MUTED }); text(t.cooling, 756, y + 44, 34, { bold: true, color: s.scene.W_chiller_W > 0 ? COPPER : INK });
-  let at = 756; // the parts on one scale for all three hours
-  for (const [watt, color] of [[s.scene.W_chiller_W, COPPER], [s.scene.W_fan_W, SAGE], [s.scene.W_pump_tcs_W + s.scene.W_pump_fws_W, ICE]]) { const w = 216 * watt / hours.most_W; g.fillStyle = color; g.fillRect(at, y + 59, w, 6); at += w; }
-  at = 756; for (const [name, color] of [[t.chiller_part, COPPER], [t.fan_part, SAGE], [t.pump_part, ICE]]) { g.fillStyle = color; g.fillRect(at, y + 78, 7, 7); at += 11 + text(name, at + 11, y + 85, 12, { color: MUTED }) + 9; }
-  text(t.share, 756, y + 112, 13, { color: INK });
-  text(hours.note, 28, 688, 12.5, { color: MUTED });
+const png = (canvas) => new Promise((r) => canvas.toBlob(r, "image/png"));
+{ // the opened cold plate, one still picture
+  const d = hours.scenes[1].scene.plate, mm = (x_m) => +(1e3 * x_m).toFixed(2);
+  for (let k = 0; k < 30; k++) step(); // let the marks spread out
+  page.height = PLATE_H * SCALE; g.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  g.drawImage(plate, 0, 0, W, PLATE_H);
+  const shade = g.createLinearGradient(520, 0, 700, 0); shade.addColorStop(0, "#0b161300"); shade.addColorStop(1, "#0b1613f2"); g.fillStyle = shade; g.fillRect(520, 0, W - 520, PLATE_H);
+  const layer = (part, y, name, value) => { // the layers from top to bottom, each with a line to its part
+    const [px, py] = close.place(part);
+    line([[px, py], [px + Math.abs(y - py), y], [690, y]], "#efe8dacc", 1.5);
+    g.fillStyle = INK; g.beginPath(); g.arc(px, py, 3.5, 0, 7); g.fill();
+    text(name, 704, y - 8, 20, { color: MUTED }); text(value, 704, y + 24, 30, { bold: true });
+  };
+  layer("cover", 170, "Cover", "Coolant in and out");
+  layer("base", 290, "Copper base", `${mm(d.w_c_m)} mm channels`);
+  layer("lid", 395, "Lid and thermal paste", `${mm(d.A_src_W_m)} mm wide`);
+  layer("die", 500, "GPU chip", "1.4 kW rated");
+  await fetch("/plate", { method: "POST", body: await png(page) });
+  close.dispose(); page.height = H * SCALE;
 }
 
 let sent = 0, before = null, first = null;
 const copy = () => { const c = document.createElement("canvas"); c.width = page.width; c.height = page.height; c.getContext("2d").drawImage(page, 0, 0); return c; };
-const send = async () => { const blob = await new Promise((r) => page.toBlob(r, "image/png")); await fetch(`/frame/${String(sent++).padStart(4, "0")}`, { method: "POST", body: blob }); };
+const send = async () => { await fetch(`/frame/${String(sent++).padStart(4, "0")}`, { method: "POST", body: await png(page) }); };
 for (let i = 0; i < hours.scenes.length; i++) {
-  loop.update(hours.scenes[i].scene); close.update(hours.scenes[i].scene);
+  loop.update(hours.scenes[i].scene);
   for (let k = 0; k < 6; k++) step(); // let the marks spread out
   for (let k = 0; k < FRAMES; k++) {
     step(); paint(i);
@@ -105,7 +102,9 @@ for (let k = 0; k < FADE; k++) { // back to the first hour
   g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(before, 0, 0); g.globalAlpha = (k + 1) / (FADE + 1); g.drawImage(first, 0, 0); g.globalAlpha = 1; await send();
 }
 // the app's picture for browsers without WebGL: the model alone
+main.style.height = "452px"; await new Promise((r) => setTimeout(r, 500)); // the scene follows its canvas
 loop.set(POSES.loop); step();
-await fetch("/model", { method: "POST", body: await new Promise((r) => { const c = document.createElement("canvas"); c.width = main.width; c.height = main.height; c.getContext("2d").drawImage(main, 0, 0); c.toBlob(r, "image/png"); }) });
+const alone = document.createElement("canvas"); alone.width = main.width; alone.height = main.height; alone.getContext("2d").drawImage(main, 0, 0);
+await fetch("/model", { method: "POST", body: await png(alone) });
 await fetch("/done", { method: "POST" });
 </script>

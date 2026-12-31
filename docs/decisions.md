@@ -1278,3 +1278,11 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
 - **Measured on the owner's Windows PC:** 70 to 145 frames per second; Optimize 2 s on a warm server, 10 to 12 s when two visitors press it right after a cold start; peak memory 503 MB (`scripts/check_app.py`).
 - **Fixed after the reviews:** the opened plate is the first on its branch and now shows its own temperature when two GPUs are in series; the optimized point is marked on the power curve; a tour that cannot load says so.
 - **Limitations:** the 3D pages load about 5 MB the first time; the animated figure is 4.2 MB; the browser views were checked in Chrome only, at 1440 and 390 px width.
+
+## D45 — A simpler README figure, and the cold plate in its own picture
+- **Date:** 2026-12-31 (owner found that the D44 figure put too much into one image, above all the cold plate close-up, and approved this split; drafted with AI assistance).
+- **Why:** GitHub shows the figure 838 px wide on a desktop and about 325 px on a phone, so its small text was about 11 px and 4 px high.
+- **Kept, larger:** the 3D loop, the three hours, five readings (rack power, chiller, outside air, water from and to the rack) and two numbers (hottest chip with its limit, cooling power).
+- **Removed from the figure:** the optimizer's three settings, the equations, the parts of the cooling power, the exchanger, pump and fan readings, the date and the marks for the rising air. The app shows the settings, the readings and the physics. The "model estimates" note moved to the caption.
+- **New:** `reports/figures/cold_plate.webp`, a still picture of the opened plate in the README's app section, from the same 3D model.
+- **Not changed:** the three hours, their stored values and the solver. The animated figure is now 2.7 MB instead of 4.2 MB.
