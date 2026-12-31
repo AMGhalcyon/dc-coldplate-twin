@@ -400,7 +400,10 @@ def show_live(physics: "st.Page") -> None:
         stage.error(f"No solution at these settings: {FAILURES[next(iter(violations))]}.")
         return
     with stage:
-        show_scene(out, values)
+        show_scene(optimum or out, values)
+        if optimum:
+            st.caption("The 3D model shows the optimized setting. Change any input to see your own "
+                       "again.")
     show_numbers(out, optimum)
     show_details(out, violations, values, w_class, optimum)
 

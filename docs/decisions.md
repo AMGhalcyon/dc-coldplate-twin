@@ -1286,3 +1286,8 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
 - **Removed from the figure:** the optimizer's three settings, the equations, the parts of the cooling power, the exchanger, pump and fan readings, the date and the marks for the rising air. The app shows the settings, the readings and the physics. The "model estimates" note moved to the caption.
 - **New:** `reports/figures/cold_plate.webp`, a still picture of the opened plate in the README's app section, from the same 3D model.
 - **Not changed:** the three hours, their stored values and the solver. The animated figure is now 2.7 MB instead of 4.2 MB.
+
+## D46 — The 3D model follows Optimize
+- **Date:** 2026-12-31 (owner's request; drafted with AI assistance).
+- **Change:** once Optimize returns a verified setting, the Live twin's 3D model shows that setting, with a line under it that says so. It shows the user's own setting again when any input changes.
+- **Not changed:** the sliders still do not move (D43 point 4). The headline numbers, limits table and chip-temperature ranges stay at the user's setting, with the optimized values beside them as before. No solver, equation or default.

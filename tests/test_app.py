@@ -187,6 +187,21 @@ def test_the_3d_view_gets_the_solved_point(monkeypatch, app_module):
     assert given[0]["T_j_max"] == solved()["T_j_max"] and given[0]["T_limit"] == 90
 
 
+def test_the_3d_view_shows_the_optimized_setting_until_an_input_changes(monkeypatch, app_module):
+    import web3d
+    given = []
+    monkeypatch.setattr(web3d, "live_view", lambda data: given.append(data) or True)
+    at = run_app()
+    at.button(key="optimize").click().run()
+    assert not at.exception
+    total_kW = (given[-1]["P_IT_W"] + given[-1]["P_cool_W"]) / 1e3
+    assert total_kW == pytest.approx(optimized(at)["Total power"], abs=0.006)
+    assert "3D model shows the optimized setting" in shown(at)
+    at.slider(key="u").set_value(0.8).run()
+    assert given[-1]["T_j_max"] == pytest.approx(solved(u=0.8)["T_j_max"])
+    assert "3D model shows the optimized setting" not in shown(at)
+
+
 def test_without_webgl_the_page_shows_a_picture_and_keeps_its_numbers(monkeypatch, app_module):
     import web3d
     shown_images = []
