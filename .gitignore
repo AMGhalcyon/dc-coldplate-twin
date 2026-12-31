@@ -28,3 +28,8 @@ dist/
 # MATLAB
 *.asv
 *.autosave
+
+# Design notes and local design tooling
+.impeccable/
+PRODUCT.md
+DESIGN.md

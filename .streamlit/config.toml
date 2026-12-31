@@ -1,0 +1,24 @@
+# Look of the app (decisions.md D44). Streamlit's own theme settings; the app adds no CSS to Streamlit's parts.
+[server]
+enableStaticServing = true  # app/static: the 3D model, its scripts and the font
+
+[theme]
+base = "dark"
+font = "archivo, sans-serif"
+primaryColor = "#d08a55"  # copper; Optimize has a dark label, because white on it would be too faint
+backgroundColor = "#0b1613"
+secondaryBackgroundColor = "#14251f"
+textColor = "#efe8da"
+borderColor = "#2b4037"
+baseRadius = "small"
+headingFontSizes = ["2.25rem", "1.75rem", "1.375rem", "1.125rem", "1rem", "0.875rem"]
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+metricValueFontSize = "1.875rem"
+metricValueFontWeight = 500
+chartCategoricalColors = ["#a9d3dc", "#d08a55", "#7f9c8e", "#efe8da", "#5d8f9b", "#a56a3c"]
+
+[[theme.fontFaces]]
+family = "archivo"
+url = "app/static/archivo.woff2"
+weight = "100 900"
+style = "normal"

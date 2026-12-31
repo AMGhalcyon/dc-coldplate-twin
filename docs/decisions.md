@@ -1259,3 +1259,22 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
 - **Fixed after the browser check:** black chart markers invisible on the dark theme; the limit warning's wording for a chip already past 90 °C; chart legends squeezing the plots on a phone.
 - **Fixed after the code review:** the power curve left out C3 and called set points above the water class limit "within limits".
 - **Limitations:** hosting is untested until it is deployed; the memory figure covers one visitor; the drawing is small on a phone (the same numbers are listed under it); the free host puts an unvisited app to sleep, so the README keeps its static figures.
+
+## D44 — The app's 3D model, the physics page and the new README figure
+- **Date:** 2026-12-31 (owner asked for a more realistic, interactive app, a separate page that explains the physics step by step, and a new README figure with the same information; owner chose "only what is modelled" and a dark, copper and ice palette; drafted with AI assistance).
+- **Not changed:** the solver, its tolerances, the optimizer, every default, equation and stored result. Failure messages and the "default model parameters only" warning are kept.
+- **One 3D model, three uses:** the Live twin page, the How it works page and the README figure. `src/dcct/viz/scene.py` collects the numbers from one `solve_rack` result; the browser only draws them.
+- **What is drawn:** the 18 trays with 4 GPUs and 2 CPUs each, cold plates, manifolds, the heat exchanger, both pumps, the chiller and the dry cooler. Parts the model does not have (switch trays, power shelves, a vendor's design) are left out.
+- **Illustrative geometry:** the cold plate's channels, fins, base and port bore come from `config/reference_rack.json`. All other shapes, sizes and pipe routes are illustrative and carry no physics. Pipe colour follows the solved temperature; the motion of the water and of the dry cooler's fans follows the solved flows and fan speed, slowed down (`SLOW`, `FAN_TURNS_PER_S` in `rack_scene.js`). The chiller's fan only shows whether it runs.
+- **One value is computed for display only:** the air temperature after the dry cooler, `T_amb + Q_dc / C_air`, with the model's own air capacity rate. It is in no result, limit or optimizer. This value and the display choices are listed in `docs/assumptions.md`.
+- **Corrected in the README figure:** the old drawing gave the exchanger's coolant side as cold to hot; the exchanger cools the coolant, so it now reads hot to cold. The numbers are the same.
+- **Tools:** three.js 0.188.0 (MIT) and the Archivo font (OFL) are saved in `app/static/` with their licences, so the app loads nothing from another site. There is no new Python dependency and `app/requirements.txt` is unchanged.
+- **Rebuilding the parts** (rarely needed; outside the `dcct` environment): `scripts/model3d/cold_plate.py` (build123d), `build_equipment.py` with `meshkit.py` (Blender 5.3), then `pack_images.py` (Pillow).
+- **Styling:** Streamlit's own theme settings in `.streamlit/config.toml`. The app adds no CSS to Streamlit's own parts; the two 3D components carry their own styles.
+- **Annual results** are now interactive Plotly charts drawn from the stored CSVs. The case order moved from `scripts/plot_policy_results.py` to `src/dcct/annual/comparison.py`, which both use.
+- **README figure:** `plot_readme_figures.py --twin` solves the three stored Phoenix hours again and renders them in headless Chrome to an animated WebP, because GitHub does not run scripts in a README. Tests compare its texts and its solved values with the CSV. The rendered pixels themselves are not tested. A still picture is served to readers who turn motion off.
+- **Removed:** `src/dcct/viz/twin.py` and `reports/figures/digital_twin.svg` (D41, D43), replaced by the above.
+- **Without WebGL** the live page shows a still picture and says so; all numbers stay.
+- **Measured on the owner's Windows PC:** 70 to 145 frames per second; Optimize 2 s on a warm server, 10 to 12 s when two visitors press it right after a cold start; peak memory 503 MB (`scripts/check_app.py`).
+- **Fixed after the reviews:** the opened plate is the first on its branch and now shows its own temperature when two GPUs are in series; the optimized point is marked on the power curve; a tour that cannot load says so.
+- **Limitations:** the 3D pages load about 5 MB the first time; the animated figure is 4.2 MB; the browser views were checked in Chrome only, at 1440 and 390 px width.

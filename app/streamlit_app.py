@@ -1,22 +1,27 @@
-"""The interactive app (SPEC §13; decisions.md D43).
+"""The interactive app (SPEC §13; decisions.md D43, D44).
 
     streamlit run app/streamlit_app.py      # from the repository root
 
 The numbers shown come from the physics solver; the surrogate draws the power curve and searches
-for the optimized setting. No equation is computed here.
+for the optimized setting. No equation is computed here. This file is the live page and the
+navigation; physics_page.py and annual_page.py are the other two pages.
 """
 
 import sys
 from dataclasses import replace
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))  # the host installs no package
+# the host installs no package
+sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).parent)]
 
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import plotly.graph_objects as go  # noqa: E402
 import streamlit as st  # noqa: E402
 
+import annual_page  # noqa: E402
+import physics_page  # noqa: E402
+import web3d  # noqa: E402
 from dcct.annual.weather import ANNUAL_CONFIG  # noqa: E402
 from dcct.optimize.operational import (  # noqa: E402
     DECISION,
@@ -36,11 +41,9 @@ from dcct.physics.constraints import dew_point  # noqa: E402
 from dcct.physics.solve_rack import solve_rack  # noqa: E402
 from dcct.sensitivity.sobol import apply_parameters  # noqa: E402
 from dcct.surrogate.models import load_model  # noqa: E402
-from dcct.viz.twin import live_svg  # noqa: E402
+from dcct.viz.scene import scene_data  # noqa: E402
 
 MODEL = REPO_ROOT / "models" / "surrogate_final_v1.joblib"
-FIGURES = REPO_ROOT / "reports" / "figures"
-ANNUAL_CSV = REPO_ROOT / "reports" / "policy_c_v2.csv"
 CURVE_POINTS = 121  # T_fws_set every 0.25 K across the sampling box
 SHOWN_MOVE_K = 0.05  # an input that moves the chip temperature less than this gets no bar
 CACHE_ENTRIES = 64
@@ -55,7 +58,10 @@ FAILURES = {"runaway": "thermal runaway, so there is no steady state",
 UNITS = {"C1": " K", "C2": " K", "C3": " K", "C4": " K", "C5": " m/s", "C6": " (Reynolds)"}
 ONLY_DEFAULTS = ("**Optimized, and inside every limit, at the default model parameters only. With "
                  "other parameter values this setting may break a limit.**")
-BLUE, AMBER, GREEN, GREY, RED = "#2370cd", "#f47230", "#00b894", "#8a8a8a", "#c0392b"
+# ice: coolant; copper: heat and your setting; red: a limit
+OPTIMIZE = ':color[**Optimize**]{foreground="#0b1613"}'  # dark on the copper button
+ICE, COPPER, SAGE, IVORY, RED = "#a9d3dc", "#d08a55", "#7f9c8e", "#efe8da", "#f0705c"
+RANGE = "#4f8391"
 
 
 # --- data and solves --------------------------------------------------------------------------
@@ -163,13 +169,15 @@ def limit_rows(out: dict, violations: dict, values: dict, w_class: str) -> pd.Da
 
 def power_figure(cases: dict[str, dict]) -> go.Figure:
     """Cooling power by part [kW], one bar per case of ``solve_rack`` outputs."""
-    parts = (("pumps", ("W_pump_tcs_W", "W_pump_fws_W"), GREY), ("fans", ("W_fan_W",), BLUE),
-             ("chiller", ("W_chiller_W",), GREEN))
-    fig = go.Figure([go.Bar(name=name, x=list(cases), marker_color=color,
-                            y=[sum(out[k] for k in keys) / 1e3 for out in cases.values()])
+    parts = (("pumps", ("W_pump_tcs_W", "W_pump_fws_W"), ICE), ("fans", ("W_fan_W",), SAGE),
+             ("chiller", ("W_chiller_W",), COPPER))
+    fig = go.Figure([go.Bar(name=name, y=list(cases), marker_color=color, orientation="h",
+                            x=[sum(out[k] for k in keys) / 1e3 for out in cases.values()],
+                            hovertemplate="%{x:.2f} kW")
                      for name, keys, color in parts])
-    fig.update_layout(barmode="stack", yaxis_title="Cooling power (kW)", height=360,
-                      margin={"t": 10, "b": 10})
+    fig.update_layout(barmode="stack", xaxis_title="Cooling power (kW)",
+                      yaxis={"autorange": "reversed"}, height=130 + 60 * len(cases),
+                      margin={"t": 10, "b": 10}, bargap=0.45)
     return fig
 
 
@@ -186,11 +194,12 @@ def chip_figure(T_j_C: float, ranges: list[dict], limit_C: float) -> go.Figure:
     names = [name for name, _, _ in bars]
     fig = go.Figure([
         go.Bar(y=names, x=[hi - lo for _, lo, hi in bars], base=[lo for _, lo, _ in bars],
-               orientation="h", marker_color=BLUE, name="range of that input",
+               orientation="h", marker_color=RANGE, name="range of that input",
                customdata=[[lo, hi] for _, lo, hi in bars],
                hovertemplate="%{customdata[0]:.1f} to %{customdata[1]:.1f} °C<extra></extra>"),
         go.Scatter(y=names, x=[T_j_C] * len(names), mode="markers", name="solved value",
-                   marker={"symbol": "line-ns", "size": 22, "line": {"width": 4, "color": AMBER}})])
+                   marker={"symbol": "line-ns", "size": 22, "line": {"width": 4, "color": COPPER}}),
+    ])
     fig.add_vline(x=limit_C, line_dash="dash", line_color=RED,
                   annotation_text=f"{limit_C:g} °C limit", annotation_position="top")
     fig.update_layout(xaxis_title="Hottest chip (°C)", height=130 + 40 * len(names),
@@ -199,8 +208,11 @@ def chip_figure(T_j_C: float, ranges: list[dict], limit_C: float) -> go.Figure:
 
 
 def curve_figure(curve: pd.DataFrame, T_now_C: float, P_now_W: float, class_limit_C: float,
-                 w_class: str) -> go.Figure:
-    """Total power [kW] against T_fws_set [°C], dashed where a limit is broken."""
+                 w_class: str, optimum: dict | None = None) -> go.Figure:
+    """Total power [kW] against T_fws_set [°C], dashed where a limit is broken.
+
+    ``optimum``: solved outputs at the optimized settings, whose flows are not the curve's.
+    """
     P_kW = curve["P_total_W"] / 1e3
     bad = ~curve["ok"]
     # one point into the good part on each side, so the two lines join
@@ -208,18 +220,21 @@ def curve_figure(curve: pd.DataFrame, T_now_C: float, P_now_W: float, class_limi
     T = curve["T_fws_set"]
     fig = go.Figure([
         go.Scatter(x=T, y=P_kW.where(curve["ok"]), mode="lines", name="within limits",
-                   line={"color": BLUE, "width": 3}),
+                   line={"color": ICE, "width": 3}),
         go.Scatter(x=T, y=P_kW.where(dashed), mode="lines", name="breaks a limit",
-                   line={"color": AMBER, "width": 2, "dash": "dash"}),
+                   line={"color": RED, "width": 2, "dash": "dash"}),
         go.Scatter(x=[T_now_C], y=[P_now_W / 1e3], mode="markers", name="your setting",
-                   marker={"size": 12, "color": RED})])
+                   marker={"size": 13, "color": COPPER})])
     if P_kW.notna().any():
         i = P_kW.idxmin()
         note = "" if curve["ok"][i] else " (breaks a limit)"
         fig.add_scatter(x=[T[i]], y=[P_kW[i]], mode="markers", name=f"lowest on this curve{note}",
-                        marker={"size": 15, "symbol": "diamond-open", "color": GREEN,
+                        marker={"size": 15, "symbol": "diamond-open", "color": IVORY,
                                 "line": {"width": 3}})
-    fig.add_vline(x=class_limit_C, line_dash="dot", line_color=GREY,
+    if optimum:
+        fig.add_scatter(x=[optimum["T_fws_set"]], y=[optimum["P_total_W"] / 1e3], mode="markers",
+                        name="optimized", marker={"size": 13, "symbol": "square", "color": IVORY})
+    fig.add_vline(x=class_limit_C, line_dash="dot", line_color=SAGE,
                   annotation_text=f"{w_class} limit")
     fig.update_layout(xaxis_title="Facility water set point (°C)",
                       yaxis_title="Total power, IT + cooling (kW)", height=430,
@@ -236,42 +251,43 @@ def plot(fig: go.Figure) -> None:
 
 # --- page -------------------------------------------------------------------------------------
 
-def sidebar() -> tuple[dict, str, bool]:
-    """(``solve_rack`` inputs, W-class, whether Optimize was pressed)."""
+def controls() -> tuple[dict, str, bool, "st.delta_generator.DeltaGenerator"]:
+    """(``solve_rack`` inputs, W-class, whether Optimize was pressed, place for its result)."""
     c = configs()
     cfg, bounds, policy = c["cfg"], c["bounds"], c["annual"]["policies"]
     limits, w_default = cfg["constraints"]["w_class_limits_C"], cfg["constraints"]["w_class"]
 
     def slider(key: str, label: str, value: float, step: float) -> float:
-        return st.sidebar.slider(label, float(bounds[key]["min"]), float(bounds[key]["max"]),
-                                 float(value), step, key=key)
+        return st.slider(label, float(bounds[key]["min"]), float(bounds[key]["max"]),
+                         float(value), step, key=key)
 
-    st.sidebar.header("Conditions")
-    values = {"u": slider("u", "GPU load", 0.9, 0.01),
-              "T_amb": slider("T_amb", "Outdoor air (°C)", 20.0, 0.5),
-              "RH_room": slider("RH_room", "Room relative humidity", 0.5, 0.01)}
-    w_class = st.sidebar.selectbox("Facility water class", list(limits),
-                                   index=list(limits).index(w_default), key="w_class")
-    series = st.sidebar.radio("GPUs in series on one coolant branch",
-                              bounds["gpus_in_series"]["values"], horizontal=True,
-                              key="gpus_in_series")
-    st.sidebar.header("Settings")
-    values |= {
+    st.subheader("Settings")
+    values = {
         "T_fws_set": slider("T_fws_set", "Facility water set point (°C)",
                             limits[w_default] + policy["B_offset_K"], 0.25),
         "s_tcs": slider("s_tcs", "Chip pump speed", policy["s_tcs"], 0.01),
         "V_fws_frac": slider("V_fws_frac", "Facility water flow (× design)",
                              policy["V_fws_frac"], 0.01),
-        "R_tim_Kcm2W": cfg["plate"]["R_tim_Kcm2W"], "phi_UA": cfg["cdu"]["phi_UA"],
-        "gpus_in_series": series}
-    pressed = st.sidebar.button("Optimize", key="optimize", type="primary",
-                                help="Search for the three settings that use the least total "
-                                     "power and meet every limit.")
-    return values, w_class, pressed
+        "R_tim_Kcm2W": cfg["plate"]["R_tim_Kcm2W"], "phi_UA": cfg["cdu"]["phi_UA"]}
+    pressed = st.button(OPTIMIZE, key="optimize", type="primary", width="stretch",
+                        help="Search for the three settings that use the least total power and "
+                             "meet every limit.")
+    result = st.container()
+    st.subheader("Conditions")
+    values |= {"u": slider("u", "GPU load", 0.9, 0.01),
+               "T_amb": slider("T_amb", "Outdoor air (°C)", 20.0, 0.5),
+               "RH_room": slider("RH_room", "Room relative humidity", 0.5, 0.01)}
+    w_class = st.selectbox("Facility water class", list(limits),
+                           index=list(limits).index(w_default), key="w_class")
+    values["gpus_in_series"] = st.radio(
+        "GPUs in series on one coolant branch", bounds["gpus_in_series"]["values"],
+        horizontal=True, key="gpus_in_series")
+    return values, w_class, pressed, result
 
 
 def show_optimum(values: dict, w_class: str, pressed: bool) -> dict | None:
-    """The Optimize result, kept until an input changes; returns its solved outputs, if any."""
+    """The Optimize result, kept until an input changes; returns its solved outputs
+    and its ``T_fws_set`` [°C], if any."""
     key = (tuple(sorted(values.items())), w_class)
     if pressed:
         with st.spinner("Searching, then checking with the physics model…"):
@@ -292,12 +308,10 @@ def show_optimum(values: dict, w_class: str, pressed: bool) -> dict | None:
     best = values | {name: result[name] for name in DECISION}
     out, _ = solved_point(tuple(sorted(best.items())), w_class)
     st.success(f"Water {result['T_fws_set']:.2f} °C, chip pump {result['s_tcs']:.0%}, facility "
-               f"flow {result['V_fws_frac']:.0%} of design.")
+               f"flow {result['V_fws_frac']:.0%} of design: {out['P_total_W'] / 1e3:.2f} kW in "
+               f"total, hottest chip {out['T_j_max']:.1f} °C.")
     st.markdown(ONLY_DEFAULTS)
-    left, right = st.columns(2)
-    left.metric("Optimized total power", f"{out['P_total_W'] / 1e3:.2f} kW")
-    right.metric("Optimized hottest chip", f"{out['T_j_max']:.1f} °C")
-    return out
+    return out | {"T_fws_set": result["T_fws_set"]}
 
 
 def show_chip(out: dict, values: tuple) -> None:
@@ -331,66 +345,75 @@ def show_chip(out: dict, values: tuple) -> None:
                f"margin of ±{margin_K:.3f} K on this temperature.")
 
 
-def show_live(values: dict, w_class: str, pressed: bool) -> None:
-    """Drawing, numbers, power parts, chip temperature, power curve and limits."""
-    c = configs()
-    cfg, key = c["cfg"], tuple(sorted(values.items()))
-    optimum = show_optimum(values, w_class, pressed)
-    out, violations = solved_point(key, w_class)
-    if out is None:
-        st.error(f"No solution at these settings: {FAILURES[next(iter(violations))]}.")
-        return
-    st.image(live_svg(out, values, cfg, c["bounds"]), width="stretch",
-             alt=f"Cooling loop: hottest chip {out['T_j_max']:.0f} °C, cooling power "
-                 f"{out['P_cool_W'] / 1e3:.1f} kW")
-    for column, (label, text) in zip(st.columns(4), (
-            ("Hottest chip", f"{out['T_j_max']:.1f} °C"),
-            ("IT power", f"{out['P_IT_W'] / 1e3:.2f} kW"),
-            ("Cooling power", f"{out['P_cool_W'] / 1e3:.2f} kW"),
-            ("Total power", f"{out['P_total_W'] / 1e3:.2f} kW")), strict=True):
-        column.metric(label, text)
+def show_scene(out: dict, values: dict) -> None:
+    """The solved point in 3D, or a still picture where the browser has no WebGL."""
+    if not web3d.live_view(scene_data(out, values, configs()["cfg"])):
+        st.image(str(web3d.STATIC / "loop.webp"), width="stretch",
+                 caption="A still picture, because this browser cannot show the 3D model. The "
+                         "numbers above and below follow your settings.",
+                 alt="The modelled cooling loop: rack, pumps, chiller and dry cooler")
+
+
+def show_details(out: dict, violations: dict, values: dict, w_class: str, optimum: dict | None
+                 ) -> None:
+    """Power parts, power curve, chip temperature and limits."""
+    key = tuple(sorted(values.items()))
+    st.subheader("Total power against the water temperature")
+    plot(curve_figure(power_curve(key, w_class), values["T_fws_set"], out["P_total_W"],
+                      configs()["cfg"]["constraints"]["w_class_limits_C"][w_class], w_class,
+                      optimum))
+    st.caption("At your load, weather and flows, at the default model parameters. Drawn by the "
+               "fast model; the line is dashed where a limit from C1 to C6 is broken."
+               + (" The optimized point can lie off the curve, because it also changes the pump "
+                  "speed and the water flow." if optimum else ""))
     st.subheader("Where the cooling power goes")
     plot(power_figure({"Your settings": out} | ({"Optimized": optimum} if optimum else {})))
     show_chip(out, key)
-    st.subheader("Total power against the water temperature")
-    plot(curve_figure(power_curve(key, w_class), values["T_fws_set"], out["P_total_W"],
-                      cfg["constraints"]["w_class_limits_C"][w_class], w_class))
-    st.caption("At your load, weather and flows, at the default model parameters. Drawn by the "
-               "fast model; the line is dashed where a limit from C1 to C6 is broken.")
     st.subheader("Limits at your settings")
     st.table(limit_rows(out, violations, values, w_class), hide_index=True)
 
 
-def show_annual() -> None:
-    """The stored year of policies A, B and C (D41)."""
-    st.write("One year of 2025 weather (ERA5) at three climates and two AI workloads, solved hour "
-             "by hour. Policy A holds the facility water at 18 °C, policy B at the water class "
-             "limit minus 2 K, and policy C chooses three settings every hour.")
-    st.image(str(FIGURES / "policy_comparison_w32.png"), width="stretch",
-             alt="Change in annual energy of policies A and C against policy B at W32")
-    st.image(str(FIGURES / "saving_split.png"), width="stretch",
-             alt="Policy C's saving split into better fixed setting and hourly control")
-    table = pd.read_csv(ANNUAL_CSV)
-    table = table[~table["repeat"]]
-    table = table.assign(site=table["site"].str.title())
-    columns = {"site": "Site", "workload": "Workload", "policy": "Policy", "w_class": "Class",
-               "E_total_MWh": "Total energy (MWh)", "E_cool_MWh": "Cooling energy (MWh)",
-               "T_j_max_C": "Hottest chip (°C)", "hours_any_uncontrolled": "Hours over a limit"}
-    st.dataframe(table[list(columns)].rename(columns=columns).round(1), hide_index=True)
-    st.caption("Policy C's settings were chosen and checked at the default leakage parameters "
-               "only. Details: the repository's README and docs/decisions.md D41.")
+def show_numbers(out: dict, optimum: dict | None) -> None:
+    """The four headline numbers, each with its optimized value under it once there is one."""
+    for column, (label, key, scale, unit) in zip(st.columns(4), (
+            ("Hottest chip", "T_j_max", 1, ".1f} °C"), ("IT power", "P_IT_W", 1e3, ".2f} kW"),
+            ("Cooling power", "P_cool_W", 1e3, ".2f} kW"),
+            ("Total power", "P_total_W", 1e3, ".2f} kW")), strict=True):
+        shown = ("{:" + unit).format
+        column.metric(label, shown(out[key] / scale), delta_color="off", delta_arrow="off",
+                      delta=shown(optimum[key] / scale) + " optimized" if optimum else None)
+
+
+def show_live(physics: "st.Page") -> None:
+    """The model with its controls beside it, then the numbers and charts."""
+    stage, side = st.columns([0.74, 0.26], gap="large")
+    with stage:
+        st.title("Liquid cooling of an AI rack")
+        st.caption("Model estimates for an illustrative 120 kW rack, not measurements.")
+        st.page_link(physics, label=":primary[See how it works, step by step]")
+    with side:
+        values, w_class, pressed, result = controls()
+    with result:
+        optimum = show_optimum(values, w_class, pressed)
+    out, violations = solved_point(tuple(sorted(values.items())), w_class)
+    if out is None:
+        stage.error(f"No solution at these settings: {FAILURES[next(iter(violations))]}.")
+        return
+    with stage:
+        show_scene(out, values)
+    show_numbers(out, optimum)
+    show_details(out, violations, values, w_class, optimum)
 
 
 def main() -> None:
     st.set_page_config(page_title="Rack cooling digital twin", layout="wide")
-    st.title("Liquid cooling of an AI rack")
-    st.info("Model estimates for an illustrative 120 kW rack, not measurements.")
-    values, w_class, pressed = sidebar()
-    live, annual = st.tabs(["Live", "Annual results"])
-    with live:
-        show_live(values, w_class, pressed)
-    with annual:
-        show_annual()
+    physics = st.Page(physics_page.show, title="How it works", url_path="how-it-works")
+    live = st.Page(lambda: show_live(physics), title="Live twin", default=True, url_path="live")
+    annual = st.Page(annual_page.show, title="Annual results", url_path="annual-results")
+    page = st.navigation([live, physics, annual], position="top")
+    page.run()
+    if page == physics:
+        st.page_link(live, label="Open the live twin")
 
 
 if __name__ == "__main__":

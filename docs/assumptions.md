@@ -164,4 +164,14 @@ Config keys refer to `config/reference_rack.json`. Sobol columns are total-order
 | C3 W-class (default and limits) | `constraints.w_class`, `constraints.w_class_limits_C` | W32; W17 17, W27 27, W32 32, W40 40, W45 45 | °C | LITERATURE | ASHRAE TC 9.9 5th-edition class names carry the maximum facility water supply temperature (SPEC §5.8). Checked by web search against secondary sources only (Upsite Technologies blog; ACHR News), not indexed by OpenAlex or alphaXiv; the ASHRAE text itself was not read. W32 default is an assumption | — | — | — |
 | Golden rack inputs | `golden_rack_inputs` | u 1, T_amb 25 °C, RH 0.5, T_fws_set 32 °C, s_tcs 0.76, V_fws_frac 1, R_tim 0.03 K·cm²/W, phi_UA 1, 1 GPU in series | – | ASSUMED | Appendix A design point; s_tcs 0.76 gives 179.5 L/min ≈ the 180 L/min CDU design flow (`scripts/golden_rack.py`) | — | — | — |
 
+## Display values of the app (D44)
+
+These appear only on the app's pages. No result, limit or optimizer uses them.
+
+| What | Where | Value | Unit | Status | Reason |
+|---|---|---|---|---|---|
+| Hot day of the chiller step | `HOT_DAY_C`, `src/dcct/viz/scene.py` | 35 | °C | ASSUMED | warm enough that the dry cooler alone cannot reach 30 °C water |
+| Water set points compared | `WATER_STEPS_C`, `src/dcct/viz/scene.py` | 18, 24, 30 | °C | ASSUMED | policy A's and policy B's W32 set points, and the middle |
+| Air temperature after the dry cooler | `scene_data` | T_amb + Q_dc/C_air | °C | DERIVED | heat balance with the air capacity rate of `size_drycooler` times the fan speed (SPEC §5.6) |
+
 Rule (SPEC §7): never tune a parameter to make a test pass without logging the change here with justification and the owner's approval.

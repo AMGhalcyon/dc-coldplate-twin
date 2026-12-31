@@ -1,4 +1,4 @@
-"""The README's two SVGs: safe XML, and every number they show against the CSVs and the configs."""
+"""The README's two drawings: every number they show against the CSVs and the configs."""
 
 import importlib
 import json
@@ -11,7 +11,7 @@ import pytest
 from dcct.physics.config import REPO_ROOT
 
 SVG = "{http://www.w3.org/2000/svg}"
-REPORTS, NAMES = REPO_ROOT / "reports", ("digital_twin.svg", "energy_saving.svg")
+REPORTS = REPO_ROOT / "reports"
 
 
 @pytest.fixture(scope="module")
@@ -58,8 +58,8 @@ def assert_shown(shown, expected):
             text, value)
 
 
-@pytest.mark.parametrize("name", NAMES)
-def test_the_file_is_plain_svg_without_script_or_outside_content(name):
+def test_the_file_is_plain_svg_without_script_or_outside_content():
+    name = "energy_saving.svg"
     root = root_of(name)
     assert root.tag == SVG + "svg" and root.find(SVG + "title").text
     for node in root.iter():
@@ -67,36 +67,46 @@ def test_the_file_is_plain_svg_without_script_or_outside_content(name):
         assert not [key for key in node.attrib if key.lower().startswith("on") or "href" in key]
     raw = (REPORTS / "figures" / name).read_text(encoding="utf-8")
     assert "javascript:" not in raw and "@import" not in raw
-    assert set(re.findall(r"url\((.)", raw)) == {"#"}
+    assert "url(" not in raw
     assert re.findall(r"https?://[^\"]+", raw) == ["http://www.w3.org/2000/svg"]
     assert "@media (prefers-reduced-motion:reduce){*{animation:none!important}}" in raw
 
 
-@pytest.mark.parametrize("name", NAMES)
-def test_the_committed_file_is_what_the_csvs_draw(plot, name):
-    assert (REPORTS / "figures" / name).read_text(encoding="utf-8") == plot.drawings()[name]
+def test_the_committed_file_is_what_the_csvs_draw(plot):
+    svg = (REPORTS / "figures" / "energy_saving.svg").read_text(encoding="utf-8")
+    assert svg == plot.saving_drawing()
 
 
-def test_every_number_of_the_twin_matches_the_csv(hours):
-    root = root_of("digital_twin.svg")
-    scenes = [g for g in root.iter(SVG + "g") if g.get("class", "").startswith("sc ")]
-    assert len(scenes) == len(hours) == 3
-    for scene, r in zip(scenes, hours.itertuples(), strict=True):
+def test_every_number_of_the_twin_matches_the_csv(plot, hours):
+    cfg, year = config("reference_rack.json"), config("annual.json")["year"]
+    figure = plot.twin_scenes(hours, cfg, config("sampling_bounds.json"), year)
+    assert_shown(numbers([figure["note"]]), [year])
+    for scene, r in zip(figure["scenes"], hours.itertuples(), strict=True):
         when = pd.Timestamp(r.time_local)
-        shown = texts(scene)
-        assert shown[:2] == [r.scene, f"{when.day} {when.month_name()}, {when:%H:%M}"]
-        assert ("ON" in shown) == (r.W_chiller_W > 0) and ("OFF" in shown) != ("ON" in shown)
-        assert_shown(numbers(shown[2:]), [
-            r.T_amb, 100 * r.s_fan, r.T_tcs_ret, r.T_tcs_sup, r.V_tcs_lpm, r.T_fws_ret,
-            r.T_fws_set, r.T_j_max, r.T_fws_set, 100 * r.s_tcs, 100 * r.V_fws_frac, r.T_j_max,
-            r.P_IT_W / 1e3, 100 * r.u, r.P_cool_W / 1e3, r.W_chiller_W / 1e3, r.W_fan_W / 1e3,
-            (r.W_pump_tcs_W + r.W_pump_fws_W) / 1e3, 100 * r.P_cool_W / r.P_total_W])
-        root.remove(scene)
+        text = scene["text"]
+        assert scene["name"] == r.scene
+        assert text.pop("when") == f"{when.day} {when.month_name()}, {when:%H:%M}"
+        assert text.pop("chiller") == ("ON" if r.W_chiller_W > 0 else "OFF")
+        assert_shown(numbers(text.values()), [
+            r.T_amb, r.P_IT_W / 1e3, 100 * r.u, 100 * r.s_fan, r.T_tcs_ret, r.T_tcs_sup,
+            r.V_tcs_lpm, r.T_fws_ret, r.T_fws_set, r.V_fws_lpm, r.T_j_max, r.P_cool_W / 1e3,
+            r.W_chiller_W / 1e3, r.W_fan_W / 1e3, (r.W_pump_tcs_W + r.W_pump_fws_W) / 1e3,
+            100 * r.P_cool_W / r.P_total_W])
+        assert_shown(numbers(shown for _, shown, _ in scene["dials"]),
+                     [r.T_fws_set, 100 * r.s_tcs, 100 * r.V_fws_frac])
+        assert all(-1e-9 <= share <= 1 + 1e-9 for *_, share in scene["dials"])
+        # the 3D model shows the same hour, solved again
+        for key in ("T_j_max", "T_tcs_ret", "T_fws_ret", "s_fan", "W_chiller_W", "P_cool_W"):
+            assert scene["scene"][key] == pytest.approx(getattr(r, key), rel=1e-6, abs=1e-6), key
+
+
+def test_the_page_s_fixed_words_match_the_config():
+    page = (REPO_ROOT / "scripts" / "model3d" / "readme_figure.html").read_text(encoding="utf-8")
     cfg = config("reference_rack.json")
-    labels = [t for t in texts(root) if not t.startswith("Pump ")]
-    assert_shown(numbers(labels), [
-        cfg["n_trays"], cfg["n_trays"] * cfg["gpus_per_tray"], cfg["gpu_tdp_W"] / 1e3,
-        cfg["T_j_lim_C"], config("annual.json")["year"]])
+    n_gpus = cfg["n_trays"] * cfg["gpus_per_tray"]
+    assert f"AI rack, {cfg['n_trays']} trays, {n_gpus} GPUs" in page
+    assert f"GPU, {cfg['gpu_tdp_W'] / 1e3:g} kW rated" in page
+    assert f'"{cfg["T_j_lim_C"]:g} °C limit"' in page
 
 
 def test_every_number_and_bar_of_the_saving_matches_the_csv(plot, hours, split):

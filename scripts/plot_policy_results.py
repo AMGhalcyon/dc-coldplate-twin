@@ -14,6 +14,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 from matplotlib.figure import Figure  # noqa: E402
 
+from dcct.annual.comparison import SITES, WORKLOADS, comparison_rows  # noqa: E402
 from dcct.annual.weather import ANNUAL_CONFIG  # noqa: E402
 from dcct.physics.config import REPO_ROOT, load_config  # noqa: E402
 from dcct.physics.pump import design_heat_W  # noqa: E402
@@ -21,31 +22,9 @@ from dcct.physics.pump import design_heat_W  # noqa: E402
 SPLIT_CSV = REPO_ROOT / "reports" / "best_fixed_v1.csv"
 ANNUAL_CSV = REPO_ROOT / "reports" / "policy_c_v2.csv"
 FIGURES = REPO_ROOT / "reports" / "figures"
-SITES, WORKLOADS = ("phoenix", "ashburn", "dublin"), ("training", "inference")
 INK, MUTED, GRID = "#191919", "#666666", "#e5e5e5"
 C_BLUE, F_ORANGE, A_GREY = "#257de0", "#f47230", "#8a8a8a"  # validated: blue and orange
 WIDTH_IN, DPI = 8.0, 200  # 800 px wide at 100 px per inch
-
-
-def comparison_rows(split: pd.DataFrame, annual: pd.DataFrame) -> pd.DataFrame:
-    """One W32 row per site × workload: change against B W32 [%] of A, F and C, A's hours over a
-    limit [h].
-
-    Args:
-        split: ``best_fixed_v1.csv``.
-        annual: ``policy_c_v2.csv``.
-    """
-    s = split[split["w_class"] == "W32"].set_index(["site", "workload"])
-    a = annual[(annual["policy"] == "A") & (annual["w_class"] == "W32")].set_index(
-        ["site", "workload"])
-    rows = []
-    for key in [(site, workload) for site in SITES for workload in WORKLOADS]:
-        E_B = s.loc[key, "E_B_MWh"]
-        rows.append({"site": key[0], "workload": key[1],
-                     "A": 100 * (a.loc[key, "E_total_MWh"] - E_B) / E_B,
-                     "F": -s.loc[key, "from_fixed_pct"], "C": -s.loc[key, "saving_pct"],
-                     "A_hours": int(a.loc[key, "hours_any_uncontrolled"])})
-    return pd.DataFrame(rows)
 
 
 def _signed(value: float) -> str:

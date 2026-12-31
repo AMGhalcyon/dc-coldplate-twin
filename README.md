@@ -4,9 +4,12 @@ By Anish Gangavaram · [AMGhalcyon on GitHub](https://github.com/AMGhalcyon)
 
 Physics-based digital twin + ML surrogate + risk-aware optimizer for direct-to-chip liquid cooling of an AI rack.
 
-<img src="reports/figures/digital_twin.svg" width="100%" alt="Animated diagram of the modelled cooling loop: AI rack, heat exchanger, chiller and outdoor cooler, in three solved hours in Phoenix. Cold dawn, 0.5 °C outside: hottest chip 46 °C, cooling 0.4 kW, chiller off. Mild noon, 20.6 °C: chip 78 °C, cooling 1.3 kW, chiller off. Extreme heat, 47.5 °C: chip 90 °C, at its limit, cooling 22.9 kW, chiller on.">
+<picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="reports/figures/digital_twin_still.webp">
+<img src="reports/figures/digital_twin.webp" width="100%" alt="Animated 3D view of the modelled cooling loop: AI rack, heat exchanger, chiller and outdoor cooler, in three solved hours in Phoenix. Cold dawn, 0.5 °C outside: hottest chip 46 °C, cooling 0.4 kW, chiller off. Mild noon, 20.6 °C: chip 78 °C, cooling 1.3 kW, chiller off. Extreme heat, 47.5 °C: chip 90 °C, at its limit, cooling 22.9 kW, chiller on.">
+</picture>
 
-*Three solved hours from the full-year run (Phoenix, AI inference, W32). Flow, pump and fan speeds follow the solved values; the layout is illustrative.*
+*Three solved hours from the full-year run (Phoenix, AI inference, W32). Water flow and fan speeds follow the solved values; the layout is illustrative.*
 
 ## Key results
 
@@ -57,7 +60,8 @@ python scripts/run_surrogate_test.py             # D39: the test scoring rehears
 python scripts/run_policy_c.py                   # policy C (D41): trial of a few hours; --run is the full year, ~5 h on 8 processes, needs a clean git tree
 python scripts/run_best_fixed.py                 # best fixed setting (D41): trial; --run is the full year, ~30 min, needs policy C v2
 python scripts/plot_policy_results.py            # the two figures of the results section, from reports/*.csv
-python scripts/plot_readme_figures.py            # the two animated SVGs at the top, from reports/*.csv
+python scripts/plot_readme_figures.py            # the energy saving drawing at the top, from reports/*.csv
+python scripts/plot_readme_figures.py --twin     # the 3D figure at the top (D44): solves its three hours again, renders in headless Chrome, ~1 min
 python scripts/run_leakage_optimum.py            # leakage-optimum study (D42): 5 808 solves, ~1 min; --matlab adds the MATLAB check
 pip install -e ".[dev,notebook]"   # only needed to run notebooks/
 PYTHONUTF8=1 jupyter execute --inplace notebooks/02_eda.ipynb   # needs the dataset; in cmd: set PYTHONUTF8=1 first
@@ -68,7 +72,10 @@ Designed, directed and validated by Anish Gangavaram, who made the final modelli
 See `SPEC.md` (local only) for the project specification and `docs/` for decisions, assumptions and physics derivations.
 
 ## Interactive app
-Set the load, the weather and three cooling settings and see the chip temperature, the power parts, the cooling loop and every limit; a button searches for the setting that uses the least power (D43).
+Three pages (D43, D44):
+- **Live twin:** set the load, the weather and three cooling settings, and see the solved loop on a 3D model with the chip temperature, the power parts and every limit. A button searches for the setting that uses the least power.
+- **How it works:** scroll from the whole loop down to the chip and back out to the outdoor air, one step of the physics at a time.
+- **Annual results:** the three policies over a year of weather.
 
 ```bash
 pip install -e ".[dev,torch,app]"
@@ -78,7 +85,7 @@ streamlit run app/streamlit_app.py      # from the repository root
 To host it on [Streamlit Community Cloud](https://share.streamlit.io): create an app from this repository with branch `main` and file `app/streamlit_app.py`, and **select Python 3.11 under Advanced settings before deploying**. It installs `app/requirements.txt`. A free app sleeps when nobody visits, so the first visit after that is slow.
 
 ## Figures
-- `reports/figures/digital_twin.svg` and `energy_saving.svg`: the two animated drawings at the top (D41; `scripts/plot_readme_figures.py`; data in `reports/readme_figure_data_v1.csv` and `reports/best_fixed_v1.csv`)
+- `reports/figures/digital_twin.webp` (and `digital_twin_still.webp`, for readers who turn motion off) and `energy_saving.svg`: the two drawings at the top (D41, D44; `scripts/plot_readme_figures.py`; data in `reports/readme_figure_data_v1.csv` and `reports/best_fixed_v1.csv`)
 - `reports/figures/policy_comparison_w32.png` and `saving_split.png`: the two figures of the results section (D41; `scripts/plot_policy_results.py`; data in `reports/policy_c_v2.csv` and `reports/best_fixed_v1.csv`)
 - `reports/figures/leakage_optimum.png`: total power against T_fws_set and what changes around the optimum (D42; `scripts/run_leakage_optimum.py`; data in `reports/leakage_optimum_v1.csv` and `reports/leakage_optimum_curves_v1.csv`)
 - `reports/figures/plate_R_vs_flow.png`: plate resistances vs flow, with the vendor points (V10; `scripts/plot_plate_R_vs_flow.py`)
