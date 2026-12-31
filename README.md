@@ -67,6 +67,16 @@ Designed, directed and validated by Anish Gangavaram, who made the final modelli
 
 See `SPEC.md` (local only) for the project specification and `docs/` for decisions, assumptions and physics derivations.
 
+## Interactive app
+Set the load, the weather and three cooling settings and see the chip temperature, the power parts, the cooling loop and every limit; a button searches for the setting that uses the least power (D43).
+
+```bash
+pip install -e ".[dev,torch,app]"
+streamlit run app/streamlit_app.py      # from the repository root
+```
+
+To host it on [Streamlit Community Cloud](https://share.streamlit.io): create an app from this repository with branch `main` and file `app/streamlit_app.py`, and **select Python 3.11 under Advanced settings before deploying**. It installs `app/requirements.txt`. A free app sleeps when nobody visits, so the first visit after that is slow.
+
 ## Figures
 - `reports/figures/digital_twin.svg` and `energy_saving.svg`: the two animated drawings at the top (D41; `scripts/plot_readme_figures.py`; data in `reports/readme_figure_data_v1.csv` and `reports/best_fixed_v1.csv`)
 - `reports/figures/policy_comparison_w32.png` and `saving_split.png`: the two figures of the results section (D41; `scripts/plot_policy_results.py`; data in `reports/policy_c_v2.csv` and `reports/best_fixed_v1.csv`)

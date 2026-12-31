@@ -37,10 +37,13 @@ ml = [
 torch = [
     "torch>=2.16,<2.17",
 ]
-# Week 4 (optimization stretch S1, app).
+# Week 4 app (D43). The host installs the exact pins of app/requirements.txt, not these.
 app = [
     "plotly",
-    "streamlit",
+    "streamlit>=1.69",
+]
+# Optimization stretch S1.
+pareto = [
     "pymoo",
 ]
 dev = [

@@ -1,0 +1,18 @@
+# What the hosted app installs (decisions.md D43). Exact pins: the versions that wrote the model
+# (models/surrogate_final_v1.json) and those the app was tested with. Python 3.11.
+# The host reads this file because it sits next to app/streamlit_app.py; the app puts src/ on its
+# path itself, so the dcct package is not installed.
+
+# CPU-only torch. On Linux the default wheel pulls in the CUDA packages, so name the CPU wheel.
+torch @ https://download.pytorch.org/whl/cpu/torch-2.16.0%2Bcpu-cp311-cp311-manylinux_2_28_x86_64.whl ; sys_platform == "linux"
+torch==2.16.0 ; sys_platform != "linux"
+
+numpy==2.4.6
+scipy==1.17.1
+pandas==3.1.2
+pyarrow==26.0.1
+scikit-learn==1.9.1
+joblib==1.6.0
+SALib==1.6.0
+streamlit==1.69.0
+plotly==7.3.0

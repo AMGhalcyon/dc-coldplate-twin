@@ -29,7 +29,7 @@ jobs:
       # Exact torch and scikit-learn: the committed model (models/) loads only in the versions its
       # sidecar records (D39). pyproject.toml keeps the ranges.
       - run: python -m pip install "torch==2.16.0" --index-url https://download.pytorch.org/whl/cpu
-      - run: python -m pip install -e ".[dev,torch]" "scikit-learn==1.9.1"
+      - run: python -m pip install -e ".[dev,torch,app]" "scikit-learn==1.9.1"
       # The MLP tests skip without torch; fail here instead, and on any nvidia/cuda package.
       - run: |
           python -c "import torch; print(torch.__version__); assert torch.version.cuda is None"
@@ -79,3 +79,18 @@ jobs:
         with:
           name: v6-cross-check
           path: reports/v6_cross_check.csv
+
+  # Job 4: the app as the host installs it (decisions.md D43): a clean environment with only
+  # app/requirements.txt (no pip cache), the real server, one Optimize and the peak memory.
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r app/requirements.txt
+      - run: |
+          if pip list 2>/dev/null | grep -iE "^(nvidia|cuda)"; then exit 1; fi
+          python -c "import torch; assert torch.version.cuda is None"
+      - run: python scripts/check_app.py

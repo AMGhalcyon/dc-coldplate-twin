@@ -1242,3 +1242,20 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
     † T_j_max 92.0 °C, over C1; the best allowed setting is 42.75 °C. At β = 0.03 and 30 °C the curve has a second, shallower local minimum at 34.75 °C (chiller still trimming), 57 W above the lowest; it is the only curve of the 48 with two.
   - **Fixed flows are not the cause:** in the stored V-OPT grid (pump speed and facility flow also free, D40) 9 of 20 conditions have their lowest total power at an interior set point, all 9 with the chiller off.
   - **Limits:** one model, one rack, steady state. Fan power (2.5 % of rated heat at full speed, ∝ speed³) and the leakage values are assumed, not measured; they set where the optimum lies.
+
+## D43 — Day 24: the Streamlit app
+- **Date:** 2026-12-31 (owner chose the chip-temperature ranges, the reuse of the README drawing and "ready to host, the owner deploys", and set seven further requirements; drafted with AI assistance).
+- **Scope:** spec Day 25 (SPEC §2 item 5, §13). New: `app/streamlit_app.py`, `app/requirements.txt`, `src/dcct/viz/twin.py` (the drawing code moved out of `scripts/plot_readme_figures.py`, whose SVGs are unchanged byte for byte), `scripts/check_app.py`, `tests/test_app.py`, a CI job `app`. Not changed: the solver, its tolerances, every default, MATLAB and every equation.
+- **What the page shows:**
+  1. **The solver gives the numbers.** The surrogate draws the power curve and searches inside Optimize. An optimized setting is shown only when `verified_optimum` returns `verified`, with the sentence that it holds at the default model parameters only. Otherwise the page says that no allowed setting was found (example: W17, 10 % load, −10 °C, 70 % humidity, where C2 is missed by 0.016 K).
+  2. **The "uncertainty band" of SPEC §13** is one bar per D27 input, that input alone at either end of its range, plus the surrogate's margin (±0.003 K) as a number. It is not a confidence interval, and several inputs together can be worse; the page says both. A sentence names the inputs that take the chip past 90 °C, or, if it is already past, those that push it higher.
+  3. **C2 uses the slider's humidity** (the violations of `solver_check`). The GPU topology is set on the optimizer's `Condition`, not in the config, which would resize the pump.
+  4. **Optimize does not move the sliders,** so rounding cannot push a setting that sits on a limit over it. The result is dropped when any input changes.
+  5. **A failed solve does not stop the app:** a message for the main point, "no steady state" for a range end.
+- **Display settings** (not model inputs): the start is load 0.9, 20 °C outside, 50 % humidity and policy B's settings; the curve has 121 points; an input that moves the chip by 0.05 K or less gets no bar; each solve cache keeps 64 entries.
+- **Hosting:** `app/requirements.txt` pins the model sidecar's versions and, on Linux, the CPU-only torch wheel (the default wheel brings CUDA). `pymoo` moved from the `app` extra to a `pareto` extra: the app does not use it. Python 3.11 has to be chosen when deploying.
+- **CI job `app`:** installs only `app/requirements.txt`, fails on any nvidia or cuda package, starts the real server, runs the page and one Optimize, and fails above Streamlit's published 2.7 GB (February 2024).
+- **Measured on the owner's Windows PC:** a slider change shows in under 1 s; Optimize takes 2 s at the starting point and 9 s where no setting passes; the server peaks at 443 MB after an Optimize. The Linux figure comes from CI.
+- **Fixed after the browser check:** black chart markers invisible on the dark theme; the limit warning's wording for a chip already past 90 °C; chart legends squeezing the plots on a phone.
+- **Fixed after the code review:** the power curve left out C3 and called set points above the water class limit "within limits".
+- **Limitations:** hosting is untested until it is deployed; the memory figure covers one visitor; the drawing is small on a phone (the same numbers are listed under it); the free host puts an unvisited app to sleep, so the README keeps its static figures.
