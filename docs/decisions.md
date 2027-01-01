@@ -1314,3 +1314,11 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
 - **CI job `package`:** builds the wheel, installs it in a new environment with torch 2.16.0 (CPU) and scikit-learn 1.9.1, runs the command outside the checkout, loads the surrogate and predicts one row (`scripts/check_wheel.py`), and keeps the wheel as an artifact.
 - **Version** stays 0.1.0 until the clean-clone test passes. No PyPI.
 - **Limits:** scripts that download weather, build datasets, call MATLAB or write reports need the repository. The surrogate loads only with the recorded torch and scikit-learn versions (D39), which the package does not pin.
+
+## D49 Day 25: the README tells the project in the order it was built
+- **Problem:** the README had every fact but was hard to read: 6,349 words with a 428-word status paragraph.
+- **Decision:** key results, then eight sections (problem, physics, data, machine learning, surrogate, optimizer and results, app, limitations), each short, with one figure and one key number. The earlier text is kept in dropdowns under the section it belongs to; status sentences are repeated there from the full status history.
+- **Rules:** outside dropdowns, no decision or constraint codes, and each term is explained once. The README does not mention the SPEC anywhere, because readers do not have it (owner); this removed section references, including two notes in Sources (no reference changed).
+- **Links:** earlier headings are kept; "Interactive app" and "Limitations" became numbered sections with anchors under the old names. "Validation status" lost its SPEC section number, so its anchor is now `#validation-status`.
+- **New figure** `models_tried.svg`: dot plot on a log axis of the validation-row T_j_max MAE of the ten models tried (`scripts/plot_readme_figures.py`, tested against the CSVs).
+- **New figure** `cooling_power.svg` replaces `energy_flow_design.png` under "The problem": the four electrical parts of `P_cool_W`, solved from `golden_rack_inputs`, in plain words on a 640-wide canvas so the text stays readable on a phone. The old figure and `scripts/golden_rack.py` are unchanged; the figure moved into section 2's technical details.

@@ -1,6 +1,6 @@
-"""The README's drawings, from the stored results (decisions.md D41, D44).
+"""The README's drawings, from the stored results (decisions.md D41, D44, D49).
 
-    python scripts/plot_readme_figures.py          # draw energy_saving.svg from the committed CSVs
+    python scripts/plot_readme_figures.py          # draw the three SVG charts
     python scripts/plot_readme_figures.py --twin   # render digital_twin.webp (needs Chrome, 1 min)
     python scripts/plot_readme_figures.py --data   # first rewrite the CSV from the policy C dataset
 
@@ -8,12 +8,15 @@ digital_twin.webp: the 3D model of the app in three solved hours of policy C (Ph
 W32); coolant and fan speeds and colours follow the solved values. digital_twin_still.webp is its
 last hour, for readers who ask for less motion, cold_plate.webp the opened cold plate, and
 app/static/loop.webp the model alone, for browsers without WebGL. energy_saving.svg: policy C's
-saving over B W32 as better fixed setting + hourly control. The policy C dataset is not in the
+saving over B W32 as better fixed setting + hourly control. models_tried.svg: the validation-row
+T_j_max error of every surrogate model tried. cooling_power.svg: the electrical power of each
+cooling part, solved from ``golden_rack_inputs``. The policy C dataset is not in the
 repository, so reports/readme_figure_data_v1.csv keeps the three hours and the W32 hour counts.
 """
 
 import argparse
 import json
+import math
 import shutil
 import subprocess
 import tempfile
@@ -35,6 +38,9 @@ from dcct.viz.scene import scene_data
 DATASET = REPO_ROOT / "data" / "generated" / "policy_c_v2.parquet"
 DATA_CSV = REPO_ROOT / "reports" / "readme_figure_data_v1.csv"
 SPLIT_CSV = REPO_ROOT / "reports" / "best_fixed_v1.csv"
+MODEL_CSVS = tuple(REPO_ROOT / "reports" / f"surrogate_{name}_validation_v1.csv"
+                   for name in ("gbm", "hybrid", "mlp", "checks_final"))
+SURROGATE_CONFIG = REPO_ROOT / "config" / "surrogate_final.json"
 FIGURES = REPO_ROOT / "reports" / "figures"
 STATIC = REPO_ROOT / "app" / "static"
 PAGE = REPO_ROOT / "scripts" / "model3d" / "readme_figure.html"
@@ -51,7 +57,24 @@ COLUMNS = ["T_amb", "u", "T_fws_set", "s_tcs", "V_fws_frac", "T_j_max", "T_tcs_s
 SITES = {"phoenix": ("Phoenix", "hot, dry"), "ashburn": ("Ashburn", "humid"),
          "dublin": ("Dublin", "cool")}
 
-W, SAVING_H = 1000, 560
+MODELS = {  # name in the CSVs -> label, in the order tried
+    "gbm": "Boosted trees, known trends forced",
+    "gbm_free": "Boosted trees, free",
+    "ridge": "Polynomial fit (the reference)",
+    "0d_monotone": "Simple physics + trees, trends forced",
+    "0d_free": "Simple physics + trees, free",
+    "ridge_free": "Polynomial fit + trees",
+    "mlp_multi": "Neural network, all outputs at once",
+    "mlp_t_j": "Neural network, chip temperature only",
+    "ridge_mlp": "Polynomial fit + neural network",
+    "final": "Final: 5 networks on a polynomial fit",
+}
+W, SAVING_H, MODELS_H = 1000, 560, 600
+MODELS_X, MODELS_PX_PER_DECADE, MODELS_MIN_K = 412, 168, 0.001
+# narrower than the others, so its text stays readable on a phone
+COOLING_W, COOLING_H, COOLING_X, COOLING_BAR_PX = 640, 496, 24, 470
+COOLING_PARTS = {"W_fan_W": "Outdoor fans", "W_pump_fws_W": "Building water pump",
+                 "W_pump_tcs_W": "Rack coolant pump", "W_chiller_W": "Chiller"}
 SAVING_X, SAVING_PX_PER_PCT = 262, 234
 BG, LINE, INK, MUTED = "#0b1613", "#3a5146", "#efe8da", "#a9b7ad"
 ICE, COPPER = "#a9d3dc", "#d08a55"
@@ -223,6 +246,104 @@ def saving_svg(split: pd.DataFrame, hours: pd.DataFrame, rack_kW: float, T_B_C: 
         f'<rect width="{W}" height="{SAVING_H}" fill="{BG}"/>', *body, "</svg>", ""])
 
 
+def _models_x(error_K: float) -> float:
+    """Position of an error [K] on the log axis."""
+    return MODELS_X + math.log10(error_K / MODELS_MIN_K) * MODELS_PX_PER_DECADE
+
+
+def models_svg(errors_K: pd.Series, target_K: float) -> str:
+    """Mean absolute T_j_max error of each model in ``MODELS``, dots on a log axis.
+
+    Args:
+        errors_K: error against the solver on validation rows [K], indexed by the CSV model name.
+        target_K: acceptance target for the same error [K].
+    """
+    title = "How the chip-temperature error fell, from first model to final"
+    top, bottom = 118, 118 + 39 * len(MODELS)
+    body = [text(32, 46, title, 27, "b"),
+            text(32, 72, "Mean error against the physics solver, on validation rows. Lower is "
+                         "better; each grid line is ten times the one before.", 15, "m")]
+    for tick_K in (0.001, 0.01, 0.1, 1.0):
+        x = _models_x(tick_K)
+        body += [f'<path d="M{x:.1f} {top}V{bottom}" stroke="{LINE}"/>',
+                 text(f"{x:.1f}", bottom + 24, f"{tick_K:g} K", 15, "m c")]
+    x_target = _models_x(target_K)
+    body += [f'<path d="M{x_target:.1f} {top}V{bottom}" stroke="{INK}" stroke-width="2" '
+             'stroke-dasharray="6 5"/>',
+             text(f"{x_target:.1f}", top - 10, f"target {target_K:g} K", 15, "b c")]
+    for i, (model, label) in enumerate(MODELS.items()):
+        value, y = errors_K[model], top + 27 + 39 * i
+        x, bold = _models_x(value), "b " if model == "final" else ""
+        body += [text(MODELS_X - 18, y + 6, label, 17, f"{bold}e"),
+                 f'<circle cx="{x:.1f}" cy="{y}" r="8" '
+                 f'fill="{ICE if value <= target_K else COPPER}"/>',
+                 # the outline keeps the target line from running through a value
+                 f'<g stroke="{BG}" stroke-width="6" paint-order="stroke">'
+                 + text(f"{x + 15:.1f}", y + 6, f"{value:#.2g} K", 17, "b") + "</g>"]
+    body += [text(32, MODELS_H - 44, "Validation rows also chose tree counts and when to stop "
+                  "training, so errors are slightly optimistic.", 13, "m"),
+             text(32, MODELS_H - 22, "Surrogate against the solver only, not against real "
+                  "hardware.", 13, "m")]
+    about = (f"Mean chip temperature error on validation rows fell from "
+             f"{errors_K[next(iter(MODELS))]:#.2g} K for the first model to "
+             f"{errors_K['final']:#.2g} K for the final one; the target is {target_K:g} K.")
+    return "\n".join([
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {MODELS_H}" width="{W}" '
+        f'height="{MODELS_H}" role="img" aria-labelledby="t d"><title id="t">{title}</title>'
+        f'<desc id="d">{about}</desc>', f"<style>{SAVING_CSS}</style>",
+        f'<rect width="{W}" height="{MODELS_H}" fill="{BG}"/>', *body, "</svg>", ""])
+
+
+def models_drawing() -> str:
+    """models_tried.svg from the committed tables."""
+    d = pd.concat([pd.read_csv(path) for path in MODEL_CSVS])
+    # the checks file has no split column: it scores the random split's validation rows
+    split = d["split"].fillna("random")
+    d = d[(split == "random") & (d["quantity"] == "T_j_max") & (d["metric"] == "MAE")]
+    errors_K = d.set_index("model")["value"].astype(float)
+    if not errors_K.index.is_unique:
+        raise ValueError(f"two errors for one model: {sorted(errors_K.index)}")
+    return models_svg(errors_K, load_config(SURROGATE_CONFIG)["targets"]["T_j_MAE_K"]["max"])
+
+
+def cooling_svg(out: dict, inputs: dict, rack_kW: float) -> str:
+    """Electrical power of each cooling part, largest first; together they are P_cool_W.
+
+    Args:
+        out: ``solve_rack`` output [W].
+        inputs: the solved case (u [-], T_amb and T_fws_set [°C]).
+        rack_kW: design heat [kW].
+    """
+    parts = sorted(COOLING_PARTS, key=lambda key: out[key], reverse=True)
+    title = (f"Moving {rack_kW:.0f} kW of heat outdoors takes",
+             f"{out['P_cool_W'] / 1e3:.1f} kW of electricity, mostly for fans")
+    body = [text(COOLING_X, 44, title[0], 28, "b"), text(COOLING_X, 78, title[1], 28, "b"),
+            text(COOLING_X, 118, f"Design case: full load, {inputs['T_amb']:.0f} °C outside, "
+                                 f"{inputs['T_fws_set']:.0f} °C water.", 21, "m"),
+            text(COOLING_X, 146, "Model estimate.", 21, "m")]
+    for i, key in enumerate(parts):
+        y, width = 176 + 76 * i, out[key] / out[parts[0]] * COOLING_BAR_PX
+        body += [text(COOLING_X, y + 20, COOLING_PARTS[key], 24),
+                 f'<rect class="g" style="animation-delay:{.2 + .18 * i:.2f}s" x="{COOLING_X}" '
+                 f'y="{y + 30}" width="{width:.2f}" height="30" '
+                 f'fill="{COPPER if i == 0 else ICE}"/>',
+                 text(f"{COOLING_X + width + 12:.1f}", y + 54, f"{out[key]:.0f} W", 24, "b")]
+    about = ", ".join(f"{COOLING_PARTS[key].lower()} {out[key]:.0f} W" for key in parts)
+    return "\n".join([
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {COOLING_W} {COOLING_H}" '
+        f'width="{COOLING_W}" height="{COOLING_H}" role="img" aria-labelledby="t d">'
+        f'<title id="t">{" ".join(title)}</title><desc id="d">Design case: {about}.</desc>',
+        f"<style>{SAVING_CSS}</style>",
+        f'<rect width="{COOLING_W}" height="{COOLING_H}" fill="{BG}"/>', *body, "</svg>", ""])
+
+
+def cooling_drawing() -> str:
+    """cooling_power.svg from a fresh solve of the design case."""
+    cfg = load_config()
+    inputs = cfg["golden_rack_inputs"]
+    return cooling_svg(solve_rack(inputs, cfg), inputs, design_heat_W(cfg) / 1000)
+
+
 def figure_data(hourly: pd.DataFrame) -> pd.DataFrame:
     """The three hours, and the W32 hours modelled and over any limit (C2 from the dew point).
 
@@ -256,7 +377,9 @@ def main() -> None:
         figure_data(pd.read_parquet(DATASET)).to_csv(DATA_CSV, index=False, lineterminator="\n")
         print(DATA_CSV)
     FIGURES.mkdir(parents=True, exist_ok=True)
-    (FIGURES / "energy_saving.svg").write_text(saving_drawing(), encoding="utf-8", newline="\n")
+    for name, draw in (("energy_saving", saving_drawing), ("models_tried", models_drawing),
+                       ("cooling_power", cooling_drawing)):
+        (FIGURES / f"{name}.svg").write_text(draw(), encoding="utf-8", newline="\n")
     if args.twin:
         render_twin(twin_scenes(pd.read_csv(DATA_CSV), load_config()))
 

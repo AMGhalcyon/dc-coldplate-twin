@@ -8,7 +8,8 @@ import xml.etree.ElementTree as ET
 import pandas as pd
 import pytest
 
-from dcct.physics.config import REPO_ROOT
+from dcct.physics.config import REPO_ROOT, load_config
+from dcct.physics.solve_rack import solve_rack
 
 SVG = "{http://www.w3.org/2000/svg}"
 REPORTS = REPO_ROOT / "reports"
@@ -58,8 +59,9 @@ def assert_shown(shown, expected):
             text, value)
 
 
-def test_the_file_is_plain_svg_without_script_or_outside_content():
-    name = "energy_saving.svg"
+@pytest.mark.parametrize("name", ["energy_saving.svg", "models_tried.svg",
+                                  "cooling_power.svg"])
+def test_the_file_is_plain_svg_without_script_or_outside_content(name):
     root = root_of(name)
     assert root.tag == SVG + "svg" and root.find(SVG + "title").text
     for node in root.iter():
@@ -73,8 +75,59 @@ def test_the_file_is_plain_svg_without_script_or_outside_content():
 
 
 def test_the_committed_file_is_what_the_csvs_draw(plot):
-    svg = (REPORTS / "figures" / "energy_saving.svg").read_text(encoding="utf-8")
-    assert svg == plot.saving_drawing()
+    for name, draw in (("energy_saving", plot.saving_drawing),
+                       ("models_tried", plot.models_drawing),
+                       ("cooling_power", plot.cooling_drawing)):
+        assert (REPORTS / "figures" / f"{name}.svg").read_text(encoding="utf-8") == draw(), name
+
+
+def test_every_dot_of_the_models_is_that_model_s_validation_error(plot):
+    expected = []
+    for name, models in (("gbm", ["gbm", "gbm_free"]),
+                         ("hybrid", ["ridge", "0d_monotone", "0d_free", "ridge_free"]),
+                         ("mlp", ["mlp_multi", "mlp_t_j", "ridge_mlp"]),
+                         ("checks_final", ["final"])):
+        d = pd.read_csv(REPORTS / f"surrogate_{name}_validation_v1.csv")
+        if "split" in d:
+            d = d[d["split"] == "random"]
+        d = d[(d["quantity"] == "T_j_max") & (d["metric"] == "MAE")].set_index("model")
+        expected += [float(d.loc[model, "value"]) for model in models]
+    root = root_of("models_tried.svg")
+    drawn = [plot.MODELS_MIN_K * 10 ** ((float(c.get("cx")) - plot.MODELS_X)
+                                        / plot.MODELS_PX_PER_DECADE)
+             for c in root.iter(SVG + "circle")]
+    assert drawn == pytest.approx(expected, rel=0.001)
+    shown = [t.text for t in root.iter(SVG + "text") if t.get("x") and t.text.endswith(" K")
+             and not t.text.startswith("target")][4:]  # the first four are the axis ticks
+    assert shown == [f"{value:#.2g} K" for value in expected]
+
+
+def test_the_cooling_bars_are_the_solver_s_parts_and_add_up_to_p_cool(plot):
+    cfg = load_config()
+    inputs = cfg["golden_rack_inputs"]
+    out = solve_rack(inputs, cfg)
+    names = ("Outdoor fans", "Building water pump", "Rack coolant pump", "Chiller")
+    parts_W = [out[k] for k in ("W_fan_W", "W_pump_fws_W", "W_pump_tcs_W", "W_chiller_W")]
+    assert parts_W == sorted(parts_W, reverse=True)  # the order drawn is largest first
+    root = root_of("cooling_power.svg")
+    W_per_px = parts_W[0] / plot.COOLING_BAR_PX
+    drawn_W = [float(r.get("width")) * W_per_px for r in root.iter(SVG + "rect")
+               if r.get("class") == "g"]
+    assert drawn_W == pytest.approx(parts_W, abs=0.1)
+    assert sum(drawn_W) == pytest.approx(out["P_cool_W"], abs=0.5)
+    shown = [t.text for t in root.iter(SVG + "text")]
+    labels = [f"{value:.0f} W" for value in parts_W]
+    assert [s for s in shown if s in names] == list(names)
+    assert [s for s in shown if re.fullmatch(r"\d+ W", s)] == labels
+    # the fixed words of the title and subtitle
+    assert inputs["u"] == 1 and parts_W[0] > 0.5 * out["P_cool_W"]
+    assert_shown(numbers(shown[:3]), [120, out["P_cool_W"] / 1e3, inputs["T_amb"],
+                                      inputs["T_fws_set"]])
+    raw = (REPORTS / "figures" / "cooling_power.svg").read_text(encoding="utf-8")
+    assert not re.search(r"TCS|FWS|CDU|golden|P_cool|pPUE", raw, flags=re.I)
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    for name, label in zip(names, labels, strict=True):
+        assert f"{name.lower()} {label}" in readme  # the README's alt text
 
 
 def test_every_number_of_the_twin_matches_the_csv(plot, hours):

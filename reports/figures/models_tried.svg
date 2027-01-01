@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="1000" height="600" role="img" aria-labelledby="t d"><title id="t">How the chip-temperature error fell, from first model to final</title><desc id="d">Mean chip temperature error on validation rows fell from 0.73 K for the first model to 0.0013 K for the final one; the target is 0.3 K.</desc>
+<style>text{font-family:Archivo,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#efe8da}.m{fill:#a9b7ad}.b{font-weight:600}.e{text-anchor:end}.c{text-anchor:middle}.g{transform-box:fill-box;transform-origin:left center;animation:g .9s cubic-bezier(.16,1,.3,1) both}@keyframes g{from{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+<rect width="1000" height="600" fill="#0b1613"/>
+<text x="32" y="46" font-size="27" class="b">How the chip-temperature error fell, from first model to final</text>
+<text x="32" y="72" font-size="15" class="m">Mean error against the physics solver, on validation rows. Lower is better; each grid line is ten times the one before.</text>
+<path d="M412.0 118V508" stroke="#3a5146"/>
+<text x="412.0" y="532" font-size="15" class="m c">0.001 K</text>
+<path d="M580.0 118V508" stroke="#3a5146"/>
+<text x="580.0" y="532" font-size="15" class="m c">0.01 K</text>
+<path d="M748.0 118V508" stroke="#3a5146"/>
+<text x="748.0" y="532" font-size="15" class="m c">0.1 K</text>
+<path d="M916.0 118V508" stroke="#3a5146"/>
+<text x="916.0" y="532" font-size="15" class="m c">1 K</text>
+<path d="M828.2 118V508" stroke="#efe8da" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="828.2" y="108" font-size="15" class="b c">target 0.3 K</text>
+<text x="394" y="151" font-size="17" class="e">Boosted trees, known trends forced</text>
+<circle cx="893.2" cy="145" r="8" fill="#d08a55"/>
+<g stroke="#0b1613" stroke-width="6" paint-order="stroke"><text x="908.2" y="151" font-size="17" class="b">0.73 K</text></g>
+<text x="394" y="190" font-size="17" class="e">Boosted trees, free</text>
+<circle cx="832.9" cy="184" r="8" fill="#d08a55"/>
+<g stroke="#0b1613" stroke-width="6" paint-order="stroke"><text x="847.9" y="190" font-size="17" class="b">0.32 K</text></g>
+<text x="394" y="229" font-size="17" class="e">Polynomial fit (the reference)</text>
+<circle cx="848.3" cy="223" r="8" fill="#d08a55"/>
+<g stroke="#0b1613" stroke-width="6" paint-order="stroke"><text x="863.3" y="229" font-size="17" class="b">0.40 K</text></g>
+<text x="394" y="268" font-size="17" class="e">Simple physics + trees, trends forced</text>
+<circle cx="797.3" cy="262" r="8" fill="#a9d3dc"/>
+<g stroke="#0b1613" stroke-width="6" paint-order="stroke"><text x="812.3" y="268" font-size="17" class="b">0.20 K</text></g>
+<text x="394" y="307" font-size="17" class="e">Simple physics + trees, free</text>
+<circle cx="753.1" cy="301" r="8" fill="#a9d3dc"/>
+<g stroke="#0b1613" stroke-width="6" paint-order="stroke"><text x="768.1" y="307" font-size="17" class="b">0.11 K</text></g>
+<text x="394" y="346" font-size="17" class="e">Polynomial fit + trees</text>
+<circle cx="654.4" cy="340" r="8" fill="#a9d3dc"/>
+<g stroke="#0b1613" stroke-width="6" paint-order="stroke"><text x="669.4" y="346" font-size="17" class="b">0.028 K</text></g>
+<text x="394" y="385" font-size="17" class="e">Neural network, all outputs at once</text>
+<circle cx="737.4" cy="379" r="8" fill="#a9d3dc"/>
+<g stroke="#0b1613" stroke-width="6" paint-order="stroke"><text x="752.4" y="385" font-size="17" class="b">0.087 K</text></g>
+<text x="394" y="424" font-size="17" class="e">Neural network, chip temperature only</text>
+<circle cx="596.5" cy="418" r="8" fill="#a9d3dc"/>
+<g stroke="#0b1613" stroke-width="6" paint-order="stroke"><text x="611.5" y="424" font-size="17" class="b">0.013 K</text></g>
+<text x="394" y="463" font-size="17" class="e">Polynomial fit + neural network</text>
+<circle cx="547.9" cy="457" r="8" fill="#a9d3dc"/>
+<g stroke="#0b1613" stroke-width="6" paint-order="stroke"><text x="562.9" y="463" font-size="17" class="b">0.0064 K</text></g>
+<text x="394" y="502" font-size="17" class="b e">Final: 5 networks on a polynomial fit</text>
+<circle cx="433.2" cy="496" r="8" fill="#a9d3dc"/>
+<g stroke="#0b1613" stroke-width="6" paint-order="stroke"><text x="448.2" y="502" font-size="17" class="b">0.0013 K</text></g>
+<text x="32" y="556" font-size="13" class="m">Validation rows also chose tree counts and when to stop training, so errors are slightly optimistic.</text>
+<text x="32" y="578" font-size="13" class="m">Surrogate against the solver only, not against real hardware.</text>
+</svg>
