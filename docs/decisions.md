@@ -1324,3 +1324,8 @@ Owner decisions of 2026-12-10 (items 1–4), my design choices (items 5–12), a
 - **New figure** `cooling_power.svg` replaces `energy_flow_design.png` under "The problem": the four electrical parts of `P_cool_W`, solved from `golden_rack_inputs`, in plain words on a 640-wide canvas so the text stays readable on a phone. The old figure and `scripts/golden_rack.py` are unchanged; the figure moved into section 2's technical details.
 - **`docs/validation.md` is final:** rows for H1, H3 and H4 beside H2; SPEC references replaced by what they stood for, because readers reach the page from the README. No check, number or status changed.
 - **Badges (owner):** the tools the project uses, with logos where the badge service has one. The CI badge is a fixed "completed" label in place of the live workflow status, and still links to the runs; it will not change if a later run fails.
+
+## D50 The How it works page: no temperature scale, no sideways scrollbar
+- **Date:** 2027-01-01 (owner; drafted with AI assistance).
+- **Scale removed (owner):** the vertical "Heat is at" temperature scale at the right of the page, with the shading behind it, is gone. The labels on the model and the text of each step already give the temperatures; the labels can now use the width the scale took.
+- **Scrollbar:** on a wide window Chrome reserved a 10 px sideways scrollbar on this page only, although the content was no wider than the window. The page now sets `overflow-x: hidden` on Streamlit's scrolling element while it is shown, and clears it on leaving. The cause is assumed to be the full-bleed width set by the page; only the effect of the fix was measured.

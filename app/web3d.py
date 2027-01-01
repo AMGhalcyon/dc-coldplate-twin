@@ -36,8 +36,8 @@ LIVE_HTML = """<div class="live"><div class="stage"><canvas role="img"></canvas>
 <div class="tools" role="group" aria-label="View"></div>
 <ol class="fall" aria-label="Temperatures from the chip to the outdoor air"></ol></div>"""
 STORY_HTML = """<div class="story"><div class="stage"><canvas aria-hidden="true"></canvas>
-<p class="wait">Loading the 3D model</p><div class="labels"></div>
-<div class="rail" aria-hidden="true"></div></div><div class="steps"></div></div>"""
+<p class="wait">Loading the 3D model</p>
+<div class="labels"></div></div><div class="steps"></div></div>"""
 
 
 def _mount(name: str, html: str, data: dict) -> bool:
