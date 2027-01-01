@@ -58,8 +58,38 @@ notebook = [
     "nbclient",
 ]
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[project.scripts]
+dcct = "dcct.cli:main"
+
+# Listed by hand (D48): the wheel also carries config/, data/properties/ and models/, which stay
+# where they are (MATLAB reads them there) and are copied into dcct/_files/ at build time.
+# tests/test_package.py fails when a folder or a file type is missing here.
+[tool.setuptools]
+packages = [
+    "dcct",
+    "dcct.annual",
+    "dcct.bridge",
+    "dcct.data",
+    "dcct.optimize",
+    "dcct.physics",
+    "dcct.sensitivity",
+    "dcct.surrogate",
+    "dcct.viz",
+    "dcct._files.config",
+    "dcct._files.data.properties",
+    "dcct._files.models",
+]
+
+[tool.setuptools.package-dir]
+"" = "src"
+"dcct._files.config" = "config"
+"dcct._files.data.properties" = "data/properties"
+"dcct._files.models" = "models"
+
+[tool.setuptools.package-data]
+"dcct._files.config" = ["*.json"]
+"dcct._files.data.properties" = ["*.csv"]
+"dcct._files.models" = ["*.joblib", "*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

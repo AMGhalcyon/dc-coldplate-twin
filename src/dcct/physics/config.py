@@ -3,7 +3,9 @@
 import json
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+# an installed wheel carries config/, data/properties/ and models/ in dcct/_files (D48)
+_PACKAGED = Path(__file__).resolve().parents[1] / "_files"
+REPO_ROOT = _PACKAGED if _PACKAGED.is_dir() else Path(__file__).resolve().parents[3]
 DEFAULT_CONFIG = REPO_ROOT / "config" / "reference_rack.json"
 
 

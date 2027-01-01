@@ -94,3 +94,26 @@ jobs:
           if pip list 2>/dev/null | grep -iE "^(nvidia|cuda)"; then exit 1; fi
           python -c "import torch; assert torch.version.cuda is None"
       - run: python scripts/check_app.py
+
+  # Job 5: the wheel, installed in a new environment and used outside the checkout (D48).
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip wheel . --no-deps -w dist
+      # the saved model loads only in the torch and scikit-learn versions that wrote it (D39)
+      - run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install "torch==2.16.0" --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/venv/bin/pip" install dist/*.whl "scikit-learn==1.9.1"
+      - run: |
+          cd "$RUNNER_TEMP"
+          venv/bin/dcct solve --load 0.9 --outdoor 20
+          venv/bin/python -I "$GITHUB_WORKSPACE/scripts/check_wheel.py"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel
+          path: dist/*.whl
