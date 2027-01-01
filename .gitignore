@@ -33,3 +33,10 @@ dist/
 .impeccable/
 PRODUCT.md
 DESIGN.md
+
+# Secrets
+.env
+.env.*
+.streamlit/secrets.toml
+*.pem
+*.key

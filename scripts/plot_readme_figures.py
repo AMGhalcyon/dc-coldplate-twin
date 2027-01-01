@@ -1,8 +1,8 @@
 """The README's drawings, from the stored results (decisions.md D41, D44, D49).
 
-    python scripts/plot_readme_figures.py          # draw the three SVG charts
+    python scripts/plot_readme_figures.py          # draw the five SVG charts
     python scripts/plot_readme_figures.py --twin   # render digital_twin.webp (needs Chrome, 1 min)
-    python scripts/plot_readme_figures.py --data   # first rewrite the CSV from the policy C dataset
+    python scripts/plot_readme_figures.py --data   # first rewrite the two CSVs
 
 digital_twin.webp: the 3D model of the app in three solved hours of policy C (Phoenix, inference,
 W32); coolant and fan speeds and colours follow the solved values. digital_twin_still.webp is its
@@ -10,8 +10,11 @@ last hour, for readers who ask for less motion, cold_plate.webp the opened cold 
 app/static/loop.webp the model alone, for browsers without WebGL. energy_saving.svg: policy C's
 saving over B W32 as better fixed setting + hourly control. models_tried.svg: the validation-row
 T_j_max error of every surrogate model tried. cooling_power.svg: the electrical power of each
-cooling part, solved from ``golden_rack_inputs``. The policy C dataset is not in the
-repository, so reports/readme_figure_data_v1.csv keeps the three hours and the W32 hour counts.
+cooling part, solved from ``golden_rack_inputs``. city_temperature.svg: outdoor temperature by month
+in the three cities. surrogate_tests.svg: the final surrogate's T_j_max error on the main test and
+the three stress tests. The policy C dataset and the weather files are not in the repository, so
+reports/readme_figure_data_v1.csv keeps the three hours and the W32 hour counts, and
+reports/readme_weather_v1.csv the monthly temperatures.
 """
 
 import argparse
@@ -29,7 +32,7 @@ import pandas as pd
 from PIL import Image
 
 from dcct.annual.policy_c import SOLVER_FLAGS
-from dcct.annual.weather import ANNUAL_CONFIG
+from dcct.annual.weather import ANNUAL_CONFIG, load_weather
 from dcct.physics.config import REPO_ROOT, load_config
 from dcct.physics.pump import design_heat_W
 from dcct.physics.solve_rack import solve_rack
@@ -41,6 +44,9 @@ SPLIT_CSV = REPO_ROOT / "reports" / "best_fixed_v1.csv"
 MODEL_CSVS = tuple(REPO_ROOT / "reports" / f"surrogate_{name}_validation_v1.csv"
                    for name in ("gbm", "hybrid", "mlp", "checks_final"))
 SURROGATE_CONFIG = REPO_ROOT / "config" / "surrogate_final.json"
+SPLITS_CONFIG = REPO_ROOT / "config" / "surrogate.json"
+TEST_CSV = REPO_ROOT / "reports" / "surrogate_test_final_v1.csv"
+WEATHER_CSV = REPO_ROOT / "reports" / "readme_weather_v1.csv"
 FIGURES = REPO_ROOT / "reports" / "figures"
 STATIC = REPO_ROOT / "app" / "static"
 PAGE = REPO_ROOT / "scripts" / "model3d" / "readme_figure.html"
@@ -77,7 +83,11 @@ COOLING_PARTS = {"W_fan_W": "Outdoor fans", "W_pump_fws_W": "Building water pump
                  "W_pump_tcs_W": "Rack coolant pump", "W_chiller_W": "Chiller"}
 SAVING_X, SAVING_PX_PER_PCT = 262, 234
 BG, LINE, INK, MUTED = "#0b1613", "#3a5146", "#efe8da", "#a9b7ad"
-ICE, COPPER = "#a9d3dc", "#d08a55"
+ICE, COPPER, VIOLET = "#a9d3dc", "#d08a55", "#b98fd6"
+NARROW_W = COOLING_W  # the phone-readable width, shared by the two charts below
+CITY_H, CITY_X, CITY_PX_PER_MONTH, CITY_Y0, CITY_PX_PER_K = 520, 84, 39.5, 462, 7.4
+CITY_COLORS = {"phoenix": COPPER, "ashburn": VIOLET, "dublin": ICE}
+TESTS_H, TESTS_X, TESTS_PX_PER_DECADE, TESTS_MIN_K = 530, 56, 130, 0.001
 SAVING_CSS = f"""text{{font-family:Archivo,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,\
 Arial,sans-serif;fill:{INK}}}.m{{fill:{MUTED}}}.b{{font-weight:600}}.e{{text-anchor:end}}\
 .c{{text-anchor:middle}}.g{{transform-box:fill-box;transform-origin:left center;\
@@ -239,11 +249,16 @@ def saving_svg(split: pd.DataFrame, hours: pd.DataFrame, rack_kW: float, T_B_C: 
                       "m"))
     about = (f"Modelled yearly saving of {pct.min():.1f} to {pct.max():.1f} % against a fixed "
              f"{T_B_C:.0f} degree water setting, in Phoenix, Ashburn and Dublin.")
+    return _svg(W, SAVING_H, title, about, body)
+
+
+def _svg(width: int, height: int, title: str, about: str, body: list[str]) -> str:
+    """The dark frame around a chart's ``body``, with its title and description."""
     return "\n".join([
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {SAVING_H}" width="{W}" '
-        f'height="{SAVING_H}" role="img" aria-labelledby="t d"><title id="t">{title}</title>'
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" '
+        f'height="{height}" role="img" aria-labelledby="t d"><title id="t">{title}</title>'
         f'<desc id="d">{about}</desc>', f"<style>{SAVING_CSS}</style>",
-        f'<rect width="{W}" height="{SAVING_H}" fill="{BG}"/>', *body, "</svg>", ""])
+        f'<rect width="{width}" height="{height}" fill="{BG}"/>', *body, "</svg>", ""])
 
 
 def _models_x(error_K: float) -> float:
@@ -287,11 +302,7 @@ def models_svg(errors_K: pd.Series, target_K: float) -> str:
     about = (f"Mean chip temperature error on validation rows fell from "
              f"{errors_K[next(iter(MODELS))]:#.2g} K for the first model to "
              f"{errors_K['final']:#.2g} K for the final one; the target is {target_K:g} K.")
-    return "\n".join([
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {MODELS_H}" width="{W}" '
-        f'height="{MODELS_H}" role="img" aria-labelledby="t d"><title id="t">{title}</title>'
-        f'<desc id="d">{about}</desc>', f"<style>{SAVING_CSS}</style>",
-        f'<rect width="{W}" height="{MODELS_H}" fill="{BG}"/>', *body, "</svg>", ""])
+    return _svg(W, MODELS_H, title, about, body)
 
 
 def models_drawing() -> str:
@@ -329,12 +340,7 @@ def cooling_svg(out: dict, inputs: dict, rack_kW: float) -> str:
                  f'fill="{COPPER if i == 0 else ICE}"/>',
                  text(f"{COOLING_X + width + 12:.1f}", y + 54, f"{out[key]:.0f} W", 24, "b")]
     about = ", ".join(f"{COOLING_PARTS[key].lower()} {out[key]:.0f} W" for key in parts)
-    return "\n".join([
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {COOLING_W} {COOLING_H}" '
-        f'width="{COOLING_W}" height="{COOLING_H}" role="img" aria-labelledby="t d">'
-        f'<title id="t">{" ".join(title)}</title><desc id="d">Design case: {about}.</desc>',
-        f"<style>{SAVING_CSS}</style>",
-        f'<rect width="{COOLING_W}" height="{COOLING_H}" fill="{BG}"/>', *body, "</svg>", ""])
+    return _svg(COOLING_W, COOLING_H, " ".join(title), f"Design case: {about}.", body)
 
 
 def cooling_drawing() -> str:
@@ -342,6 +348,100 @@ def cooling_drawing() -> str:
     cfg = load_config()
     inputs = cfg["golden_rack_inputs"]
     return cooling_svg(solve_rack(inputs, cfg), inputs, design_heat_W(cfg) / 1000)
+
+
+def city_svg(monthly: pd.DataFrame, year: int) -> str:
+    """Outdoor temperature by month, one line per city, its warmest month marked.
+
+    Args:
+        monthly: ``readme_weather_v1.csv``: site, month [1-12], T_amb_median_C [°C].
+        year: weather year.
+    """
+    title = ("Phoenix is hot for months,", "Dublin stays mild all year")
+    right = CITY_X + 11 * CITY_PX_PER_MONTH
+    body = [text(24, 44, title[0], 28, "b"), text(24, 78, title[1], 28, "b"),
+            text(24, 118, f"Outdoor air by month, {year} (monthly median)", 21, "m")]
+    for T_C in (0, 10, 20, 30, 40):
+        y = CITY_Y0 - T_C * CITY_PX_PER_K
+        body += [f'<path d="M{CITY_X} {y:.1f}H{right:.1f}" stroke="{LINE}"/>',
+                 text(CITY_X - 10, f"{y + 7:.1f}", f"{T_C} °C", 20, "m e")]
+    for month, name in ((1, "Jan"), (4, "Apr"), (7, "Jul"), (10, "Oct")):
+        body.append(text(f"{CITY_X + (month - 1) * CITY_PX_PER_MONTH:.1f}", CITY_Y0 + 38, name, 20,
+                         "m c"))
+    peaks = []
+    for site, color in CITY_COLORS.items():
+        T_C = monthly[monthly["site"] == site].set_index("month")["T_amb_median_C"].sort_index()
+        points = [(CITY_X + (m - 1) * CITY_PX_PER_MONTH, CITY_Y0 - T * CITY_PX_PER_K)
+                  for m, T in T_C.items()]
+        x, y = points[T_C.argmax()]
+        name = SITES[site][0]
+        peaks.append(f"{name} {T_C.max():.1f} °C")
+        body += [f'<polyline points="{" ".join(f"{a:.1f},{b:.1f}" for a, b in points)}" '
+                 f'fill="none" stroke="{color}" stroke-width="3.5" stroke-linejoin="round" '
+                 'stroke-linecap="round"/>',
+                 f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="{color}"/>',
+                 # the outline keeps the grid lines from running through the value
+                 f'<g stroke="{BG}" stroke-width="7" paint-order="stroke">'
+                 + text(f"{x:.1f}", f"{y - 15:.1f}", f"{T_C.max():.1f} °C", 22, "b c") + "</g>",
+                 text(f"{right + 12:.1f}", f"{points[-1][1] + 7:.1f}", name, 22, "b")]
+    return _svg(NARROW_W, CITY_H, " ".join(title),
+                f"Warmest month by monthly median: {', '.join(peaks)}.", body)
+
+
+def city_drawing() -> str:
+    """city_temperature.svg from the committed monthly table."""
+    return city_svg(pd.read_csv(WEATHER_CSV), load_config(ANNUAL_CONFIG)["year"])
+
+
+def weather_data() -> pd.DataFrame:
+    """Median outdoor temperature [°C] per site and month of the local weather files."""
+    cfg, rack_cfg = load_config(ANNUAL_CONFIG), load_config()
+    rows = []
+    for site in SITES:
+        d = load_weather(site, cfg, rack_cfg)
+        median_C = d.groupby(d["time_local"].dt.month)["T_amb"].median().round(2)
+        rows += [{"site": site, "month": m, "T_amb_median_C": T} for m, T in median_C.items()]
+    return pd.DataFrame(rows)
+
+
+def tests_svg(errors_K: pd.Series, labels: dict[str, str]) -> str:
+    """Mean absolute T_j_max error on each test, dots on a log axis; the largest in copper.
+
+    Args:
+        errors_K: error against the solver on test rows [K], indexed by split.
+        labels: split -> the words shown for it, in drawing order.
+    """
+    title = ("Accurate in three of four tests,", "not on a layout it never saw")
+    top, bottom = 172, 172 + 76 * len(labels)
+    body = [text(24, 44, title[0], 28, "b"), text(24, 78, title[1], 28, "b"),
+            text(24, 116, "Mean chip temperature error against the physics", 21, "m"),
+            text(24, 143, "solver. Each grid line is ten times the one before.", 21, "m")]
+    for tick_K in (0.001, 0.01, 0.1, 1, 10):
+        x = TESTS_X + math.log10(tick_K / TESTS_MIN_K) * TESTS_PX_PER_DECADE
+        body += [f'<path d="M{x:.1f} {top}V{bottom}" stroke="{LINE}"/>',
+                 text(f"{x:.1f}", bottom + 30, f"{tick_K:g} K", 20, "m c")]
+    for i, (split, label) in enumerate(labels.items()):
+        y, value = top + 26 + 76 * i, errors_K[split]
+        x = TESTS_X + math.log10(value / TESTS_MIN_K) * TESTS_PX_PER_DECADE
+        body += [f'<circle cx="{x:.1f}" cy="{y + 24}" r="9" '
+                 f'fill="{COPPER if value == errors_K.max() else ICE}"/>',
+                 # the outline keeps the grid lines from running through the words
+                 f'<g stroke="{BG}" stroke-width="7" paint-order="stroke">'
+                 + text(TESTS_X + 8, y, label, 22)
+                 + text(f"{x + 18:.1f}", y + 32, f"{value:#.2g} K", 24, "b") + "</g>"]
+    about = "; ".join(f"{label} {errors_K[split]:#.2g} K" for split, label in labels.items())
+    return _svg(NARROW_W, TESTS_H, " ".join(title), f"Mean error: {about}.", body)
+
+
+def tests_drawing() -> str:
+    """surrogate_tests.svg from the committed test scores."""
+    d, splits = pd.read_csv(TEST_CSV), load_config(SPLITS_CONFIG)["splits"]
+    errors_K = d[(d["quantity"] == "T_j_max") & (d["metric"] == "MAE")].set_index("split")["value"]
+    return tests_svg(errors_K.astype(float), {
+        "random": "Main test",
+        "extrap_T_amb": f"Stress: {splits['extrap_T_amb']['test_from']:.0f} °C outside or hotter",
+        "extrap_u": f"Stress: load above {splits['extrap_u']['test_from']:.0%}".replace("%", " %"),
+        "topology": "Stress: two chips in a row"})
 
 
 def figure_data(hourly: pd.DataFrame) -> pd.DataFrame:
@@ -370,15 +470,17 @@ def saving_drawing() -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data", action="store_true",
-                        help=f"rewrite {DATA_CSV.name} from {DATASET.name} first")
+                        help=f"rewrite {DATA_CSV.name} and {WEATHER_CSV.name} first")
     parser.add_argument("--twin", action="store_true", help="render the WebP pictures in Chrome")
     args = parser.parse_args()
     if args.data:
         figure_data(pd.read_parquet(DATASET)).to_csv(DATA_CSV, index=False, lineterminator="\n")
-        print(DATA_CSV)
+        weather_data().to_csv(WEATHER_CSV, index=False, lineterminator="\n")
+        print(DATA_CSV, WEATHER_CSV)
     FIGURES.mkdir(parents=True, exist_ok=True)
     for name, draw in (("energy_saving", saving_drawing), ("models_tried", models_drawing),
-                       ("cooling_power", cooling_drawing)):
+                       ("cooling_power", cooling_drawing), ("city_temperature", city_drawing),
+                       ("surrogate_tests", tests_drawing)):
         (FIGURES / f"{name}.svg").write_text(draw(), encoding="utf-8", newline="\n")
     if args.twin:
         render_twin(twin_scenes(pd.read_csv(DATA_CSV), load_config()))

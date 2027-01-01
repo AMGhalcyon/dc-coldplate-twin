@@ -4,6 +4,8 @@ By Anish Gangavaram · [AMGhalcyon on GitHub](https://github.com/AMGhalcyon)
 
 A computer model of the liquid cooling of an AI server rack, and a search for the settings that cool it with less energy.
 
+**[Open the live app](https://dc-coldplate-twin.streamlit.app/)**
+
 [![CI](https://img.shields.io/badge/CI-completed-2ea44f?logo=githubactions&logoColor=white)](https://github.com/AMGhalcyon/dc-coldplate-twin/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-3a5146)](LICENSE)
 
@@ -26,22 +28,21 @@ A computer model of the liquid cooling of an AI server rack, and a search for th
 <img src="reports/figures/digital_twin.webp" width="100%" alt="Animated 3D view of the modelled cooling loop: AI rack, heat exchanger, chiller and outdoor cooler, in three solved hours in Phoenix. Cold dawn, 0.5 °C outside: hottest chip 46 °C, cooling 0.4 kW, chiller off. Mild noon, 20.6 °C: chip 78 °C, cooling 1.3 kW, chiller off. Extreme heat, 47.5 °C: chip 90 °C, at its limit, cooling 22.9 kW, chiller on.">
 </picture>
 
-*Three solved hours from the full-year run (Phoenix, 2025 weather, AI inference, W32). Model estimates, not measurements. Water flow and fan speeds follow the solved values; the layout is illustrative.*
+*Three solved hours from the full-year run (Phoenix, 2025 weather, AI inference, facility water of at most 32 °C). Model estimates, not measurements. Water flow and fan speeds follow the solved values; the layout is illustrative.*
 
 ## Key results
 
-All numbers are model estimates for one 120 kW rack and 2025 weather, not measurements.
+All numbers are model estimates for one 120 kW rack and 2025 weather, not measurements. They rest on assumed chip leakage values ([limitations](#8-limitations)).
 
-- **1.0 to 2.7 % less total energy** (computers plus cooling), or 9 to 22 MWh per rack and year, than keeping the facility water at a fixed 30 °C. The *facility water* is the building's water loop that carries the rack's heat outdoors. This is for three climates with water class *W32*, which means facility water of at most 32 °C.
-- **Choosing settings every hour gives only part of that: 0.4 to 1.2 %.** The rest comes from one better fixed setting.
-- **Every W32 hour meets every limit.** The physics solver re-checked all 52,560 chosen settings. In the full run, which also covers the warmer W40 water, 105,119 of 105,120 hours were verified under the rule fixed before the run; one W40 hour was 0.0019 K over the 90 °C chip limit and was repaired after the result was seen.
+- **1.0 to 2.7 % less total energy** (computers plus cooling), or 9 to 22 MWh per rack and year, than a fixed 30 °C facility water temperature with fixed pump speed and water flow. The *facility water* is the building's water loop that carries the rack's heat outdoors. This is for three climates with water class *W32*, which means facility water of at most 32 °C.
+- **Cooling energy alone falls by 21 to 54 %** against the same baseline. Cooling is only 1.4 to 7 % of the rack's energy there, and in Phoenix hotter chips use 7 to 9 MWh more a year, which cancels about a quarter of it.
+- **Choosing settings every hour gives only part of the 1.0 to 2.7 %: 0.4 to 1.2 %.** The rest comes from one better fixed setting.
+- **At the assumed leakage values, every W32 hour meets every limit.** The physics solver re-checked all 52,560 chosen settings. In the full run, which also covers the warmer W40 water, 105,119 of 105,120 hours were verified under the rule fixed before the run; one W40 hour was 0.0019 K over the 90 °C chip limit and was repaired after the result was seen.
 - **In mild weather the best water temperature is about 11 °C above the outdoor air** at 90 % load. Warmer water saves fan power but raises chip *leakage*, the power a chip wastes, which grows with its temperature ([figure](#best-water-temperature)).
-
-**Live app:** [dc-coldplate-twin.streamlit.app](https://dc-coldplate-twin.streamlit.app/)
 
 ## 1. The problem: AI chips run hot, and cooling them costs energy
 
-The rack in this study holds 72 graphics processors, each rated 1.4 kW, and gives off about **120 kW** of heat. A liquid carries that heat away through a metal *cold plate* on each chip. Pumps, outdoor fans and sometimes a *chiller* (a refrigeration machine) then move it outdoors, and all of them use electricity: 4.3 kW in the design case below.
+The rack in this study holds 72 graphics processors, each rated 1.4 kW, and gives off about **120 kW** of heat with its other electronics. A liquid carries that heat away through a metal *cold plate* on each chip. Pumps, outdoor fans and sometimes a *chiller* (a refrigeration machine) then move it outdoors, and all of them use electricity: 4.3 kW in the design case below.
 
 <img src="reports/figures/cooling_power.svg" width="640" alt="Bar chart of the electricity that cools the rack in the design case: outdoor fans 3000 W, building water pump 721 W, rack coolant pump 516 W, chiller 16 W. Together 4.3 kW to move 120 kW of heat outdoors.">
 
@@ -56,9 +57,16 @@ The model follows the heat from each chip through the cold plate and the rack's 
 *One cold plate, opened as shown [in the app](#7-try-the-app). Channels, fins and base follow the model's values; the other shapes are illustrative.*
 
 <details>
-<summary>Technical details</summary>
+<summary>Technical details: solver, terms and heat balance</summary>
 
 The physics core is implemented in MATLAB (`matlab/+dcct`, the reference) and Python (`src/dcct/physics`, its twin, matching to 1e-8): cold plate (E1–E10), GPU leakage coupling, TCS hydraulics and pump, CDU, dry cooler, chiller and the closed-loop rack solver `solve_rack`.
+
+Terms used in the technical details:
+
+- **Loops:** TCS is the rack's coolant loop, FWS the facility water loop, and the CDU the heat exchanger unit between them.
+- **Symbols:** `T_j` is the chip (junction) temperature, `T_amb` the outdoor air, `u` the GPU load from 0 to 1, `s_tcs` the rack pump speed from 0 to 1.
+- **Limits:** C1 chip at most 90 °C; C2 coolant supply at least 2 K above the room's dew point; C3 facility water within its W-class; C4 coolant return at most 65 °C; C5 return-manifold velocity at most 2.0 m/s; C6 laminar flow in every cold plate; C7 pump and fan speeds within their range.
+- **Codes:** D-numbers are entries in [docs/decisions.md](docs/decisions.md), E-numbers equations in [docs/physics.md](docs/physics.md), V-numbers checks in [docs/validation.md](docs/validation.md).
 
 <img src="reports/figures/energy_flow_design.png" width="100%" alt="Two bar charts of the design case. Top: about 120 kW of heat passes from the rack loop through the heat exchanger to the outdoor cooler. Bottom: electricity used for cooling: dry-cooler fans 3000 W, facility pump 721 W, rack pump 516 W, chiller 16 W.">
 
@@ -70,14 +78,18 @@ The physics core is implemented in MATLAB (`matlab/+dcct`, the reference) and Py
 
 The physics solver was run on **32,768** combinations of load, weather and cooling settings, and the machine learning learns from these solved cases. The yearly results use hourly weather of 2025 for Phoenix (hot, dry), Ashburn (humid) and Dublin (cool). The load follows two synthetic profiles: AI training, near 90 % all the time, and AI inference, which rises and falls every day.
 
+<img src="reports/figures/city_temperature.svg" width="640" alt="Line chart of the outdoor temperature by month in 2025, monthly medians. Warmest month: Phoenix 36.4 °C, Ashburn 26.5 °C, Dublin 17.0 °C.">
+
+*Outdoor temperature in the three cities, by month.*
+
+<details>
+<summary>Technical details: dataset and sensitivity study</summary>
+
+The 32 768-row operating dataset v1 (D25) lives in `data/generated/` (not committed) and is explored in `notebooks/02_eda.ipynb` (D26). The global sensitivity study ranks the eight uncertain parameters at three operating points (D27; ranges and indices in `docs/assumptions.md`).
+
 <img src="reports/figures/annual_inputs.png" width="100%" alt="Three charts: monthly outdoor temperature and dew point in Phoenix, Ashburn and Dublin, and the load of the training and inference profiles over one week.">
 
 *Outdoor temperature and humidity in the three places, and one week of the two load profiles.*
-
-<details>
-<summary>Technical details</summary>
-
-Week 2: the 32 768-row operating dataset v1 is generated and checked (D25); it lives in `data/generated/` (not committed) and is explored in `notebooks/02_eda.ipynb` (D26). The global sensitivity study ranks the eight uncertain parameters at three operating points (D27; ranges and indices in `docs/assumptions.md`).
 
 </details>
 
@@ -88,9 +100,9 @@ A *surrogate* is a fast stand-in that learns to predict what the physics solver 
 <img src="reports/figures/models_tried.svg" width="100%" alt="Dot chart of the mean chip temperature error of ten models on a log scale, from 0.73 K for the first boosted trees to 0.0013 K for the final model. The target is 0.3 K.">
 
 <details>
-<summary>Technical details</summary>
+<summary>Technical details: baselines and earlier models</summary>
 
-Week 3: the surrogate's splits, metrics and two baselines (0-D physics and ridge on 2nd-order polynomials) are in `src/dcct/surrogate/` (D31); they are the bar for the models of the following days, not candidates. Gradient boosting with a chiller hurdle follows (D32): the 5 % chiller power target is met on the random test split, not robust (MAPE 4.6 % on chiller-on rows, WAPE 1.6 %), while the monotone junction temperature misses its target (MAE 0.72 K against 0.3 K). Physics checks, SHAP and timings of the earlier candidates are in D35 and D37.
+The surrogate's splits, metrics and two baselines (0-D physics and ridge on 2nd-order polynomials) are in `src/dcct/surrogate/` (D31); they are the bar for the later models, not candidates. Gradient boosting with a chiller hurdle came next (D32): the 5 % chiller power target is met on the random test split, not robust (MAPE 4.6 % on chiller-on rows, WAPE 1.6 %), while the monotone junction temperature misses its target (MAE 0.72 K on test rows against 0.3 K). Physics checks, SHAP and timings of the earlier candidates are in D35 and D37.
 
 </details>
 
@@ -98,26 +110,32 @@ Week 3: the surrogate's splits, metrics and two baselines (0-D physics and ridge
 
 The final surrogate learns the chip and coolant temperatures, and takes fan and chiller power from the solver's own equations. On test rows it had never seen, its mean chip-temperature error is **0.0014 K**, and no case it called safe was over the 90 °C limit. Do not trust it on a cooling layout it was not trained on: when the same recipe learned only from one chip per coolant branch and was then used with two in a row, the error rose to 1.4 K, and 262 of the 14,178 cases it called safe were over the limit. Nor should it be used outside the range of inputs it was trained on.
 
+<img src="reports/figures/surrogate_tests.svg" width="640" alt="Dot chart on a log scale of the surrogate's mean chip temperature error. Main test: 0.0014 K. Stress tests: 0.0014 K at 35 °C outside or hotter, 0.012 K at load above 90 %, 1.4 K with two chips in a row.">
+
+*Each stress test scores the same recipe on conditions left out of its training.*
+
+<details>
+<summary>Technical details: targets, accuracy and speed</summary>
+
+The surrogate was chosen on validation rows (D38) and scored once on its test rows (D39): **all eight acceptance targets pass** ([model card](MODEL_CARD.md)).
+
+- **What is learned:** the junction temperature and the coolant side. Fan power, chiller power and cooling mode come from the solver's own functions on the predicted heat load, so their accuracy comes from the solver's equations and not from a model.
+- **Accuracy:** total power is within 0.0011 % of the Python solver on average.
+- **Speed:** it is faster than one solver process even one row at a time, but slower than the solver on 8 processes unless it is called in batches.
+
 <img src="reports/figures/surrogate_parity_final.png" width="100%" alt="Grid of scatter plots of the surrogate against the solver on test rows. Points lie on the diagonal in three tests and spread widely in the fourth, two GPUs in series, where some unsafe cases are marked.">
 
 *Surrogate against solver. The left column is the main test; the other three are stress tests on conditions held out of training.*
-
-<details>
-<summary>Technical details</summary>
-
-**The final surrogate is chosen (D38) and was scored once on its test rows (D39): all eight acceptance targets pass** ([model card](MODEL_CARD.md)): the junction temperature and the coolant side are learned, and fan power, chiller power and cooling mode come from the solver's own functions on the predicted heat load, so their accuracy comes from the solver's equations and not from a model. On the test rows the mean junction temperature error against the Python solver is 0.0014 K with no false-safe row, and total power is within 0.0011 % on average. It does not extrapolate: the same recipe fitted on one GPU in series only is off by 1.4 K on average with two, with 262 false-safe rows of 14 178. It is faster than one solver process even one row at a time, but slower than the solver on 8 processes unless it is called in batches.
-
-Model card: [MODEL_CARD.md](MODEL_CARD.md).
 
 </details>
 
 ## 6. The optimizer and the results
 
-Every hour, the optimizer uses the surrogate to search for the facility water temperature, rack pump speed and facility water flow that need the least energy, and the physics solver re-checks each choice. Against water held at a fixed 30 °C, the modelled yearly saving is **1.0 to 2.7 %** of total energy. A better fixed setting, picked with the whole year's weather known in advance, is the larger part of it in Phoenix and Dublin; in Ashburn, choosing every hour matters more.
+Every hour, the optimizer uses the surrogate to search for the facility water temperature, rack pump speed and facility water flow that need the least energy, and the physics solver re-checks each choice. The limits cover chip temperature, condensation, water temperatures, flow and equipment speeds. Against water held at a fixed 30 °C, with fixed pump speed and water flow, the modelled yearly saving is **1.0 to 2.7 %** of total energy. A better fixed setting, picked with the whole year's weather known in advance, is the larger part of it in Phoenix and Dublin; in Ashburn, choosing every hour matters more. Part of the saving is slower pumping rather than a better water temperature: in Ashburn the better fixed setting still uses water of about 30 °C.
 
 <img src="reports/figures/energy_saving.svg" width="100%" alt="Bar chart of the modelled yearly energy saving against fixed 30 °C water, split into better fixed setting and hourly control. Phoenix: inference 2.7 %, training 2.1 %. Ashburn: inference 1.8 %, training 1.3 %. Dublin: inference 1.5 %, training 1.0 %. The better fixed setting is the larger part in Phoenix and Dublin, hourly control in Ashburn. 0 of 52,560 modelled hours are over a limit.">
 
-*Fixed 30 °C water is policy B W32. The better fixed setting is tuned with full-year hindsight. All policies and W40 are in the [results section](#results-policies-a-b-and-c).*
+*The comparison is water held at 30 °C all year. The better fixed setting is tuned with full-year hindsight. All policies and W40 are in the [results section](#results-policies-a-b-and-c).*
 
 What we expected, and what we found:
 
@@ -127,16 +145,9 @@ What we expected, and what we found:
 - **Two chips in a row save pump power, but the second chip limits them.** Both hold. At the same flow through each cold plate the pump used 62 to 64 % less power, and the second chip was the hottest, 4.8 to 8.0 K hotter than with one chip per branch. Total energy changed by under 0.2 %.
 
 <details>
-<summary>Technical details</summary>
+<summary>Technical details: one chip per branch against two in series</summary>
 
-All values are model estimates for one 120 kW rack and 2025 weather, not measurements.
-
-- **Optimized settings use 1.0–2.7 % less total energy** (IT + cooling), or 9–22 MWh per rack and year, than fixed 30 °C facility water, at three climates (water class W32).
-- **Hourly control alone gives only part of that: 0.4–1.2 % of the fixed-water energy.** The rest comes from a better fixed setting, which is the larger part in Phoenix and Dublin; in Ashburn hourly control is the larger part.
-- **Every W32 hour meets every limit.** The physics solver re-checked all 52,560 chosen settings. In the full run with W40, 105,119 of 105,120 hours were verified under the rule fixed before the run; one W40 hour was 0.0019 K over the 90 °C chip limit and was repaired after the result was seen (D41).
-- **In mild weather, the best water temperature is about 11 °C above the outdoor air at 90 % load.** Warmer water saves fan power but makes the chips leak more; the chiller is already off ([figure](#best-water-temperature)).
-
-Week 4: the operational optimizer chooses the three set points on the surrogate and re-checks every choice with the solver; it passes V-OPT on 20 conditions (D40). Policy C, optimized every hour of the year, and the best fixed setting are compared with policies A and B (D41; [results](#results-policies-a-b-and-c)).
+The optimizer chooses the three set points on the surrogate and re-checks every choice with the solver; it passes V-OPT on 20 conditions (D40). Policy C is this optimizer run for every hour of the year; it and the best fixed setting are compared with policies A and B below (D41).
 
 **One chip per coolant branch against two in series** (D47; 20 °C outside, same flow through each cold plate; `scripts/run_series_topology.py`, `reports/series_topology_v1.csv`). Model estimates.
 
@@ -156,12 +167,12 @@ At each layout's own lowest-power pump speed, two in series uses 17 to 41 W more
 
 </details>
 
-## Results: policies A, B and C
+### Results: policies A, B and C
 
 Policy A holds the facility water at 18 °C and policy B at the W-class limit minus 2 K (30 °C for W32, 38 °C for W40). Policy C chooses the water temperature, the chip-loop pump speed and the facility water flow for every hour. The best fixed setting is one choice of the same three for the whole year, tuned with full-year hindsight, so it is a stricter comparison than an operator could have set in advance.
 
 <details>
-<summary>Technical details</summary>
+<summary>Technical details: policy comparison</summary>
 
 ![Change in annual energy of policies A and C and the best fixed setting against B W32, per climate and workload](reports/figures/policy_comparison_w32.png)
 
@@ -179,7 +190,7 @@ Details: `reports/policy_c_v2.md`, `reports/best_fixed_v1.md`, `docs/decisions.m
 In mild weather there is a water temperature that uses the least total power: colder water costs fan power and warmer water costs leakage.
 
 <details>
-<summary>Technical details</summary>
+<summary>Technical details: the optimum and its uncertainty</summary>
 
 ![Total power against the facility water set point at four outdoor temperatures, and the change of leakage, fan, chiller and pump power around the optimum at 20 °C outside](reports/figures/leakage_optimum.png)
 
@@ -189,12 +200,12 @@ In mild weather there is a water temperature that uses the least total power: co
 
 </details>
 
-## Annual results (policies A and B)
+### Annual results (policies A and B)
 
-The same rack was also solved hour by hour for a year with the water held cold (policy A, 18 °C) and warm (policy B).
+The same rack was also solved hour by hour for a year with the water held cold (policy A, 18 °C) and warm (policy B). With W32 water, warm used less energy than cold in all six cases. Going warmer still, to 38 °C, used less again only in Phoenix.
 
 <details>
-<summary>Technical details</summary>
+<summary>Technical details: energy table and findings</summary>
 
 One ERA5 year (2025) at three climates, solved hour by hour with the steady-state rack solver (210 240 solves, no failed hour; a MATLAB re-solve of 1024 stratified hours agrees to 2.8e-12 against the 1e-8 tolerance). Policy A holds the facility water at 18 °C; policy B at the W-class limit minus 2 K (B_W32 30 °C, B_W40 38 °C). Pump speed is fixed at s_tcs = 0.76. All values are model-estimated, under stated assumptions (D14, D27, D28, D29), not measurements.
 
@@ -211,9 +222,9 @@ Total annual energy, IT + cooling [MWh] (`reports/annual_v1.csv`):
 | Dublin | inference | 770.9 | 764.1 | 774.1 |
 | Dublin | training | 978.1 | 968.5 | 979.5 |
 
-- **H1 holds: warm water removes most chiller hours in Dublin and Ashburn.** Training chiller hours, A to B_W32 to B_W40: Dublin 4283 to 37 to 0, Ashburn 5203 to 1812 to 186 (Phoenix 7771 to 4618 to 2421). Chiller energy falls faster than the hours (Ashburn W32: −65 % hours, −91 % energy).
+- **Warm water removes most chiller hours in Dublin and Ashburn.** Training chiller hours, A to B_W32 to B_W40: Dublin 4283 to 37 to 0, Ashburn 5203 to 1812 to 186 (Phoenix 7771 to 4618 to 2421). Chiller energy falls faster than the hours (Ashburn W32: −65 % hours, −91 % energy).
 - **W32 against W40 depends on the climate.** W40 saves cooling energy but adds IT leakage (+12.9 MWh training against W32). Training, W40 minus W32 in total energy: Dublin +11.1 MWh, Ashburn +2.8 MWh, Phoenix −18.6 MWh. The choice at Phoenix and Ashburn flips within the D27 range of the leakage parameters, which are not measured for this GPU class; only Dublin favours W32 in every variant.
-- **pPUE alone picks the wrong set point** in 4 of 6 site × workload cases: the leakage added by warmer water sits in the IT denominator.
+- **pPUE alone picks the wrong set point** in 4 of 6 site × workload cases: the leakage added by warmer water sits in the IT denominator. (pPUE is the rack's total power divided by its IT power.)
 - **B_W40 breaks the junction limit C1 for 370 h (4.2 %) in training,** in the hours with u ≥ 0.986, at every site; policy B at W32 has none.
 - **A Phoenix cold bias of 0.9 K** in ERA5 raises cooling energy by 4.5 to 8.6 % and changes no ranking of the set points.
 
@@ -239,11 +250,11 @@ streamlit run app/streamlit_app.py      # from the repository root
 ```
 
 <details>
-<summary>Technical details</summary>
+<summary>Technical details: hosting the app</summary>
 
 The three pages are recorded in `docs/decisions.md`, D43 and D44.
 
-To host it on [Streamlit Community Cloud](https://share.streamlit.io): create an app from this repository with branch `main` and file `app/streamlit_app.py`, and **select Python 3.11 under Advanced settings before deploying**. It installs `app/requirements.txt`. A free app sleeps when nobody visits, so the first visit after that is slow.
+To host it on [Streamlit Community Cloud](https://share.streamlit.io): create an app from this repository with branch `main` and file `app/streamlit_app.py`, and **select Python 3.11 under Advanced settings before deploying**. It installs `app/requirements.txt`.
 
 </details>
 
@@ -295,9 +306,11 @@ To host it on [Streamlit Community Cloud](https://share.streamlit.io): create an
 
 ## Quick start
 
-In a Python 3.11 environment, from the repository folder:
+In a Python 3.11 environment:
 
 ```bash
+git clone https://github.com/AMGhalcyon/dc-coldplate-twin.git
+cd dc-coldplate-twin
 pip install -e ".[dev]"
 dcct solve --load 0.9 --outdoor 20   # chip temperature, power and limits for one hour
 pytest                               # the test suite
@@ -339,7 +352,7 @@ python scripts/run_surrogate_test.py             # D39: the test scoring rehears
 python scripts/run_policy_c.py                   # policy C (D41): trial of a few hours; --run is the full year, ~5 h on 8 processes, needs a clean git tree
 python scripts/run_best_fixed.py                 # best fixed setting (D41): trial; --run is the full year, ~30 min, needs policy C v2
 python scripts/plot_policy_results.py            # the two figures of the results section, from reports/*.csv
-python scripts/plot_readme_figures.py            # the energy saving drawing at the top, from reports/*.csv
+python scripts/plot_readme_figures.py            # the dark charts of sections 1 and 3 to 6, from reports/*.csv
 python scripts/plot_readme_figures.py --twin     # the 3D figure at the top (D44): solves its three hours again, renders in headless Chrome, ~1 min
 python scripts/run_leakage_optimum.py            # leakage-optimum study (D42): 5 808 solves, ~1 min; --matlab adds the MATLAB check
 pip install -e ".[dev,notebook]"   # only needed to run notebooks/
@@ -348,18 +361,16 @@ PYTHONUTF8=1 jupyter execute --inplace notebooks/02_eda.ipynb   # needs the data
 
 </details>
 
-Designed, directed and validated by Anish Gangavaram, who made the final modelling and design decisions (docs/decisions.md). The physics uses published correlations, cited in the references. Implementation and drafting were done with AI assistance (Claude Code) under his direction, and he reviewed and approved the results.
-
-See `docs/` for decisions, assumptions and physics derivations.
-
 ## Figures
 
 <details>
 <summary>Full figure list</summary>
 
 - `reports/figures/cooling_power.svg`: electrical power of each cooling part in the design case, largest first (D49; `scripts/plot_readme_figures.py`; solved from `golden_rack_inputs` in `config/reference_rack.json`)
+- `reports/figures/city_temperature.svg`: monthly median outdoor temperature in the three cities (D49; `scripts/plot_readme_figures.py`; data in `reports/readme_weather_v1.csv`)
+- `reports/figures/surrogate_tests.svg`: mean T_j_max error of the final surrogate on the test rows of the four splits (D49; `scripts/plot_readme_figures.py`; data in `reports/surrogate_test_final_v1.csv`)
 - `reports/figures/models_tried.svg`: mean T_j_max error of every surrogate model tried, on validation rows of the random split (D49; `scripts/plot_readme_figures.py`; data in `reports/surrogate_gbm_validation_v1.csv`, `surrogate_hybrid_validation_v1.csv`, `surrogate_mlp_validation_v1.csv` and `surrogate_checks_final_validation_v1.csv`)
-- `reports/figures/digital_twin.webp` (and `digital_twin_still.webp`, for readers who turn motion off) and `energy_saving.svg`: the two drawings at the top; `cold_plate.webp`: the opened cold plate (D41, D44, D45; `scripts/plot_readme_figures.py`; data in `reports/readme_figure_data_v1.csv` and `reports/best_fixed_v1.csv`)
+- `reports/figures/digital_twin.webp` (and `digital_twin_still.webp`, for readers who turn motion off) the 3D figure at the top; `energy_saving.svg`: the saving chart of section 6; `cold_plate.webp`: the opened cold plate (D41, D44, D45; `scripts/plot_readme_figures.py`; data in `reports/readme_figure_data_v1.csv` and `reports/best_fixed_v1.csv`)
 - `reports/figures/policy_comparison_w32.png` and `saving_split.png`: the two figures of the results section (D41; `scripts/plot_policy_results.py`; data in `reports/policy_c_v2.csv` and `reports/best_fixed_v1.csv`)
 - `reports/figures/leakage_optimum.png`: total power against T_fws_set and what changes around the optimum (D42; `scripts/run_leakage_optimum.py`; data in `reports/leakage_optimum_v1.csv` and `reports/leakage_optimum_curves_v1.csv`)
 - `reports/figures/plate_R_vs_flow.png`: plate resistances vs flow, with the vendor points (V10; `scripts/plot_plate_R_vs_flow.py`)
@@ -461,3 +472,7 @@ Detail, evidence and caveats are in `docs/validation.md`.
 - NOAA National Centers for Environmental Information, Global Hourly (ISD) through the Access Data Service, <https://www.ncei.noaa.gov/access/services/data/v1?dataset=global-hourly>, stations 72278023183 (Phoenix), 72403093738 (Washington Dulles) and 03969099999 (Dublin), temperature only, 2025. Used for the one-off ERA5 comparison (D28); the data ends about 25 Aug 2025. The service documentation was not read; the station names and coordinates it returned confirm the IDs. Not indexed by OpenAlex or alphaXiv.
 
 </details>
+
+## Credits
+
+Designed, directed and validated by Anish Gangavaram, who made the final modelling and design decisions ([docs/decisions.md](docs/decisions.md)). The physics uses published correlations, cited in the [sources](#sources). Implementation and drafting were done with AI assistance (Claude Code) under his direction, and he reviewed and approved the results.

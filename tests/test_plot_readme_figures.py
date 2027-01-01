@@ -60,7 +60,8 @@ def assert_shown(shown, expected):
 
 
 @pytest.mark.parametrize("name", ["energy_saving.svg", "models_tried.svg",
-                                  "cooling_power.svg"])
+                                  "cooling_power.svg", "city_temperature.svg",
+                                  "surrogate_tests.svg"])
 def test_the_file_is_plain_svg_without_script_or_outside_content(name):
     root = root_of(name)
     assert root.tag == SVG + "svg" and root.find(SVG + "title").text
@@ -77,7 +78,9 @@ def test_the_file_is_plain_svg_without_script_or_outside_content(name):
 def test_the_committed_file_is_what_the_csvs_draw(plot):
     for name, draw in (("energy_saving", plot.saving_drawing),
                        ("models_tried", plot.models_drawing),
-                       ("cooling_power", plot.cooling_drawing)):
+                       ("cooling_power", plot.cooling_drawing),
+                       ("city_temperature", plot.city_drawing),
+                       ("surrogate_tests", plot.tests_drawing)):
         assert (REPORTS / "figures" / f"{name}.svg").read_text(encoding="utf-8") == draw(), name
 
 
@@ -130,6 +133,54 @@ def test_the_cooling_bars_are_the_solver_s_parts_and_add_up_to_p_cool(plot):
         assert f"{name.lower()} {label}" in readme  # the README's alt text
 
 
+def test_every_point_of_the_cities_is_that_month_s_temperature(plot):
+    d = pd.read_csv(REPORTS / "readme_weather_v1.csv")
+    assert d.groupby("site")["month"].apply(list).to_dict() == {
+        site: list(range(1, 13)) for site in ("phoenix", "ashburn", "dublin")}
+    root = root_of("city_temperature.svg")
+    drawn = [(plot.CITY_Y0 - float(point.split(",")[1])) / plot.CITY_PX_PER_K
+             for line in root.iter(SVG + "polyline") for point in line.get("points").split()]
+    assert drawn == pytest.approx(d["T_amb_median_C"].tolist(), abs=0.01)
+    peaks = [f"{T:.1f} °C" for T in d.groupby("site", sort=False)["T_amb_median_C"].max()]
+    shown = [t.text for t in root.iter(SVG + "text")]
+    assert [s for s in shown if re.fullmatch(r"\d+\.\d °C", s)] == peaks
+    assert f"{config('annual.json')['year']}" in " ".join(shown)
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    for name, peak in zip(("Phoenix", "Ashburn", "Dublin"), peaks, strict=True):
+        assert f"{name} {peak}" in readme  # the README's alt text
+
+
+def test_the_monthly_temperatures_are_what_the_weather_files_give(plot):
+    try:
+        fresh = plot.weather_data()
+    except FileNotFoundError:
+        pytest.skip("the weather files are not in the repository")
+    pd.testing.assert_frame_equal(fresh, pd.read_csv(REPORTS / "readme_weather_v1.csv"),
+                                  check_dtype=False)
+
+
+def test_every_dot_of_the_tests_is_the_final_surrogate_s_test_error(plot):
+    d = pd.read_csv(REPORTS / "surrogate_test_final_v1.csv")
+    d = d[(d["quantity"] == "T_j_max") & (d["metric"] == "MAE")].set_index("split")["value"]
+    expected = [float(d[s]) for s in ("random", "extrap_T_amb", "extrap_u", "topology")]
+    root = root_of("surrogate_tests.svg")
+    circles = list(root.iter(SVG + "circle"))
+    drawn = [plot.TESTS_MIN_K * 10 ** ((float(c.get("cx")) - plot.TESTS_X)
+                                       / plot.TESTS_PX_PER_DECADE) for c in circles]
+    assert drawn == pytest.approx(expected, rel=0.001)
+    assert [c.get("fill") == plot.COPPER for c in circles] == [False, False, False, True]
+    shown = [t.text for t in root.iter(SVG + "text")]
+    labels = [f"{value:#.2g} K" for value in expected]
+    assert [s for s in shown if s.endswith(" K")][5:] == labels  # after the five axis ticks
+    splits = config("surrogate.json")["splits"]
+    words = " ".join(shown)
+    assert f"{splits['extrap_T_amb']['test_from']:.0f} °C outside or hotter" in words
+    assert f"load above {100 * splits['extrap_u']['test_from']:.0f} %" in words
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    alt = re.search(r'surrogate_tests\.svg"[^>]*alt="([^"]*)"', readme).group(1)
+    assert re.findall(r"[\d.]+ K", alt) == labels
+
+
 def test_every_number_of_the_twin_matches_the_csv(plot, hours):
     figure = plot.twin_scenes(hours, config("reference_rack.json"))
     for scene, r in zip(figure["scenes"], hours.itertuples(), strict=True):
@@ -167,6 +218,25 @@ def test_every_number_and_bar_of_the_saving_matches_the_csv(plot, hours, split):
     expected = [split.loc[case, part] for case in cases
                 for part in ("from_fixed_pct", "from_hourly_pct")]
     assert drawn == pytest.approx(expected, abs=0.001)
+
+
+def test_the_readme_s_cooling_energy_bullet_matches_the_annual_table():
+    d = pd.read_csv(REPORTS / "policy_c_v2.csv")
+    d = d[d["w_class"] == "W32"].set_index(["policy", "site", "workload"]).sort_index()
+    b, c = d.loc["B"], d.loc["C"]
+    saved_MWh = b["E_cool_MWh"] - c["E_cool_MWh"]
+    fall_pct = 100 * saved_MWh / b["E_cool_MWh"]
+    share_pct = 100 * b["E_cool_MWh"] / b["E_total_MWh"]
+    more_IT_MWh = c["E_IT_MWh"] - b["E_IT_MWh"]
+    phoenix = more_IT_MWh.loc["phoenix"]
+    assert len(fall_pct) == 6 and (more_IT_MWh.drop("phoenix") < 0).all()
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    bullet = next(s for s in readme.splitlines() if s.startswith("- **Cooling energy alone"))
+    assert_shown(numbers([bullet]), [fall_pct.min(), fall_pct.max(), share_pct.min(),
+                                     share_pct.max(), phoenix.min(), phoenix.max()])
+    assert "about a quarter" in bullet
+    cancelled = phoenix.sum() / saved_MWh.loc["phoenix"].sum()
+    assert cancelled == pytest.approx(0.25, abs=0.03)
 
 
 def test_the_w32_hour_counts_match_the_annual_table(hours):
