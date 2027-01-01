@@ -1,0 +1,7 @@
+{
+  "_comment": "Series-topology study (SPEC 16 H4; decisions.md D47): one GPU per branch against two in series over the pump speed. The speed range is constraints.s_tcs_range, the reference speed and facility flow are policy B's (annual.json), the other inputs golden_rack_inputs. Status of every value: docs/assumptions.md.",
+  "s_tcs_step": 0.01,
+  "u": [0.6, 0.9, 1.0],
+  "T_fws_set_C": [18, 24, 30],
+  "T_amb_C": 20
+}

@@ -46,7 +46,7 @@ def scene_data(out: dict, inputs: dict, cfg: dict) -> dict:
                   ("W_m", "L_m", "w_c_m", "w_f_m", "H_c_m", "t_b_m", "A_src_W_m")}}
 
 
-def _plate_state(out: dict, inputs: dict, cfg: dict) -> tuple[dict, dict, dict]:
+def plate_state(out: dict, inputs: dict, cfg: dict) -> tuple[dict, dict, dict]:
     """The first GPU's plate, its leakage and the flow split at the solved point (§5.4, §6)."""
     name, V_m3s = cfg["hydraulics"]["tcs_fluid"], out["V_tcs_lpm"] / LPM_PER_M3S
     T_sup_C, rho_sup = out["T_tcs_sup"], props(name, out["T_tcs_sup"])["rho"]
@@ -82,7 +82,7 @@ def story_values(inputs: dict, cfg: dict | None = None) -> dict:
     """
     cfg = cfg or load_config()
     out = solve_rack(inputs, cfg)
-    plate, chip, split = _plate_state(out, inputs, cfg)
+    plate, chip, split = plate_state(out, inputs, cfg)
     hot = solve_rack(inputs | {"T_amb": HOT_DAY_C}, cfg)
     trade = [solve_rack(inputs | {"T_fws_set": T_C}, cfg) for T_C in WATER_STEPS_C]
     return {
