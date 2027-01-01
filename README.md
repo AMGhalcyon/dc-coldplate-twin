@@ -4,9 +4,22 @@ By Anish Gangavaram · [AMGhalcyon on GitHub](https://github.com/AMGhalcyon)
 
 A computer model of the liquid cooling of an AI server rack, and a search for the settings that cool it with less energy.
 
-[![CI](https://github.com/AMGhalcyon/dc-coldplate-twin/actions/workflows/ci.yml/badge.svg)](https://github.com/AMGhalcyon/dc-coldplate-twin/actions/workflows/ci.yml)
-![Python 3.11](https://img.shields.io/badge/python-3.11-3a5146)
+[![CI](https://img.shields.io/badge/CI-completed-2ea44f?logo=githubactions&logoColor=white)](https://github.com/AMGhalcyon/dc-coldplate-twin/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-3a5146)](LICENSE)
+
+![Python 3.11](https://img.shields.io/badge/Python-3.11-3a5146?logo=python&logoColor=white)
+![MATLAB R2023b](https://img.shields.io/badge/MATLAB-R2023b-3a5146)
+![NumPy](https://img.shields.io/badge/NumPy-3a5146?logo=numpy&logoColor=white)
+![SciPy](https://img.shields.io/badge/SciPy-3a5146?logo=scipy&logoColor=white)
+![pandas](https://img.shields.io/badge/pandas-3a5146?logo=pandas&logoColor=white)
+![CoolProp](https://img.shields.io/badge/CoolProp-3a5146)
+![scikit-learn 1.9](https://img.shields.io/badge/scikit--learn-1.9-3a5146?logo=scikitlearn&logoColor=white)
+![PyTorch 2.16](https://img.shields.io/badge/PyTorch-2.16-3a5146?logo=pytorch&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-3a5146?logo=streamlit&logoColor=white)
+![Plotly](https://img.shields.io/badge/Plotly-3a5146?logo=plotly&logoColor=white)
+![three.js](https://img.shields.io/badge/three.js-3a5146?logo=threedotjs&logoColor=white)
+![Blender](https://img.shields.io/badge/Blender-3a5146?logo=blender&logoColor=white)
+![pytest](https://img.shields.io/badge/pytest-3a5146?logo=pytest&logoColor=white)
 
 <picture>
 <source media="(prefers-reduced-motion: reduce)" srcset="reports/figures/digital_twin_still.webp">
